@@ -1,0 +1,678 @@
+# Szkic gry: menedżer piłkarski offline na Androida
+
+Wersja robocza z 17.12.2026. Źródło: dokument projektu w Claude Docs.
+
+## Wizja i założenia
+
+Offline’owy menedżer piłkarski na Androida (tytuł roboczy: **Szatnia**). Bierze z Sokkera czytelny model zawodnika, rozbudowę stadionu i tygodniowy rytm treningu, a z Football Managera negocjacje, sztab i dynamikę szatni. Jedna rozgrywka obejmuje od 15 do 40 sezonów.
+
+**Filary projektu**
+
+1. **Kompromis głębi.** Jest 18 widocznych atrybutów zamiast 36 z FM i 8 z Sokkera. Każdy ekran ma tryb prosty i tryb zaawansowany.
+2. **Losowy świat.** Każda nowa gra generuje wszystkich zawodników, trenerów i agentów od zera. Prawdziwe są tylko miasta, kraje i struktura lig.
+3. **Długofalowość.** Rozbudowa stadionu, akademia i reputacja klubu to projekty na lata, jak w Sokkerze.
+4. **Rozgrywka na telefonie.** Sesja trwa 5–15 minut, a rozegranie tygodnia z jednym meczem zajmuje mniej niż 2 minuty.
+5. **Działanie offline.** Gra nie wymaga konta, serwera ani reklam przy rozgrywce.
+
+**Czego świadomie nie kopiujemy**
+
+- Z FM24: przewagi szybkości i przyspieszenia nad resztą atrybutów (testy FM-Arena). Silnik ma od początku malejące korzyści z każdego atrybutu, a balans sprawdzamy automatycznymi symulacjami (sekcja Technologia).
+- Z Sokkera: walkowerów za brak taktyki i ślepego czekania na wzrost umiejętności bez informacji zwrotnej.
+
+## Świat gry: kraje i ligi
+
+Świat obejmuje 49 krajów (opcjonalnie 52) i około 1730 klubów. Polska ma 5 poziomów, od IV ligi do Ekstraklasy. Dziewięć najsilniejszych lig ma 3 poziomy, reszta 2, a mikropaństwa po 1. Izrael i Kazachstan wypadają, bo leżą poza Europą. Gruzja, Armenia i Azerbejdżan są opcją do decyzji (sekcja ostatnia).
+
+### Polska (254 kluby)
+
+| Poziom | Liga | Grupy × kluby | Awans / spadek |
+| --- | --- | --- | --- |
+| 1 | Ekstraklasa | 1 × 18 | 3 spadają |
+| 2 | I liga | 1 × 18 | 2 awansują + baraż o 3. miejsce (miejsca 3–6), 3 spadają |
+| 3 | II liga | 1 × 18 | 2 awansują + baraż, 4 spadają |
+| 4 | III liga | 4 × 18 (grupy regionalne) | zwycięzcy grup awansują, po 2 spadają z grupy |
+| 5 | IV liga | 8 × 16 (makroregiony, po 2 województwa) | zwycięzcy grup awansują, bez spadków |
+
+IV liga to piąty poziom rozgrywkowy w Polsce. Grupy III i IV ligi układają się automatycznie według współrzędnych miast. IV liga nie ma spadków, a na wypadek bankructwa klubu jest pula „rezerwowych” miast.
+
+### Ligi 3-poziomowe (524 kluby)
+
+| Kraj | Poziom 1 | Poziom 2 | Poziom 3 |
+| --- | --- | --- | --- |
+| Anglia | 20 | 24 | 24 |
+| Hiszpania | 20 | 22 | 20 |
+| Włochy | 20 | 20 | 20 |
+| Turcja | 20 | 20 | 20 |
+| Niemcy | 18 | 18 | 20 |
+| Holandia | 18 | 20 | 18 |
+| Portugalia | 18 | 18 | 20 |
+| Francja | 18 | 18 | 18 |
+| Rosja | 16 | 18 | 18 |
+
+### Ligi 2-poziomowe (906 klubów, 35 krajów)
+
+| Region | Kraje (poziom 1 / poziom 2) |
+| --- | --- |
+| Zachód | Belgia 16/16, Szkocja 12/10, Irlandia 10/10, Irlandia Płn. 12/10, Walia 12/16, Luksemburg 16/14 |
+| Alpy i Europa Środkowa | Austria 12/16, Szwajcaria z klubami z Liechtensteinu 12/10, Czechy 16/16, Słowacja 12/16, Węgry 12/16, Słowenia 10/10 |
+| Skandynawia i Bałtyk | Dania 12/12, Norwegia 16/16, Szwecja 16/16, Finlandia 12/12, Islandia 12/12, Litwa 10/10, Łotwa 10/10, Estonia 10/10 |
+| Wschód | Ukraina 16/16, Białoruś 16/16, Mołdawia 8/10, Rumunia 16/16 |
+| Bałkany | Chorwacja 10/12, Serbia 16/16, Bośnia i Hercegowina 12/16, Bułgaria 16/16, Macedonia Płn. 12/12, Albania 10/10, Czarnogóra 10/10, Kosowo 10/10, Grecja 14/16 |
+| Południe | Cypr 14/16, Malta 14/12 |
+
+Mikropaństwa mają 1 poziom (42 kluby): Andora 10, San Marino 12, Gibraltar 10, Wyspy Owcze 10. Kaukaz, jeśli wejdzie, to Gruzja, Armenia i Azerbejdżan po 10/10 (60 klubów).
+
+### Kraje aktywne i tło
+
+Przy nowej grze gracz zaznacza **kraje aktywne**, w których toczy się pełna symulacja: składy, transfery, statystyki i oferty pracy. Domyślnie jest to Polska plus 6–7 krajów wybranych przez gracza, czyli razem maksymalnie 8. Pozostałe kraje działają w **trybie tła**: wyniki liczy szybki model statystyczny, a składy aktualizują się raz na okno transferowe. Gdy menedżer przyjmie pracę w kraju z tła, kraj ten staje się aktywny (sekcja Kariera menedżera).
+
+### Trzy poziomy symulacji
+
+| Poziom | Mecze | Zawodnicy (trening, forma, rozwój) | Transfery i kontrakty | Gdzie |
+| --- | --- | --- | --- | --- |
+| Pełny | Silnik meczowy, akcja po akcji | Szczegółowo, co tydzień | Pełne AI | Ligi w krajach aktywnych i wszystkie puchary europejskie |
+| Pośredni | Szybki model statystyczny z listą strzelców i minutami zawodników | Szczegółowo, co tydzień | Uproszczone AI | Domyślnie polska III i IV liga (200 klubów) |
+| Tło | Szybki model statystyczny, sam wynik | Raz na okno transferowe | Uzupełnianie składów | Kraje nieaktywne |
+
+Tryb pośredni zachowuje to, co ważne dla skautingu: talent z IV ligi trenuje i rozwija się jak w pełnej symulacji, a minuty i gole dają mu statystyki. Oszczędność bierze się z pominięcia silnika meczowego, najdroższej części tygodnia. Gdy menedżer obejmie klub w III lub IV lidze, jego liga przechodzi na pełną symulację od następnego tygodnia. Gracz może też ręcznie przypisać poziom symulacji do każdej ligi w ustawieniach, np. przenieść do trybu pośredniego drugi poziom zagranicznej ligi.
+
+## Kluby, nazwy i generowanie kadr
+
+Kluby siedzą w prawdziwych miastach, ale nazwy, herby i zawodnicy są fikcyjne. Każdy klub dostaje przy starcie kadrę, z której da się zestawić pełną osiemnastkę meczową (11 + 7) bez dziur na żadnej pozycji.
+
+### Nazwy klubów
+
+Gra jest do użytku prywatnego, więc domyślne są nazwy parodystyczne. Nazwy powstają w trzech warstwach:
+
+- **Ręczna lista parodii** dla klubów z najwyższych poziomów, np. Lecz Poznań, Legla Warszawa, Wisełka Kraków. Na start ok. 300 nazw: cała piramida polska do II ligi i najwyższe ligi krajów aktywnych.
+- **Generator** dla pozostałych klubów. Łączy prawdziwe miasto z typowymi członami polskiej tradycji klubowej (KS, MKS, GKS, Stal, Górnik, Polonia, Unia, Olimpia, Czarni), co daje nazwy w rodzaju „Stal Poznań”. Dla innych krajów ma własne wzorce: FC, SV, AC, Sporting, Dinamo, Spartak, Rapid.
+- **Plik nazw (JSON)** do edycji przez gracza. Można w nim dopisać lub poprawić każdą parodię bez ruszania kodu.
+
+Herb powstaje proceduralnie: kształt tarczy, 2 kolory klubowe, symbol (np. kotwica dla miast portowych, młot i kilof dla górniczych) i rok założenia. Gracz może go edytować.
+
+### Profil klubu przy starcie
+
+| Cecha | Skala | Skąd się bierze |
+| --- | --- | --- |
+| Reputacja | 1–100 | Poziom ligi, wielkość miasta, losowy rozrzut ±10 |
+| Baza kibiców | liczba | Populacja miasta × reputacja × współczynnik kraju |
+| Stadion | sektory i miejsca | Szablon zależny od poziomu ligi (sekcja Stadion) |
+| Budżet i dług | waluta gry | Poziom ligi i reputacja; 15% klubów zaczyna z długiem |
+| Akademia | 1–10 | Reputacja i losowanie; w dużym mieście +1 |
+| Ośrodek treningowy | 1–10 | Jak wyżej |
+| Właściciel | typ | Miasto, prywatny, „bogaty sponsor”, akcjonariat kibiców |
+
+W miastach mających kilka klubów (Kraków, Łódź, Warszawa, Londyn, Stambuł, Moskwa) generator tworzy derby, a jeden z klubów może dzielić stadion miejski z rywalem.
+
+### Gwarantowany skład
+
+Kadra seniorska liczy 22–28 zawodników (im wyższa liga, tym więcej), a do tego dochodzi 6–12 juniorów U19. Generator wypełnia najpierw obowiązkowy szablon pozycji, a dopiero potem dobiera resztę losowo:
+
+| Pozycja | Minimum w kadrze seniorskiej |
+| --- | --- |
+| Bramkarz | 3 |
+| Środkowy obrońca | 4 |
+| Prawy i lewy obrońca / wahadłowy | 2 + 2 |
+| Defensywny pomocnik | 2 |
+| Środkowy pomocnik | 3 |
+| Ofensywny pomocnik / skrzydłowy | 4 |
+| Napastnik | 3 |
+
+To daje razem 23. W ten sposób dowolne z 6 bazowych ustawień ma dwóch kandydatów na każdą pozycję. Siła kadry zależy od reputacji: średnie CA jedenastki to funkcja reputacji klubu plus rozrzut, więc w każdej lidze są i faworyci, i outsiderzy.
+
+### Bezpiecznik zamiast walkowera
+
+Gdy przez kontuzje i kartki dostępnych jest mniej niż 16 zawodników, gra najpierw ostrzega. Następnie proponuje awaryjne zgłoszenie juniora albo wolnego zawodnika na kontrakt tygodniowy. Kluby AI robią to automatycznie. Walkower grozi tylko wtedy, gdy gracz sam odrzuci wszystkie opcje.
+
+### Zawodnicy, imiona i narodowości
+
+Nazwiska losowane są z list częstości dla każdego kraju (ok. 300 imion i 1000 nazwisk na kraj), z filtrem kombinacji należących do znanych piłkarzy. Udział obcokrajowców zależy od zamożności ligi: od ok. 5% w IV lidze do ok. 60% w najlepszych ligach. Część z nich pochodzi spoza modelowanej Europy, z „wirtualnych” krajów, takich jak Brazylia czy Nigeria, które istnieją tylko jako źródło zawodników.
+
+## Model zawodnika
+
+Zawodnik ma 18 widocznych atrybutów w skali 1–20, 6 ukrytych cech, ukryte CA/PA w skali 1–200 oraz 4 stany zmienne. To mniej więcej połowa złożoności FM i ponad dwa razy więcej niż w Sokkerze.
+
+### Atrybuty widoczne (1–20)
+
+| Grupa | Atrybuty | Odpowiednik w Sokkerze |
+| --- | --- | --- |
+| Techniczne | Podania, Technika (drybling + przyjęcie), Wykończenie, Dośrodkowania, Odbiór, Gra głową, Stałe fragmenty | Podania, Technika, Strzały, Obrona |
+| Mentalne | Wizja (rozgrywanie), Ustawianie się, Decyzje, Pracowitość, Opanowanie, Przywództwo | Rozgrywanie |
+| Fizyczne | Szybkość, Wytrzymałość, Siła, Zwinność | Szybkość, Kondycja |
+| Bramkarskie | Refleks, Gra na przedpolu, Wyprowadzanie piłki (zamiast 3 technicznych) | Bramkarz |
+
+W trybie prostym gracz widzi 6 zbiorczych ocen (Atak, Rozegranie, Obrona, Fizyka, Mentalność, Bramkarz), każdą jako słowny poziom w stylu Sokkera, np. „solidny” albo „znakomity”. W trybie zaawansowanym widzi wszystkie 18 liczb.
+
+### Ukryte cechy (1–20)
+
+| Cecha | Na co wpływa |
+| --- | --- |
+| Profesjonalizm | Tempo rozwoju, spadek formy po 30. roku życia, zachowanie poza boiskiem |
+| Ambicja | Żądania płacowe, chęć odejścia do lepszego klubu |
+| Regularność | Rozrzut występów wokół formy |
+| Odporność na presję | Mecze o stawkę: derby, finały, baraże |
+| Podatność na kontuzje | Ryzyko i długość urazów |
+| Lojalność | Zniżka przy przedłużeniu kontraktu, reakcja na oferty innych klubów |
+
+Ukryte cechy składają się na opis osobowości („wzorowy profesjonalista”, „najemnik”, „chimeryk”). Raport skauta odsłania je stopniowo, zależnie od umiejętności skauta i czasu obserwacji.
+
+### CA, PA i mgła wojny
+
+- **CA (aktualna klasa) i PA (potencjał)** mają skalę 1–200 i są ukryte. Gracz widzi gwiazdki od skauta lub trenera z marginesem błędu, który maleje wraz z jakością sztabu.
+- **Koszt atrybutów** w CA zależy od pozycji, jak w FM: obrońcy nie płacą dużo za Wykończenie, a napastnicy za Odbiór.
+- **PA bywa ukryte jako przedział** (np. 140–170) i ustala się przy pierwszym wzroście w akademii. Dzięki temu dwie rozgrywki na tym samym ziarnie losowania nie są identyczne.
+
+### Stany zmienne
+
+| Stan | Skala | Mechanika |
+| --- | --- | --- |
+| Forma | 1–10 | Jak w Sokkerze: mnożnik wykorzystania umiejętności, od 0,85 do 1,08. Zmienia się co tydzień w zależności od minut, ocen meczowych i losu |
+| Kondycja | 0–100% | Spada w meczu, regeneruje się w dni bez meczu. Szybkość regeneracji zależy od Wytrzymałości i wieku |
+| Ogranie | 0–100% | Rośnie z minutami, spada bez gry. Poniżej 60% kara do decyzji i ryzyko kontuzji |
+| Morale | 7 poziomów | Od „fatalne” do „znakomite”. Mnożnik od 0,95 do 1,04, celowo słabszy niż w FM |
+
+### Krzywa wieku
+
+| Wiek | Fizyczne | Techniczne | Mentalne |
+| --- | --- | --- | --- |
+| 16–21 | szybki wzrost | szybki wzrost | wolny wzrost |
+| 22–27 | wzrost do szczytu ok. 25 | szczyt 26–28 | wzrost |
+| 28–31 | Szybkość spada od 28 (jak w Sokkerze), reszta od 30 | stabilne | szczyt 30–32 |
+| 32+ | wyraźny spadek | wolny spadek | stabilne |
+
+Bramkarze dostają przesunięcie o 3 lata. Profesjonalizm 17+ opóźnia spadek o 1–2 lata.
+
+### Balans silnika
+
+Zasada z testów FM-Arena: żaden pojedynczy atrybut nie może przesuwać wyniku sezonu bardziej niż dwa inne razem wzięte. Wpływ atrybutów na akcję liczony jest przez krzywą logistyczną, więc skok z 8 na 14 daje więcej niż skok z 14 na 20. Szybkość wpływa na sprinty i kontrataki, ale nie na każdą akcję.
+
+## Trening i rozwój
+
+Trening ma rytm tygodniowy jak w Sokkerze: jedna decyzja na tydzień, wynik widoczny w poniedziałek. Do tego dochodzą indywidualne plany i wpływ sztabu z FM. Gracz, który nie chce się tym zajmować, oddaje trening asystentowi.
+
+### Trzy warstwy treningu
+
+| Warstwa | Kogo dotyczy | Co wybiera gracz | Siła efektu |
+| --- | --- | --- | --- |
+| Grupa specjalna | do 10 zawodników (jak trening zaawansowany w Sokkerze) | jeden obszar dla każdego zawodnika z listy 9 | 100% |
+| Trening formacji | reszta kadry, według formacji (BR, OBR, POM, NAP) | jeden obszar na formację | 40% |
+| Trening drużynowy | cała kadra | nacisk tygodnia: taktyka, regeneracja, stałe fragmenty, przygotowanie pod rywala | wpływ na zgranie, kondycję i formę, nie na atrybuty |
+
+Obszary treningu: Atak, Rozegranie, Podania i technika, Obrona, Gra w powietrzu, Szybkość, Wytrzymałość i siła, Mentalność, Bramkarz. Każdy obszar rozwija przypisane mu atrybuty według wag.
+
+### Formuła przyrostu
+
+Tygodniowy przyrost atrybutu to iloczyn:
+
+- **Bazy obszaru** (stała)
+- **Wieku**: 1,6× dla 17 lat, 1,0× dla 23 lat, 0,3× dla 30 lat
+- **Minut w meczach**: limit 100 punktów tygodniowo jak w Sokkerze. Mecz ligowy daje 1,0 za minutę, pucharowy 1,0, towarzyski 0,8, młodzieżowy 0,7, a minimum to 1 mecz w tygodniu
+- **Trenera obszaru**: jego umiejętność w tym obszarze, nie ogólna ocena (wzór z Sokkera)
+- **Ośrodka treningowego**: od 0,85 dla poziomu 1 do 1,15 dla poziomu 10
+- **Profesjonalizmu i Ambicji**: od 0,8 do 1,2
+- **Luki do PA**: im bliżej sufitu, tym wolniej; przy CA = PA przyrost spada niemal do zera
+- **Poziomu atrybutu**: każdy kolejny punkt wymaga ok. 7,5% więcej pracy, jak w Sokkerze
+
+Postęp liczony jest w ułamkach punktu. Gracz widzi pasek do następnego punktu, a moment awansu („pop”) pokazuje powiadomienie w poniedziałek. To najbardziej satysfakcjonujący element Sokkera i zostaje w całości.
+
+### Obciążenie i ryzyko
+
+Intensywność ma 3 poziomy. Wysoka daje +15% przyrostu i więcej kontuzji oraz zmęczenia, niska odwrotnie. Zawodnik z kondycją poniżej 70% trenujący wysoko dostaje ostrzeżenie od trenera przygotowania fizycznego.
+
+### Mentoring i nauka cech
+
+- **Grupy mentorskie** liczą 3–5 zawodników. Starszy zawodnik z wysokim Przywództwem i Profesjonalizmem przez kilka miesięcy przenosi część swoich ukrytych cech na młodszych.
+- **Nawyki** (np. „schodzi do środka”, „dośrodkowuje z głębi”) można wyuczyć w 8–16 tygodni. Nawyk wpływa na zachowanie zawodnika w silniku meczowym, a nie na jego CA.
+- **Przekwalifikowanie** na nową pozycję trwa 3–9 miesięcy. Poziomy znajomości pozycji: obca, słaba, przyzwoita, naturalna.
+
+## Akademia
+
+Akademia łączy stały nabór z Sokkera (junior siedzi w szkółce tygodniami i rośnie na oczach gracza) z dorocznym naborem z FM. Pierwszy daje ciągłe zaangażowanie, drugi „dzień prawdy” raz w sezonie.
+
+### Trzy szczeble
+
+1. **Szkółka (12–15 lat).** Do 30 miejsc, jak w Sokkerze. Juniorzy przychodzą co tydzień z naboru, a ich liczba zależy od sieci skautów młodzieżowych i reputacji akademii. Gracz widzi tylko ogólny poziom i pasek talentu, czyli ile tygodni zajmuje jeden wzrost. Szkółka nie ma kontraktów, tylko koszt utrzymania na głowę.
+2. **Drużyna U19 (16–18 lat).** Gra w lidze młodzieżowej kraju (symulacja uproszczona). Zawodnicy mają już pełne atrybuty i podpisują pierwszy kontrakt.
+3. **Rezerwy (opcjonalnie, od akademii 6+).** Drużyna rezerw gra w prawdziwej lidze, w Polsce najniżej III liga, bez prawa awansu do ligi, w której gra pierwszy zespół. To daje minuty seniorskie dla zawodników 18–21.
+
+### Dzień naboru
+
+Raz w sezonie (kwiecień) szkółka „wypuszcza” rocznik 15-latków: gracz wybiera, kto przechodzi do U19, a reszta odchodzi. Wtedy odsłania się pozycja, osobowość i pełne atrybuty. Rocznik ma 0–2 „złote talenty” (PA 160+), a ich szansa rośnie z poziomem akademii i z Szefem akademii.
+
+### Czynniki jakości
+
+| Czynnik | Skala | Na co wpływa |
+| --- | --- | --- |
+| Obiekty akademii | 1–10 | Sufit PA rocznika i tempo wzrostu |
+| Szef akademii (sztab) | atrybuty trenerskie + osobowość | Osobowość juniorów, szansa na złoty talent |
+| Trener juniorów | ogólna ocena (jak w Sokkerze) | Tempo wzrostu w szkółce |
+| Sieć rekrutacji | lokalna / regionalna / krajowa / międzynarodowa | Liczba i zróżnicowanie napływu |
+| Budżet akademii | waluta / tydzień | Koszt wszystkich powyższych |
+
+### Zasady ligowe i reguła młodzieżowca
+
+Liga może mieć regułę młodzieżowca, czyli obowiązek wystawienia zawodnika U22 w jedenastce. Każdy kraj ma ją włączoną albo wyłączoną, a gracz może to zmienić przy nowej grze. Do tego dochodzą limity zawodników spoza kraju i obowiązek „wychowanków” w kadrze europejskiej (min. 4 z akademii klubu).
+
+### Sprzedaż i wypożyczenia wychowanków
+
+Wychowanek ma znacznik „wychowanek klubu” na całą karierę. Przy jego kolejnych transferach klub dostaje automatycznie 5% od każdej kwoty (uproszczona solidarność). To nagradza dobrą akademię w słabym klubie: tak buduje się klub z IV ligi.
+
+## Stadion i infrastruktura
+
+Stadion rozbudowuje się jak w Sokkerze: cztery trybuny, każda podzielona na sektory, każdy sektor z własnym typem miejsc, kosztem i czasem budowy. Ponad to dochodzą wymogi licencyjne lig, które zmuszają klub z ambicjami do inwestycji.
+
+### Trybuny i sektory
+
+Każda trybuna (północna, południowa, wschodnia, zachodnia) ma 1–6 sektorów. Sektor ma rozmiar i jeden typ miejsc:
+
+| Typ miejsc | Pojemność na moduł | Koszt budowy (względny) | Czas budowy | Cena biletu (mnożnik) | Uwagi |
+| --- | --- | --- | --- | --- | --- |
+| Miejsca stojące | 1000 | 1× | 2 tyg. | 0,6× | Zakazane w Ekstraklasie i pucharach europejskich |
+| Ławki | 800 | 1,5× | 3 tyg. | 0,8× | Minimum dla II ligi |
+| Krzesełka | 700 | 2,5× | 4 tyg. | 1,0× | Wymagane od I ligi |
+| Krzesełka zadaszone | 700 | 4× | 6 tyg. | 1,3× | Mniejszy spadek frekwencji przy złej pogodzie |
+| Loże VIP | 40 | 10× | 8 tyg. | 8× | Przychód sezonowy, przyciąga sponsorów |
+| Sektor gości | 500 | 2× | 3 tyg. | 1,0× | Obowiązkowe min. 5% pojemności |
+
+W trakcie budowy sektor jest zamknięty, a jego miejsca są niedostępne. Klub może budować jeden sektor naraz, a od reputacji 60 dwa. Tak jak w Sokkerze, opłaca się planować budowę na przerwę między rundami.
+
+### Infrastruktura dodatkowa
+
+| Obiekt | Poziomy | Efekt |
+| --- | --- | --- |
+| Oświetlenie | 0 / 500 / 1200 / 1400 lx | Wymóg licencji; bez niego tylko mecze w dzień |
+| Murawa | naturalna / z podgrzewaniem / hybrydowa | Kontuzje, mecze zimowe, styl gry (krótkie podania działają lepiej na hybrydzie) |
+| Telebim | brak / mały / duży | Frekwencja +2–4%, przychód z reklam |
+| Sklep klubowy | 1–5 | Przychód z pamiątek, zależny od bazy kibiców |
+| Gastronomia | 1–5 | Przychód na kibica w dniu meczu |
+| Parking i dojazd | 1–3 | Pułap frekwencji przy dużych stadionach |
+| Ośrodek treningowy | 1–10 | Trening i kontuzje (sekcja Trening) |
+| Obiekty akademii | 1–10 | Sekcja Akademia |
+| Centrum medyczne | 1–5 | Krótsze kontuzje |
+
+### Licencje
+
+Każda liga ma minimalne wymagania, sprawdzane przed rozpoczęciem sezonu. Przykład dla Polski (wartości gry, uproszczone względem prawdziwych przepisów licencyjnych):
+
+| Liga | Min. pojemność | Miejsca | Oświetlenie | Podgrzewana murawa |
+| --- | --- | --- | --- | --- |
+| Ekstraklasa | 4500 | tylko siedzące, min. 50% zadaszonych | 1200 lx | tak |
+| I liga | 2500 | tylko siedzące | 500 lx | nie |
+| II liga | 1000 | ławki dozwolone | 500 lx | nie |
+| III i IV liga | brak | dowolne | brak | nie |
+
+Klub bez licencji ma dwie opcje: grać na wynajętym stadionie innego miasta (koszt i spadek frekwencji o 40%) albo nie dostać awansu. Puchary europejskie mają własne kategorie stadionu (sekcja Puchary).
+
+### Stadion miejski
+
+Część klubów, zwłaszcza w Polsce i na Wschodzie, gra na stadionie miejskim. Taki klub płaci czynsz (procent od biletów) i nie może sam rozbudowywać trybun. Może za to wnioskować do miasta o modernizację: decyzja zależy od wyników, frekwencji i budżetu miasta i zapada raz w roku. Może też wykupić stadion za dużą jednorazową kwotę.
+
+### Finansowanie budowy
+
+Budowę można sfinansować gotówką, kredytem bankowym (oprocentowanie zależne od zadłużenia, 3–10 lat), sprzedażą nazwy stadionu sponsorowi (kontrakt 3–5 lat) albo dotacją miejską (tylko przy stadionie miejskim i awansie do wyższej ligi).
+
+### Popyt na bilety
+
+Frekwencja na mecz to minimum z pojemności i popytu. Popyt zależy od:
+
+- bazy kibiców i reputacji klubu,
+- formy (ostatnie 5 meczów) i pozycji w tabeli,
+- rangi rywala, derby (×1,5) i stawki meczu,
+- dnia tygodnia, pory roku i pogody (z wyjątkiem miejsc zadaszonych),
+- ceny biletu względem oczekiwań kibiców: krzywa elastyczności dla każdego typu miejsc osobno.
+
+Gracz ustala cenę dla każdego typu miejsc, a także karnetów (sprzedawanych latem, 15–30% kibiców, stały przychód). Asystent podpowiada cenę maksymalizującą przychód i pokazuje, co jest maksymalizowane: przychód czy frekwencja. Wysoka frekwencja buduje bazę kibiców na przyszłość.
+
+## Negocjacje: zawodnicy, sztab, transfery
+
+Negocjacje są głębokie jak w FM, ale trwają 3–5 rund zamiast dowolnej liczby. Każda strona ma pasek cierpliwości, a agent ma osobowość. Ten sam silnik obsługuje kontrakty zawodników, sztabu i transfery między klubami.
+
+### Kontrakt zawodnika
+
+| Element | Opcje |
+| --- | --- |
+| Pensja tygodniowa | kwota |
+| Długość | 1–5 lat (U18 maks. 3) |
+| Premia za podpis | kwota jednorazowa |
+| Rola w drużynie | gwiazda, podstawowy, rotacyjny, rezerwowy, perspektywiczny |
+| Premie | za występ, za gola lub czyste konto, za awans, za utrzymanie |
+| Klauzula odstępnego | kwota; osobno dla klubów krajowych i zagranicznych |
+| Podwyżka roczna | 0–15% |
+| Zmiana pensji przy awansie lub spadku | +X% / −X% |
+| Opcja przedłużenia | jednostronna dla klubu, o 1 rok |
+| Obietnice | minuty, wzmocnienia, odejście przy dobrej ofercie, rozwój (np. przekwalifikowanie) |
+
+### Przebieg negocjacji
+
+1. **Rozmowa wstępna.** Zawodnik lub agent podaje oczekiwania. Ich wysokość zależy od CA, reputacji, Ambicji, obecnej pensji i konkurencyjnych ofert.
+2. **Rundy ofert (maks. 5).** Każda oferta jest oceniana jako „łączna wartość dla zawodnika”. Elementy mają różne wagi zależne od osobowości: najemnik patrzy na pensję i premię, ambitny na rolę i klauzulę, lojalny na długość kontraktu.
+3. **Cierpliwość.** Spada przy ofertach wyraźnie poniżej oczekiwań. Gdy dojdzie do zera, rozmowy kończą się, a zawodnik nie wróci do stołu przez 3 miesiące.
+4. **Podsumowanie.** Widać, które obietnice padły; trafiają one do zakładki „Obietnice” z terminem.
+
+Złamana obietnica obniża morale zawodnika, a pośrednio całej szatni, jeśli zawodnik ma wysoką pozycję w hierarchii.
+
+### Agenci
+
+Agenci są generowani jak zawodnicy: mają nazwisko i cechy (Chciwość, Cierpliwość, Wpływ). Jeden agent prowadzi wielu zawodników, więc relacja z nim (od -10 do +10) przenosi się na kolejne rozmowy. Agent bierze prowizję (5–15% przy transferze), którą klub płaci przy podpisaniu.
+
+### Sztab
+
+| Rola | Kluczowe atrybuty | Limit (rośnie z reputacją) |
+| --- | --- | --- |
+| Asystent trenera | Taktyka, Ocena zawodników, Motywacja | 1 |
+| Trener (obszary treningu) | po jednej umiejętności na każdy z 9 obszarów, jak w Sokkerze | 2–6 |
+| Trener bramkarzy | Bramkarz | 1–2 |
+| Trener przygotowania fizycznego | Fizyczne, Medycyna sportowa | 1–2 |
+| Trener stałych fragmentów | Stałe fragmenty, Taktyka | 0–1 |
+| Fizjoterapeuta / lekarz | Medycyna sportowa | 1–4 |
+| Skaut | Ocena potencjału, Ocena umiejętności, znajomość regionu | 1–8 |
+| Szef akademii | Praca z młodzieżą, osobowość | 1 |
+| Trener juniorów | Praca z młodzieżą (jako jedna ocena ogólna) | 1–3 |
+| Dyrektor sportowy (opcjonalny) | Negocjacje, Ocena zawodników | 0–1 |
+
+Negocjacje ze sztabem są krótsze: pensja, długość, rola i maks. 3 rundy. Dyrektor sportowy może przejąć rozmowy kontraktowe i transferowe, gdy gracz nie chce się nimi zajmować. Wynik zależy od jego atrybutu Negocjacje.
+
+### Transfery między klubami
+
+Oferta transferowa może zawierać:
+
+- kwotę gotówkową, płatną od razu albo w ratach (do 36 miesięcy),
+- bonusy warunkowe: po X występach, po awansie, po powołaniu do reprezentacji,
+- procent od kolejnego transferu (sell-on, 5–50%),
+- zawodnika w rozliczeniu,
+- wypożyczenie z opcją lub obowiązkiem wykupu, z podziałem pensji.
+
+Klub AI ocenia ofertę według potrzeb kadrowych, sytuacji finansowej, wartości rynkowej i znaczenia zawodnika dla drużyny. Odpowiada kontrofertą albo odmową z powodem („nie sprzedajemy kluczowego zawodnika w trakcie sezonu”). Wartość rynkowa liczona jest z CA, wieku, długości kontraktu, reputacji ligi i formy, a następnie korygowana przez faktyczne transakcje w świecie gry.
+
+### Okna i wolni zawodnicy
+
+Kalendarz ma dwa okna transferowe (lato: 1.07–31.08, zima: 1.01–31.01). Zawodnik z kontraktem kończącym się za mniej niż 6 miesięcy może podpisać umowę wstępną z innym klubem (zasada Bosmana). Wolni zawodnicy dostępni są przez cały rok.
+
+## Taktyka i silnik meczowy
+
+Silnik symuluje mecz w sposób ciągły: 22 zawodników i piłka mają pozycje na boisku przeliczane 10 razy na sekundę czasu gry. Widok 2D pokazuje mecz na żywo, jak w Sokkerze 2D, go2goal czy trybie 2D w FM, a nie strzałkami. Siatka 5×7 (35 pozycji piłki z taktyki) mówi, gdzie zawodnik powinien być, a silnik decyduje, jak i kiedy tam dobiegnie.
+
+### Taktyka w dwóch trybach
+
+**Tryb prosty (FM-lite):**
+
+- ustawienie z listy 12 formacji albo własne,
+- rola i zadanie dla każdego zawodnika (ok. 25 ról, np. rozgrywający z głębi, wahadłowy, fałszywa dziewiątka, ofensywny obrońca),
+- mentalność w 5 poziomach (od bardzo defensywnej do bardzo ofensywnej),
+- 8 instrukcji drużynowych: tempo, szerokość, długość podań, wysokość linii obrony, pressing, pułapka ofsajdowa, gra na kontrę, wejścia za plecy.
+
+**Tryb zaawansowany (Sokker):**
+
+- edytor 35 pozycji piłki: dla każdej strefy z piłką ustawiasz pozycję każdego zawodnika,
+- narzędzia z Sokkera: kopiowanie, odbicie lustrzane, przesuwanie całej linii, a do tego interpolacja (ustawiasz 6 kluczowych stref, resztę gra wylicza sama),
+- kontrola płynności: ostrzeżenie, gdy zawodnik musi przebiec za dużo między sąsiednimi strefami.
+
+Tryb prosty generuje pod spodem mapę pozycji, więc gracz może zacząć od prostego i dopracować taktykę w edytorze.
+
+### Zgranie taktyczne
+
+Można trenować 3 taktyki naraz, z podziałem 60/20/20 jak w FM24. Zgranie rośnie z treningiem drużynowym i wspólnymi minutami. Niskie zgranie zwiększa liczbę błędów pozycyjnych i niecelnych podań. Nowy zawodnik potrzebuje ok. 6 tygodni na pełne zgranie.
+
+### Jak liczy się mecz
+
+1. **Krok symulacji to 0,1 s czasu gry**, czyli 54 000 kroków na 90 minut.
+2. **Cel ruchu**: każdy zawodnik dostaje punkt docelowy z mapy pozycji dla strefy, w której jest piłka. Silnik koryguje go o krycie, pressing, wbieganie w wolne miejsce i instrukcje. Ustawianie się i Pracowitość decydują, jak trafnie i jak chętnie zawodnik to robi.
+3. **Ruch**: przyspieszenie i prędkość maksymalna wynikają z Szybkości i Zwinności i spadają wraz z kondycją. Zawodnicy omijają się nawzajem.
+4. **Decyzje**: zawodnik z piłką decyduje co 0,5–1 s albo od razu, gdy jest pod presją. Wybiera podanie, drybling, dośrodkowanie, strzał albo wybicie na podstawie rzeczywistego ustawienia rywali: linii podań i odległości. Wpływ mają Decyzje, Wizja, rola, nawyki i instrukcje.
+5. **Piłka**: prosty model 2,5D z prędkością, tarciem i wysokością lotu dla górnych podań i dośrodkowań. Przechwyt następuje, gdy rywal zdąży do toru piłki, a o wyniku starcia decyduje pojedynek atrybutów (Odbiór, Ustawianie się, Technika, Podania, Gra głową).
+6. **Strzał**: model xG z pozycji strzelca i ustawienia obrońców oraz bramkarza, a potem Wykończenie kontra Refleks bramkarza.
+7. **Modyfikatory**: forma, kondycja, morale, ogranie, zgranie, murawa i presja meczu.
+
+**Balans szybkości.** W ruchu ciągłym Szybkość ma fizyczne znaczenie, więc ryzyko jej dominacji, znanej z testów FM24, jest większe. Przeciwdziałamy temu na trzy sposoby. Rozpiętość prędkości maksymalnej jest zawężona (atrybut 1–20 daje ok. 7,0–9,0 m/s). Sprint szybko zużywa kondycję. Zawodnik z dobrym Ustawianiem się rusza wcześniej, bo przewiduje akcję. Balance-harness sprawdza wpływ Szybkości na wyniki w każdej wersji silnika.
+
+**Mecze, których gracz nie ogląda**, liczy ten sam silnik w trybie zgrubnym: 2 kroki na sekundę zamiast 10, bez wygładzania ruchu. Balance-harness pilnuje, by oba tryby dawały te same rozkłady wyników. Jeśli prototyp pokaże, że tryb zgrubny jest za wolny na telefonie przy 8 krajach aktywnych, zapasowym rozwiązaniem jest model posiadań oparty na strefach.
+
+### Widok meczu
+
+- **Na żywo 2D (domyślny)**: boisko z góry, zawodnicy jako kółka z numerami (opcjonalnie z nazwiskiem pod spodem), piłka z cieniem pokazującym wysokość lotu. Animacja w 60 klatkach na sekundę, wygładzana między krokami symulacji. Kamera pokazuje całe boisko albo śledzi piłkę z przybliżeniem.
+- **Tempo oglądania**:
+  - pełny mecz przy 1× trwa 90 minut, dla chętnych,
+  - domyślny skrót to 6× (ok. 15 minut), a spokojne fragmenty przewijają się automatycznie szybciej,
+  - tryb „tylko najważniejsze akcje” trwa 3–5 minut,
+  - pauza i przełączanie tempa są dostępne w każdej chwili.
+- **Powtórki**: gra trzyma w pamięci ostatnie 20 s pozycji, więc gol albo kontrowersyjna sytuacja ma natychmiastową powtórkę. Zapisywane są tylko najważniejsze akcje (ok. 10 s każda), nie cały mecz.
+- **Komentarz tekstowy** jako pasek pod boiskiem albo osobny tryb oglądania.
+- **Wynik natychmiastowy** dla meczów, których gracz nie chce oglądać.
+- **Statystyki**: posiadanie, strzały, xG, mapa podań, przewaga w czasie, oceny zawodników 1–10.
+
+W trakcie meczu gracz może zrobić 5 zmian w 3 okienkach, zmienić mentalność, instrukcje i taktykę na jedną z wytrenowanych oraz dać krótkie polecenie (“spokojnie”, “naciskać”). Zmiana działa od razu i jest widoczna na boisku, bo zawodnicy przesuwają się do nowych pozycji.
+
+### Orientacja ekranu
+
+Cała gra działa w pionie i w poziomie, a mecz najlepiej ogląda się w poziomie.
+
+| Ekran | Pion | Poziom |
+| --- | --- | --- |
+| Mecz | Boisko pionowo, pod nim komentarz i sterowanie | Boisko poziomo na całą szerokość; wynik, komentarz i sterowanie jako półprzezroczyste nakładki, które chowają się po dotknięciu boiska |
+| Kadra, transfery, tabele | Lista, szczegóły na osobnym ekranie | Dwa panele: lista po lewej, szczegóły po prawej; tabele z dodatkowymi kolumnami |
+| Taktyka i edytor 35 pozycji | Boisko pionowo, ławka pod spodem | Boisko poziomo, ławka i instrukcje z boku |
+| Stadion | Rzut trybun, lista sektorów pod spodem | Rzut trybun i panel sektora obok siebie |
+
+Obrót ekranu w trakcie meczu nie przerywa symulacji ani animacji. Te same układy dwupanelowe obsługują tablety.
+
+### Stałe fragmenty
+
+Kreator stałych fragmentów jest uproszczony względem FM24 (którego kreator recenzenci krytykowali jako przekombinowany): 4 warianty rzutów rożnych, 3 rzutów wolnych pośrednich, wykonawcy i jeden schemat obrony (strefa, krycie indywidualne, mieszany). Można też zdać się na trenera stałych fragmentów.
+
+## Puchary krajowe i rozgrywki międzynarodowe
+
+Gra ma 3 fikcyjne puchary europejskie w formacie z fazą ligową, superpuchar oraz 3 zimowe turnieje regionalne. Nazwy są fikcyjne i można je zmienić w pliku nazw. Miejsca w pucharach rozdziela ranking krajów liczony z wyników z 5 lat, jak współczynnik UEFA.
+
+### Puchary europejskie
+
+| Rozgrywki | Drużyny w fazie ligowej | Format | Kto gra |
+| --- | --- | --- | --- |
+| Liga Elity Europy | 36 | 8 meczów w fazie ligowej, miejsca 1–8 do 1/8, miejsca 9–24 w barażu, potem pary do finału | mistrzowie i czołówka najsilniejszych lig, mistrzowie słabszych lig przez eliminacje |
+| Puchar Kontynentalny | 36 | jak wyżej | zdobywcy pucharów krajowych, miejsca 3–5, przegrani z eliminacji Ligi Elity |
+| Trofeum Federacji | 36 | 6 meczów w fazie ligowej, dalej jak wyżej | miejsca 4–6, mistrzowie najsłabszych lig, przegrani z eliminacji Pucharu Kontynentalnego |
+| Superpuchar Europy | 2 | jeden mecz w sierpniu | zwycięzcy Ligi Elity i Pucharu Kontynentalnego |
+
+Eliminacje rozgrywane są w lipcu i sierpniu: 2–4 rundy dwumeczów, zależnie od rankingu kraju. To główna droga do Europy dla klubu z Polski. Według rankingu na starcie gry Polska ma 1 miejsce w eliminacjach Ligi Elity, 1 w Pucharze Kontynentalnym i 2 w Trofeum Federacji.
+
+### Ranking krajów
+
+Ranking na starcie gry to fikcyjne wartości ułożone mniej więcej według siły lig (Anglia, Hiszpania, Włochy i Niemcy na górze). Później zmienia się już tylko na podstawie wyników klubów w grze. Rozkład miejsc według rankingu:
+
+| Miejsce kraju w rankingu | Miejsca w pucharach (Elita / Kontynentalny / Federacji) |
+| --- | --- |
+| 1–4 | 4 / 2 / 1 |
+| 5–6 | 3 / 2 / 1 |
+| 7–15 | 2 / 2 / 1 |
+| 16–33 | 1 / 1 / 2 |
+| 34+ | 1 / 0 / 2 |
+
+### Wymogi stadionu w pucharach
+
+Najwyższa kategoria stadionu wymaga 8000 miejsc siedzących i zadaszonych oraz oświetlenia 1400 lx. Klub, który się nie kwalifikuje, gra na wynajętym stadionie innego klubu w kraju. To bezpośrednie połączenie pucharów z systemem rozbudowy stadionu.
+
+### Turnieje regionalne w przerwie zimowej
+
+To propozycja ponad wzór z FM i Sokkera: 3 zaproszeniowe turnieje w styczniu, rozgrywane w krajach z przerwą zimową. Dają pieniądze, minuty dla zawodników i reputację, ale nie punkty do rankingu.
+
+- **Puchar Bałtycki**: Polska, Litwa, Łotwa, Estonia, Finlandia, Szwecja, Dania, Białoruś. 8 drużyn, 2 grupy plus finał.
+- **Puchar Dunaju**: Austria, Węgry, Słowacja, Czechy, Serbia, Chorwacja, Rumunia, Bułgaria.
+- **Puchar Wschodu**: Rosja, Ukraina, Białoruś, Mołdawia, Turcja i opcjonalnie Kaukaz.
+
+Zaproszenie dostaje najlepszy klub z kraju, który w danym sezonie nie gra w europejskiej fazie ligowej. Turnieje odbywają się na neutralnym terenie, w ciepłym klimacie (Turcja, Cypr).
+
+### Puchary krajowe
+
+- **Puchar Polski**: 64 drużyny w 1/32 finału, czyli wszystkie z Ekstraklasy, I i II ligi (54) plus 10 z regionalnych eliminacji w III i IV lidze. Mecz jednorazowy u niżej notowanego klubu, finał na neutralnym stadionie w maju. Zdobywca jedzie do Pucharu Kontynentalnego.
+- **Superpuchar Polski**: mistrz kontra zdobywca pucharu, w lipcu.
+- **Inne kraje**: jeden puchar krajowy i superpuchar. W ligach 3-poziomowych gra w nim pełna piramida, w 2-poziomowych obie ligi.
+
+### Rosja i Białoruś
+
+W rzeczywistości kluby z tych krajów są od 2022 roku wykluczone z rozgrywek UEFA. Gra ma przełącznik przy nowej grze: domyślnie biorą udział w pucharach (świat fikcyjny), ale można je wyłączyć. Wtedy ich miejsca przechodzą na kolejne kraje w rankingu.
+
+### Reprezentacje
+
+Każdy z 49 krajów ma reprezentację, złożoną z zawodników tej narodowości z całego świata gry, także z krajów w tle. Powołania podnoszą reputację i wartość zawodnika oraz zabierają go klubowi na przerwy reprezentacyjne.
+
+Pracę w reprezentacji menedżer dostaje dopiero po zdobyciu odpowiedniej reputacji:
+
+| Reprezentacja | Wymagana reputacja |
+| --- | --- |
+| Własnego kraju | krajowa 65+ |
+| Słaba (miejsce w rankingu 31+) | europejska 50+ |
+| Średnia (miejsca 11–30) | europejska 65+ |
+| Czołowa (miejsca 1–10) | europejska 80+ |
+
+Reprezentację z miejsc 31+ można prowadzić równolegle z klubem. Wyższe wymagają rezygnacji z pracy w klubie.
+
+**Rozgrywki reprezentacji:**
+
+- **Mistrzostwa Europy** co 4 lata, 24 drużyny. Eliminacje toczy się w grupach przez 2 lata poprzedzające turniej.
+- **Liga Federacji** w latach bez Mistrzostw: dywizje A–D z awansami i spadkami.
+- **Mecze towarzyskie** w pozostałych terminach.
+
+Praca selekcjonera opiera się na powołaniach (kadra 23–26 zawodników), taktyce i morale. Nie ma w niej transferów ani tygodniowego treningu, są tylko krótkie zgrupowania. Federacja pełni rolę zarządu i stawia cel zależny od rankingu, np. awans na Mistrzostwa albo wyjście z grupy.
+
+## Finanse, zarząd i kibice
+
+Finanse są czytelne jak w Sokkerze: tygodniowy bilans z kilkunastoma pozycjami. Zarząd z FM pilnuje oczekiwań i może zwolnić gracza. Pieniądze to główne ograniczenie rozwoju klubu z niższej ligi.
+
+### Przychody i koszty
+
+| Przychody | Koszty |
+| --- | --- |
+| Bilety i karnety | Pensje zawodników i sztabu |
+| Prawa telewizyjne (zależne od ligi i miejsca w tabeli) | Utrzymanie stadionu (od liczby i typu miejsc) |
+| Sponsor główny i sponsorzy pomniejsi | Utrzymanie ośrodka, akademii, centrum medycznego |
+| Nazwa stadionu (opcjonalnie) | Raty kredytów i odsetki |
+| Sklep, gastronomia, loże VIP | Prowizje agentów, premie |
+| Transfery i procent od kolejnych transferów | Czynsz za stadion miejski |
+| Nagrody za puchary i turnieje | Organizacja meczów, podróże (zależne od odległości miast) |
+| Dotacja miejska (dla klubów miejskich) | Kary dyscyplinarne |
+
+### Sponsorzy
+
+Raz w roku klub dostaje 3 oferty sponsora głównego, a gracz wybiera jedną. Oferty różnią się strukturą: stała kwota, kwota z premią za wynik albo wyższa kwota z wymogiem (np. awans w 2 lata, inaczej kara). Kwota zależy od reputacji, bazy kibiców i lóż VIP.
+
+### Zarząd
+
+- **Na początku sezonu** zarząd ustala cel (np. „utrzymanie” albo „awans”) i budżet: transferowy i płacowy. Gracz może negocjować podział między nimi.
+- **Zaufanie zarządu** (0–100) zależy od wyników względem celu, finansów i stosunku do kibiców. Spadek poniżej 20 oznacza zwolnienie, a gracz szuka nowej pracy w innym klubie.
+- **Typ właściciela** zmienia zachowanie zarządu: miasto jest cierpliwe, ale ma mały budżet; „bogaty sponsor” daje zastrzyki pieniędzy, ale wymaga szybkich wyników i może się wycofać; akcjonariat kibiców ceni wychowanków i niskie ceny biletów.
+- **Prośby do zarządu**: rozbudowa stadionu, większy budżet akademii, dodatkowy skaut. Zarząd odpowiada zależnie od zaufania i finansów.
+
+### Kryzys finansowy
+
+Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników albo obcięcie kosztów (jak ujemny budżet w FM24). Jeśli to nie wystarczy, licencja jest zagrożona: klub traci punkty albo zostaje zdegradowany o jeden poziom. To realny scenariusz dla klubu, który przeinwestował w stadion.
+
+### Kibice i szatnia
+
+- **Nastrój kibiców** (0–100) wpływa na frekwencję i zaufanie zarządu. Zależy od wyników, cen biletów, sprzedaży ulubieńców i liczby wychowanków.
+- **Hierarchia w szatni** ma 4 poziomy jak w FM24: liderzy, bardzo wpływowi, wpływowi, pozostali. Spójność zespołu zależy od stażu w klubie, wspólnej narodowości lub języka i wyników.
+- **Rozmowy z zawodnikiem**: pochwała, krytyka, rozmowa o roli lub kontrakcie. Odpowiedź zależy od osobowości zawodnika i jego pozycji w hierarchii. Gra ma 6 typów rozmów zamiast kilkunastu z FM.
+
+## Kariera menedżera
+
+Menedżer to osobna postać, niezwiązana na stałe z klubem. Może zmieniać kluby i kraje, zostać zwolniony, odejść po końcu kontraktu, przyjąć ofertę innego klubu albo zacząć grę jako bezrobotny. Kluby AI też mają menedżerów, generowanych według tego samego modelu, którzy zmieniają pracę. Dzięki temu w świecie działa karuzela trenerska i pojawiają się wakaty.
+
+### Start gry
+
+| Opcja startu | Reputacja początkowa (0–100) | Typowe oferty na start |
+| --- | --- | --- |
+| Wybrany klub | ustalana pod klub | dowolny klub w krajach aktywnych |
+| Bezrobotny, bez przeszłości piłkarskiej | 5 | IV i III liga, najniższe ligi zagraniczne |
+| Bezrobotny, były zawodnik amator | 12 | jak wyżej + dół II ligi |
+| Bezrobotny, były zawodnik zawodowy | 25 | II i I liga, drugie poziomy za granicą |
+| Bezrobotny, były reprezentant | 40 | I liga, słabsze kluby Ekstraklasy, najwyższe ligi małych krajów |
+
+Przy starcie gracz wybiera też narodowość menedżera, 0–2 języki obce i poziom licencji trenerskiej. Wyższa przeszłość piłkarska daje mniej punktów na atrybuty menedżera. Bezrobotny start zaczyna się 1 lipca: przez pierwsze tygodnie gracz składa aplikacje, a kluby AI zwalniają trenerów w trakcie sezonu, więc oferty pojawiają się z czasem.
+
+### Profil menedżera
+
+| Atrybut (1–20) | Na co wpływa |
+| --- | --- |
+| Taktyka | Tempo zgrania taktycznego, skuteczność zmian w meczu |
+| Motywacja | Efekt rozmów z zawodnikami i odpraw przed meczem |
+| Ocena zawodników | Margines błędu przy gwiazdkach CA/PA (mgła wojny) |
+| Praca z młodzieżą | Rozwój zawodników do 21 lat |
+| Negocjacje | Cierpliwość drugiej strony, liczba rund |
+| Dyscyplina | Reakcja szatni na kary i krytykę |
+
+Atrybuty rosną powoli z doświadczeniem (mecze, sezony, trofea) i na kursach. Licencja trenerska ma poziomy C, B, A i Pro. Najwyższe ligi krajów aktywnych wymagają Pro, drugie poziomy A, trzecie B, a niższe C. Klub może zatrudnić menedżera bez wymaganej licencji, ale płaci wtedy karę tygodniową. Kursy trwają od 4 tygodni (C) do 26 tygodni (Pro), kosztują i można je robić w trakcie pracy albo jako bezrobotny.
+
+### Reputacja
+
+Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wyników względem oczekiwań zarządu, trofeów i wyników w pucharach. W kraju, w którym menedżer nie pracował, liczy się połowa reputacji europejskiej, z premią dla krajów sąsiednich. Długie bezrobocie powoli ją obniża.
+
+### Rynek pracy
+
+- **Wakaty:** lista wolnych posad we wszystkich krajach z filtrem. Menedżer aplikuje, a klub ocenia reputację, licencję, języki i historię. Przy dobrej ocenie odbywa się rozmowa kwalifikacyjna z 3 pytaniami (cel, styl gry, budżet). Złożone deklaracje stają się oczekiwaniami zarządu.
+- **Oferty przychodzące:** gdy reputacja menedżera przewyższa poziom klubu, inne kluby same się zgłaszają, również w trakcie sezonu. Jeśli menedżer ma ważny kontrakt, nowy klub płaci odstępne z kontraktu. Ofertę można przyjąć, odrzucić albo wykorzystać do renegocjacji w obecnym klubie.
+- **Kontrakt menedżera:** pensja, długość, premie za cele, klauzula odejścia, odprawa przy zwolnieniu (procent pozostałej pensji), zadeklarowany budżet transferowy i zakres kontroli nad transferami (pełna albo wspólnie z dyrektorem sportowym). Negocjacje działają tym samym silnikiem co kontrakty zawodników.
+- **Koniec kontraktu:** pół roku przed końcem zarząd proponuje przedłużenie albo milczy. Menedżer może odejść jako wolny i od razu przyjąć ofertę innego klubu.
+- **Zwolnienie:** zaufanie zarządu poniżej 20 kończy pracę z odprawą i spadkiem reputacji. Menedżer staje się bezrobotny.
+- **Bezrobocie:** czas płynie dalej. Menedżer może robić kursy licencji, obserwować ligi (zmniejsza to mgłę wojny w danym kraju), uczyć się języka i aplikować.
+
+### Zmiana kraju
+
+- **Język:** w kraju, którego języka menedżer nie zna, rozmowy z zawodnikami i odprawy działają ze skutecznością 80%, a klub musi zatrudnić tłumacza. Nauka języka trwa 6–18 miesięcy, zależnie od podobieństwa do znanych języków (np. czeski po polsku idzie szybciej).
+- **Znajomość ligi:** w nowym kraju mgła wojny wokół zawodników jest większa. Zmniejsza się z czasem i dzięki skautom.
+- **Kraj z tła:** oferty przychodzą także z krajów nieaktywnych. Po przyjęciu pracy kraj staje się aktywny od następnego tygodnia, a gra dogenerowuje pełne dane. Jeśli przekracza to limit 8 krajów aktywnych, gra prosi o przełączenie innego kraju w tryb tła. Nie może to być kraj, w którym menedżer pracuje.
+- **Historia kariery:** wszystkie kluby, trofea, bilans i najlepsze transfery widoczne są w profilu menedżera. Do tego dochodzi lista osiągnięć, np. awans z IV ligi do Ekstraklasy z jednym klubem albo trofea w 3 krajach.
+
+### Wiek i emerytura
+
+- **Wiek startowy:** gracz wybiera wiek od 30 do 55 lat.
+- **Doświadczenie (1–20):** siódmy atrybut menedżera. Rośnie z każdym sezonem pracy i szybciej w meczach o stawkę. Wzmacnia zaufanie zarządu, autorytet w szatni i spokój zespołu w końcówkach meczów. Nie maleje z wiekiem.
+- **Starzenie się:** od 60. roku życia pozostałe atrybuty spadają bardzo powoli, o ok. 1 punkt na 5–8 lat każdy, losowo. Doświadczenie częściowo to kompensuje, więc 75-latek nadal może być skuteczny.
+- **Emerytura:** na własną decyzję w dowolnym momencie albo obowiązkowo po skończeniu 85 lat, z końcem trwającego sezonu. Potem gra pokazuje podsumowanie kariery i wpis do Galerii sław. Można też rozpocząć nową karierę nowym menedżerem w tym samym świecie.
+
+## Technologia: Android offline
+
+Proponowany stos: Kotlin z Jetpack Compose. Silnik gry siedzi w osobnym module czystego Kotlina, bez zależności od Androida, więc można go testować i balansować na komputerze tysiącami symulacji. Gra nie potrzebuje silnika typu Unity, bo jej grafika to UI plus prosty widok 2D.
+
+### Moduły
+
+| Moduł | Zawartość | Technologia |
+| --- | --- | --- |
+| core-model | Encje: zawodnik, klub, liga, kontrakt, stadion | Kotlin, kotlinx.serialization |
+| core-sim | Silnik meczowy, trening, rozwój, AI transferowe, kalendarz | czysty Kotlin, deterministyczny generator liczb losowych z ziarnem |
+| core-gen | Generator świata: kluby, nazwy, zawodnicy, sztab, herby | czysty Kotlin + pliki danych (miasta, nazwiska) w JSON |
+| data | Zapis gry, zapytania, migracje | Room (SQLite) |
+| app | Ekrany, nawigacja, widok meczu 2D | Jetpack Compose, Canvas |
+| balance-harness | Symulacje tysięcy sezonów, raporty wpływu atrybutów (wzór: FM-Arena) | aplikacja JVM uruchamiana w CI |
+
+### Rozmiar i wydajność
+
+- **Świat** to ok. 1730 klubów, ok. 45 tys. zawodników seniorskich, ok. 14 tys. juniorów i ok. 17 tys. osób sztabu. Zapis szacuję na 30–60 MB w SQLite; dokładną liczbę da prototyp.
+- **Generowanie nowej gry** ma zmieścić się w 20 sekundach na telefonie ze średniej półki (np. Motorola g56), z paskiem postępu.
+- **Tydzień gry** ma trwać do 5 sekund przy 8 krajach aktywnych, nie licząc oglądania meczu. Oglądany mecz liczy się na bieżąco, kilka sekund przed tym, co widać na ekranie. Pełny silnik obsługuje tylko ligi na poziomie pełnym i puchary europejskie. Polska III i IV liga oraz kraje w tle idą przez szybki model statystyczny (poziomy symulacji w sekcji Świat gry).
+- **Obliczenia** idą na Dispatchers.Default w korutynach. Symulację wielu lig w tle można zrównoleglić, bo każda liga ma własne ziarno losowania.
+- **Historia** jest kompresowana: pełne statystyki trzymane są przez 3 sezony, potem tylko podsumowania. Zapobiega to puchnięciu zapisu po 30 sezonach.
+
+### Zapis i odporność
+
+Gra zapisuje się automatycznie co tydzień, trzyma 3 rotacyjne kopie, a gracz może ręcznie wyeksportować zapis do pliku. Ziarno losowania jest w zapisie, więc wczytanie gry odtwarza ten sam przebieg (ważne przy szukaniu błędów).
+
+### Dane zewnętrzne
+
+Miasta i współrzędne pochodzą z otwartych zbiorów (np. GeoNames, licencja CC BY), z filtrem populacji. Listy imion i nazwisk pochodzą z otwartych zestawień częstości dla każdego kraju. Pliki danych są w JSON, więc społeczność może je podmieniać (plik nazw klubów z sekcji o klubach).
+
+## Plan MVP i otwarte decyzje
+
+Zaczynamy od Polski: 5 poziomów lig, silnik, trening i podstawowe transfery. Każda kolejna faza dokłada jeden duży system. Europa wchodzi dopiero wtedy, gdy pętla jednego sezonu w Polsce jest grywalna i zbalansowana.
+
+### Fazy
+
+1. **Prototyp silnika (bez UI).** core-sim i balance-harness. Kryterium wyjścia: w 1000 symulowanych sezonów rozkład goli, remisów i przewagi własnego boiska jest zbliżony do prawdziwych lig, a żaden atrybut nie dominuje (zasada z sekcji Model zawodnika).
+2. **Polska grywalna.** Generator świata dla Polski z listą parodii, 5 poziomów lig i Puchar Polski, taktyka w trybie prostym, trening, kontrakty i transfery krajowe, komentarz tekstowy. Do tego start z klubem albo jako bezrobotny, wakaty i zwolnienia w Polsce.
+3. **Systemy długofalowe.** Stadion z licencjami, akademia ze szkółką i dniem naboru, pełne negocjacje z agentami i sztabem, zarząd i sponsorzy, licencje trenerskie i atrybuty menedżera.
+4. **Europa.** Pozostałe 48 krajów (6–7 aktywnych, reszta w tle), puchary europejskie, ranking krajów, turnieje zimowe, transfery międzynarodowe. Zmiana kraju pracy z językami i aktywacją kraju z tła.
+5. **Szlif.** Widok 2D, edytor 35 pozycji piłki, nawyki i mentoring, edycja pliku nazw w grze, samouczek, osiągnięcia kariery, prowadzenie reprezentacji.
+
+### Decyzje do podjęcia
+
+- [ ] Kaukaz (Gruzja, Armenia, Azerbejdżan): w grze czy poza nią?
+- [ ] Mikropaństwa z 1 poziomem: zostają czy wypadają dla uproszczenia?
+- [ ] Rosja i Białoruś w pucharach europejskich: domyślnie włączone czy wyłączone?
+- [ ] Waluta gry: złotówki w Polsce i euro dla reszty czy jedna fikcyjna waluta?

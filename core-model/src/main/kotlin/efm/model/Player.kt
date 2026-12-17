@@ -1,0 +1,90 @@
+package efm.model
+
+/** Linia formacji, jak w Sokkerze (BR / OBR / POM / NAP). */
+enum class Line { GK, DEF, MID, ATT }
+
+enum class Position(val label: String, val line: Line) {
+    GK("BR", Line.GK),
+    CB("ŚO", Line.DEF),
+    RB("PO", Line.DEF),
+    LB("LO", Line.DEF),
+    DM("ŚPD", Line.MID),
+    CM("ŚP", Line.MID),
+    AMC("ŚPO", Line.MID),
+    RW("PS", Line.ATT),
+    LW("LS", Line.ATT),
+    ST("N", Line.ATT),
+}
+
+/**
+ * Widoczne atrybuty, skala 1–20 (GDD: Model zawodnika).
+ * Ostatnie trzy to atrybuty bramkarskie; u zawodników z pola są niskie.
+ */
+enum class Attr(val label: String) {
+    // techniczne
+    PASSING("Podania"),
+    TECHNIQUE("Technika"),
+    FINISHING("Wykończenie"),
+    CROSSING("Dośrodkowania"),
+    TACKLING("Odbiór"),
+    HEADING("Gra głową"),
+    SET_PIECES("Stałe fragmenty"),
+    // mentalne
+    VISION("Wizja"),
+    POSITIONING("Ustawianie się"),
+    DECISIONS("Decyzje"),
+    WORK_RATE("Pracowitość"),
+    COMPOSURE("Opanowanie"),
+    LEADERSHIP("Przywództwo"),
+    // fizyczne
+    PACE("Szybkość"),
+    STAMINA("Wytrzymałość"),
+    STRENGTH("Siła"),
+    AGILITY("Zwinność"),
+    // bramkarskie
+    REFLEXES("Refleks"),
+    AERIAL("Gra na przedpolu"),
+    DISTRIBUTION("Wyprowadzanie piłki"),
+}
+
+/** Ukryte cechy, skala 1–20. */
+enum class Hidden(val label: String) {
+    PROFESSIONALISM("Profesjonalizm"),
+    AMBITION("Ambicja"),
+    CONSISTENCY("Regularność"),
+    PRESSURE("Odporność na presję"),
+    INJURY_PRONENESS("Podatność na kontuzje"),
+    LOYALTY("Lojalność"),
+}
+
+class Player(
+    val id: Int,
+    val firstName: String,
+    val lastName: String,
+    val nationality: String,
+    var age: Int,
+    /** Wartości indeksowane przez [Attr.ordinal]. */
+    val attrs: IntArray,
+    /** Wartości indeksowane przez [Hidden.ordinal]. */
+    val hidden: IntArray,
+    val mainPosition: Position,
+    /** Znajomość pozycji 0–20 (20 = naturalna), indeksowana przez [Position.ordinal]. */
+    val positionFamiliarity: IntArray,
+    var ca: Int,
+    var pa: Int,
+    var clubId: Int,
+    var isYouth: Boolean = false,
+    /** Forma 1–10, jak w Sokkerze. */
+    var form: Int = 6,
+    /** Kondycja 0.0–1.0. */
+    var condition: Double = 1.0,
+) {
+    val name: String get() = "$firstName $lastName"
+    val shortName: String get() = "${firstName.first()}. $lastName"
+
+    operator fun get(a: Attr): Int = attrs[a.ordinal]
+    operator fun get(h: Hidden): Int = hidden[h.ordinal]
+    fun familiarity(p: Position): Int = positionFamiliarity[p.ordinal]
+
+    override fun toString(): String = "$name (${mainPosition.label}, $age, CA $ca/PA $pa)"
+}

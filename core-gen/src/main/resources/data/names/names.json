@@ -1,0 +1,33 @@
+{
+  "_opis": "Pule imion i nazwisk według narodowości. Kombinacje z listy 'blocked' (znani piłkarze) są pomijane.",
+  "nationalities": {
+    "POL": {
+      "first": ["Jakub", "Kacper", "Szymon", "Filip", "Jan", "Mateusz", "Michał", "Bartosz", "Wojciech", "Adam", "Dawid", "Piotr", "Krzysztof", "Paweł", "Tomasz", "Marcin", "Łukasz", "Kamil", "Damian", "Patryk", "Dominik", "Sebastian", "Adrian", "Hubert", "Oskar", "Igor", "Mikołaj", "Maciej", "Karol", "Rafał", "Grzegorz", "Konrad", "Przemysław", "Artur", "Daniel", "Norbert", "Antoni", "Aleksander", "Wiktor", "Franciszek", "Marek", "Robert", "Jacek", "Radosław", "Sławomir", "Arkadiusz", "Mariusz", "Kornel", "Julian", "Tymoteusz", "Stanisław", "Leon", "Nikodem"],
+      "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Kwiatkowski", "Krawczyk", "Piotrowski", "Grabowski", "Nowakowski", "Pawłowski", "Michalski", "Nowicki", "Adamczyk", "Dudek", "Zając", "Wieczorek", "Jabłoński", "Król", "Majewski", "Olszewski", "Jaworski", "Wróbel", "Malinowski", "Pawlak", "Witkowski", "Walczak", "Stępień", "Górski", "Rutkowski", "Michalak", "Sikora", "Ostrowski", "Baran", "Duda", "Szewczyk", "Tomaszewski", "Pietrzak", "Marciniak", "Wróblewski", "Zalewski", "Jakubowski", "Jasiński", "Zawadzki", "Sadowski", "Bąk", "Chmielewski", "Włodarczyk", "Borkowski", "Czarnecki", "Sawicki", "Sokołowski", "Urbański", "Kubiak", "Maciejewski", "Szczepański", "Kucharski", "Wilk", "Kalinowski", "Lis", "Mazurek", "Wysocki", "Adamski", "Kaźmierczak", "Wasilewski", "Sobczak", "Czerwiński", "Andrzejewski", "Cieślak", "Głowacki", "Zakrzewski", "Kołodziej", "Sikorski", "Krajewski", "Gajewski", "Szymczak", "Szulc", "Baranowski", "Laskowski", "Brzeziński", "Makowski", "Ziółkowski", "Przybylski", "Domański", "Nowacki", "Borowski", "Błaszczyk", "Chojnacki", "Ciesielski", "Mróz", "Szczepaniak", "Wesołowski", "Górecki", "Krupa", "Kaczmarczyk", "Leśniak", "Kaczmarek", "Antczak", "Mazurkiewicz"]
+    },
+    "BRA": {
+      "first": ["Lucas", "Gabriel", "Matheus", "Pedro", "Rafael", "Felipe", "Bruno", "Thiago", "Vinicius", "Diego", "Leandro", "Caio"],
+      "last": ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima", "Carvalho", "Ribeiro"]
+    },
+    "UKR": {
+      "first": ["Oleksandr", "Andriy", "Dmytro", "Serhiy", "Vitaliy", "Maksym", "Bohdan", "Yuriy", "Ihor", "Taras"],
+      "last": ["Kovalenko", "Bondarenko", "Tkachenko", "Shevchuk", "Kravchenko", "Melnyk", "Boyko", "Moroz", "Lysenko", "Savchenko"]
+    },
+    "SVK": {
+      "first": ["Marek", "Martin", "Tomáš", "Peter", "Lukáš", "Matúš", "Patrik", "Róbert", "Dávid", "Michal"],
+      "last": ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Baláž", "Szabó", "Molnár", "Lukáč", "Polák"]
+    },
+    "ESP": {
+      "first": ["Javier", "Sergio", "Pablo", "Álvaro", "Daniel", "Adrián", "Iván", "Rubén", "Marcos", "Hugo"],
+      "last": ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", "Fernández", "Ruiz", "Díaz", "Moreno"]
+    }
+  },
+  "blocked": [
+    "Robert Lewandowski", "Jakub Błaszczykowski", "Wojciech Szczęsny", "Kamil Glik", "Łukasz Piszczek",
+    "Zbigniew Boniek", "Grzegorz Lato", "Kazimierz Deyna", "Piotr Zieliński", "Arkadiusz Milik",
+    "Krzysztof Piątek", "Jan Tomaszewski", "Jerzy Dudek", "Artur Boruc", "Łukasz Fabiański",
+    "Kamil Grosicki", "Jakub Kamiński", "Jakub Moder", "Przemysław Frankowski", "Karol Świderski",
+    "Sebastian Szymański", "Matty Cash", "Mateusz Klich", "Grzegorz Krychowiak", "Jan Bednarek",
+    "Bartosz Bereszyński", "Kamil Jóźwiak", "Adam Nawałka", "Michał Probierz", "Paweł Dawidowicz"
+  ]
+}

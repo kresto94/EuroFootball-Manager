@@ -1,0 +1,38 @@
+{
+  "_opis": "Miasta według województw dla klubów III i IV ligi tworzonych przez generator. Kolejność w liście ma znaczenie: pierwsze miasta trafiają do III ligi.",
+  "regions": {
+    "dolnośląskie": ["Wałbrzych", "Jelenia Góra", "Świdnica", "Bolesławiec", "Oleśnica", "Dzierżoniów", "Oława", "Zgorzelec", "Bielawa", "Kłodzko", "Lubań", "Polkowice", "Jawor", "Strzegom", "Trzebnica"],
+    "kujawsko-pomorskie": ["Włocławek", "Inowrocław", "Brodnica", "Świecie", "Chełmno", "Nakło nad Notecią", "Rypin", "Golub-Dobrzyń", "Lipno", "Ciechocinek", "Aleksandrów Kujawski", "Tuchola", "Żnin", "Mogilno", "Wąbrzeźno"],
+    "lubelskie": ["Chełm", "Zamość", "Biała Podlaska", "Puławy", "Kraśnik", "Łuków", "Biłgoraj", "Lubartów", "Hrubieszów", "Tomaszów Lubelski", "Krasnystaw", "Radzyń Podlaski", "Ryki", "Janów Lubelski", "Włodawa"],
+    "lubuskie": ["Nowa Sól", "Żary", "Żagań", "Świebodzin", "Międzyrzecz", "Kostrzyn nad Odrą", "Słubice", "Sulechów", "Gubin", "Lubsko", "Drezdenko", "Wschowa", "Szprotawa", "Krosno Odrzańskie", "Strzelce Krajeńskie"],
+    "łódzkie": ["Piotrków Trybunalski", "Pabianice", "Tomaszów Mazowiecki", "Bełchatów", "Zgierz", "Skierniewice", "Radomsko", "Kutno", "Zduńska Wola", "Sieradz", "Wieluń", "Ozorków", "Opoczno", "Aleksandrów Łódzki", "Łask"],
+    "małopolskie": ["Tarnów", "Nowy Targ", "Oświęcim", "Chrzanów", "Olkusz", "Gorlice", "Zakopane", "Bochnia", "Wadowice", "Andrychów", "Myślenice", "Skawina", "Wieliczka", "Limanowa", "Brzesko"],
+    "mazowieckie": ["Ostrołęka", "Ciechanów", "Płońsk", "Mińsk Mazowiecki", "Wołomin", "Otwock", "Piaseczno", "Grodzisk Mazowiecki", "Żyrardów", "Sochaczew", "Mława", "Wyszków", "Legionowo", "Pułtusk", "Garwolin"],
+    "opolskie": ["Kędzierzyn-Koźle", "Nysa", "Brzeg", "Kluczbork", "Prudnik", "Strzelce Opolskie", "Krapkowice", "Namysłów", "Głuchołazy", "Olesno", "Głubczyce", "Zdzieszowice", "Ozimek", "Grodków", "Lewin Brzeski"],
+    "podkarpackie": ["Przemyśl", "Stalowa Wola", "Krosno", "Dębica", "Sanok", "Jarosław", "Jasło", "Przeworsk", "Łańcut", "Ropczyce", "Leżajsk", "Lubaczów", "Nisko", "Ustrzyki Dolne", "Kolbuszowa"],
+    "podlaskie": ["Łomża", "Augustów", "Zambrów", "Grajewo", "Bielsk Podlaski", "Hajnówka", "Sokółka", "Kolno", "Siemiatycze", "Mońki", "Wysokie Mazowieckie", "Łapy", "Czarna Białostocka", "Sejny", "Dąbrowa Białostocka"],
+    "pomorskie": ["Słupsk", "Tczew", "Starogard Gdański", "Wejherowo", "Rumia", "Malbork", "Kwidzyn", "Lębork", "Sopot", "Pruszcz Gdański", "Kartuzy", "Puck", "Człuchów", "Ustka", "Reda"],
+    "śląskie": ["Bytom", "Rybnik", "Jastrzębie-Zdrój", "Dąbrowa Górnicza", "Jaworzno", "Mysłowice", "Siemianowice Śląskie", "Żory", "Racibórz", "Będzin", "Wodzisław Śląski", "Cieszyn", "Zawiercie", "Myszków", "Mikołów"],
+    "świętokrzyskie": ["Ostrowiec Świętokrzyski", "Starachowice", "Skarżysko-Kamienna", "Sandomierz", "Końskie", "Busko-Zdrój", "Jędrzejów", "Staszów", "Pińczów", "Kazimierza Wielka", "Włoszczowa", "Połaniec", "Opatów", "Suchedniów", "Chęciny"],
+    "warmińsko-mazurskie": ["Elbląg", "Ełk", "Ostróda", "Iława", "Giżycko", "Kętrzyn", "Szczytno", "Bartoszyce", "Mrągowo", "Działdowo", "Pisz", "Braniewo", "Lidzbark Warmiński", "Nidzica", "Olecko"],
+    "wielkopolskie": ["Konin", "Piła", "Ostrów Wielkopolski", "Gniezno", "Leszno", "Śrem", "Września", "Turek", "Jarocin", "Krotoszyn", "Kościan", "Szamotuły", "Chodzież", "Wągrowiec", "Środa Wielkopolska"],
+    "zachodniopomorskie": ["Koszalin", "Stargard", "Świnoujście", "Police", "Wałcz", "Szczecinek", "Białogard", "Goleniów", "Gryfino", "Myślibórz", "Choszczno", "Pyrzyce", "Barlinek", "Darłowo", "Gryfice"]
+  },
+  "thirdLeagueGroups": [
+    {"name": "grupa I", "regions": ["łódzkie", "mazowieckie", "podlaskie", "warmińsko-mazurskie"]},
+    {"name": "grupa II", "regions": ["kujawsko-pomorskie", "lubuskie", "pomorskie", "wielkopolskie", "zachodniopomorskie"]},
+    {"name": "grupa III", "regions": ["dolnośląskie", "opolskie", "śląskie"]},
+    {"name": "grupa IV", "regions": ["lubelskie", "małopolskie", "podkarpackie", "świętokrzyskie"]}
+  ],
+  "fourthLeagueGroups": [
+    {"name": "Pomorze Zachodnie i Pomorze", "regions": ["zachodniopomorskie", "pomorskie"]},
+    {"name": "Kujawy i Warmia", "regions": ["kujawsko-pomorskie", "warmińsko-mazurskie"]},
+    {"name": "Mazowsze i Podlasie", "regions": ["mazowieckie", "podlaskie"]},
+    {"name": "Wielkopolska i Ziemia Lubuska", "regions": ["wielkopolskie", "lubuskie"]},
+    {"name": "Łódzkie i Świętokrzyskie", "regions": ["łódzkie", "świętokrzyskie"]},
+    {"name": "Dolny Śląsk i Opolszczyzna", "regions": ["dolnośląskie", "opolskie"]},
+    {"name": "Śląsk i Małopolska", "regions": ["śląskie", "małopolskie"]},
+    {"name": "Lubelszczyzna i Podkarpacie", "regions": ["lubelskie", "podkarpackie"]}
+  ],
+  "clubNamePatterns": ["KS", "MKS", "GKS", "LKS", "Stal", "Górnik", "Polonia", "Unia", "Olimpia", "Czarni", "Sparta", "Orlęta", "Start", "Victoria", "Pogoń", "Błękitni", "Włókniarz", "Granica", "Sokół", "Kolejarz"]
+}
