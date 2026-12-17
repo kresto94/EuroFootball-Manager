@@ -83,6 +83,7 @@ private fun seasons(world: World, n: Int) {
     var shots = 0
     var xg = 0.0
     var passAcc = 0.0
+    var passes = 0
     val points = ids.associateWith { 0 }.toMutableMap()
     val ms = measureTimeMillis {
         for (s in 0 until n) for (h in ids) for (a in ids) {
@@ -92,6 +93,7 @@ private fun seasons(world: World, n: Int) {
             goals += r.homeGoals + r.awayGoals
             shots += r.home.shots + r.away.shots
             xg += r.home.xg + r.away.xg
+            passes += r.home.passes + r.away.passes
             passAcc += (r.home.passesCompleted + r.away.passesCompleted).toDouble() / (r.home.passes + r.away.passes).coerceAtLeast(1)
             when {
                 r.homeGoals > r.awayGoals -> { homeW++; points.merge(h, 3, Int::plus) }
@@ -103,7 +105,7 @@ private fun seasons(world: World, n: Int) {
     println("Sezony: $n, mecze: $matches, czas: ${ms / 1000.0} s (${"%.1f".format(ms.toDouble() / matches)} ms/mecz, COARSE)")
     println("Gole/mecz: ${"%.2f".format(goals.toDouble() / matches)}   (prawdziwe ligi: ok. 2,5–3,0)")
     println("Strzały/mecz: ${"%.1f".format(shots.toDouble() / matches)}   xG/mecz: ${"%.2f".format(xg / matches)}")
-    println("Celność podań: ${"%.0f".format(passAcc / matches * 100)}%")
+    println("Podania/mecz: ${passes / matches}   celność: ${"%.0f".format(passAcc / matches * 100)}%   (prawdziwe: ok. 900, 78–84%)")
     println("Gospodarze/remisy/goście: ${pct(homeW, matches)} / ${pct(draws, matches)} / ${pct(awayW, matches)}   (prawdziwe: ok. 45 / 27 / 28)")
     println("\nTabela (punkty na sezon) vs reputacja i średnie CA jedenastki:")
     points.entries.sortedByDescending { it.value }.forEach { (id, pts) ->

@@ -87,6 +87,10 @@ private class Sim(
     private var shotOutcome = EventType.MISS
     private var shooter = -1
     private var time = 0.0
+    /** Sekundy, przez które piłka jest poza grą (czas efektywny ok. 55–60 min, jak w prawdziwych meczach). */
+    private var deadTime = 0.0
+    /** Rzut od bramki: bramkarz zagrywa krótko tylko do wolnego obrońcy, inaczej długo. */
+    private var goalKickPending = false
 
     private val stats = arrayOf(TeamStats(), TeamStats())
     private val events = mutableListOf<MatchEvent>()
@@ -115,6 +119,15 @@ private class Sim(
         while (time < 90 * 60.0) {
             if (time >= 45 * 60.0 && time - dt < 45 * 60.0) halfTime()
             if (tick % mode.targetEveryTicks == 0) computeTargets()
+            if (deadTime > 0) {
+                // Piłka poza grą (aut, rzut od bramki, rożny, gol): zegar biegnie, zawodnicy wracają na pozycje.
+                deadTime -= dt
+                if (tick % mode.targetEveryTicks == 0) movePlayers(dt * mode.targetEveryTicks)
+                observer?.onFrame(time, x, y, bx, by, bz)
+                time += dt
+                tick++
+                continue
+            }
             movePlayers(dt)
             updateBall(dt)
             val possTeam = if (owner >= 0) team(owner) else if (lastTouch >= 0) team(lastTouch) else -1
@@ -197,7 +210,8 @@ private class Sim(
         state = BallState.OWNED
         bx = x[i]; by = y[i]; bz = 0.0
         bvx = 0.0; bvy = 0.0; bvz = 0.0
-        decisionTimer = 0.6 + rng.nextDouble() * 0.6
+        // Pod presją decyzja szybciej, z wolną przestrzenią zawodnik dłużej utrzymuje piłkę.
+        decisionTimer = if (nearestOpponentDist(i) < 4.0) 0.5 + rng.nextDouble() * 0.5 else 0.9 + rng.nextDouble() * 0.8
         dribbleX = x[i]; dribbleY = y[i]
     }
 
@@ -222,6 +236,7 @@ private class Sim(
             val taker = nearestOf(other, px, py, includeGk = false)
             x[taker] = px; y[taker] = py.coerceIn(0.5, W - 0.5)
             giveBall(taker)
+            deadTime = 7.0 + rng.nextDouble(6.0)
             return
         }
         // Linia końcowa
@@ -239,6 +254,8 @@ private class Sim(
         y[g] = W / 2
         giveBall(g)
         decisionTimer = 1.0
+        deadTime = 14.0 + rng.nextDouble(10.0)
+        goalKickPending = true
     }
 
     private fun corner(t: Int, cy: Double) {
@@ -248,6 +265,7 @@ private class Sim(
         val taker = (t * 11 until t * 11 + 11).filter { it != gk(t) }.maxBy { attr(Attr.SET_PIECES, it) + attr(Attr.CROSSING, it) * 0.5 }
         x[taker] = cx; y[taker] = cy
         giveBall(taker)
+        deadTime = 20.0 + rng.nextDouble(12.0)
         launchCross(taker, isSetPiece = true)
     }
 
@@ -411,14 +429,17 @@ private class Sim(
         bz = 0.0
         // Próby odbioru
         val opp = 1 - t
+        // Bramkarza z piłką we własnym polu karnym nie da się zaatakować (trzyma ją w rękach albo wznawia grę).
+        val keeperSafe = o == gk(t) && relX(t, x[o]) < 0.16
         for (j in opp * 11 until opp * 11 + 11) {
+            if (keeperSafe) break
             if (tackleCooldown[j] > 0) continue
             val d = hypot(x[j] - x[o], y[j] - y[o])
             if (d > 1.6) continue
             val attemptP = 0.10 * (0.6 + attr(Attr.WORK_RATE, j) / 25.0)
             if (rng.nextDouble() > attemptP) continue
             val def = attr(Attr.TACKLING, j) + 0.4 * attr(Attr.STRENGTH, j) + 0.3 * attr(Attr.POSITIONING, j)
-            val att = attr(Attr.TECHNIQUE, o) + 0.4 * attr(Attr.AGILITY, o) + 0.3 * attr(Attr.STRENGTH, o)
+            val att = attr(Attr.TECHNIQUE, o) + 0.2 * attr(Attr.AGILITY, o) + 0.3 * attr(Attr.STRENGTH, o)
             val p = sig((def - att) * 0.12 - 0.3)
             if (rng.nextDouble() < p) {
                 stats[opp].tacklesWon++
@@ -440,6 +461,7 @@ private class Sim(
         val t = team(fouled)
         val dist = hypot(goalX(t) - x[fouled], W / 2 - y[fouled])
         giveBall(fouled)
+        deadTime = 8.0 + rng.nextDouble(12.0)
         if (dist < 30 && rng.nextDouble() < 0.4) {
             val taker = (t * 11 + 1 until t * 11 + 11).maxBy { attr(Attr.SET_PIECES, it) }
             x[taker] = x[fouled]; y[taker] = y[fouled]
@@ -483,7 +505,7 @@ private class Sim(
         var bestTake = -1
         var bestScore = 0.0
         for (i in 0 until n) {
-            val reach = (if (state == BallState.PASS && i == receiver) 1.5 else 1.0) + attr(Attr.AGILITY, i) * 0.01 + 0.1
+            val reach = (if (state == BallState.PASS && i == receiver) 1.5 else 1.0) + attr(Attr.AGILITY, i) * 0.006 + 0.14
             val d = hypot(x[i] - bx, y[i] - by)
             if (d > reach) continue
             val pTake: Double = when {
@@ -544,9 +566,9 @@ private class Sim(
         val distGoal = hypot(goalX(t) - x[o], W / 2 - y[o])
         var shotScore = -9.0
         var xg = 0.0
-        if (!isGk && distGoal < 32) {
+        if (!isGk && distGoal < 35) {
             xg = xgModel(o)
-            shotScore = xg * 12.0 + (if (distGoal < 12) 0.4 else 0.0) + rng.nextDouble(-0.4, 0.4) * noise - 0.45
+            shotScore = xg * 12.0 + (if (distGoal < 12) 0.4 else 0.0) + rng.nextDouble(-0.4, 0.4) * noise + 0.15
         }
 
         // 2. Podania
@@ -572,6 +594,8 @@ private class Sim(
                 space = min(space, hypot(x[j] - lx, y[j] - ly))
             }
             if (lofted) open = space * 0.8
+            // Przy rzucie od bramki rywale ustawiają pressing; krótko tylko do zawodnika z dużą ilością miejsca.
+            if (isGk && (goalKickPending || pressure < 8.0) && !lofted && space < 9.0) continue
             var score = 0.05 * progress + 0.30 * min(open, 5.0) + 0.14 * min(space, 8.0) - 0.012 * d
             if (open < 1.5) score -= 1.6
             if (lofted) score -= 0.4 - attr(Attr.PASSING, o) * 0.01
@@ -589,8 +613,10 @@ private class Sim(
             if (ahead > 0 && ahead < 12 && abs(y[j] - y[o]) < 6) spaceAhead = min(spaceAhead, hypot(x[j] - x[o], y[j] - y[o]))
         }
         var dribbleScore = if (isGk) -9.0 else
-            0.11 * spaceAhead + 0.025 * (attr(Attr.TECHNIQUE, o) + attr(Attr.AGILITY, o)) - 0.9 + rng.nextDouble(-0.4, 0.4) * noise
+            0.11 * spaceAhead + 0.035 * attr(Attr.TECHNIQUE, o) + 0.012 * attr(Attr.AGILITY, o) - 0.9 + rng.nextDouble(-0.4, 0.4) * noise
         if (pressure < 1.5) dribbleScore -= 0.5
+        // Bez presji zawodnik częściej prowadzi piłkę, zamiast od razu podawać (mniej podań na mecz).
+        if (pressure > 6.0 && rx < 0.8) dribbleScore += 0.5
 
         // 4. Dośrodkowanie
         var crossScore = -9.0
@@ -602,6 +628,7 @@ private class Sim(
         var clearScore = -9.0
         if (rx < 0.2 && pressure < 2.0) clearScore = 1.2 + rng.nextDouble(-0.3, 0.3)
 
+        if (isGk) goalKickPending = false
         val best = maxOf(shotScore, bestPassScore, dribbleScore, crossScore, clearScore)
         when (best) {
             shotScore -> shoot(o, xg, freeKick = false)
@@ -673,7 +700,7 @@ private class Sim(
         val hs = 18.0
         val ft = d / hs
         bvx = (crossX - bx) / ft; bvy = (crossY - by) / ft; bvz = 9.81 * ft / 2 + 0.6
-        flightEnd = time + ft
+        flightEnd = time + deadTime + ft
     }
 
     private fun resolveCross() {
@@ -721,7 +748,7 @@ private class Sim(
         val a1 = atan2(GOAL_TOP - y[o], abs(gx - x[o]).coerceAtLeast(0.1))
         val a2 = atan2(GOAL_BOTTOM - y[o], abs(gx - x[o]).coerceAtLeast(0.1))
         val angle = abs(a1 - a2)
-        var xg = sig(-0.75 - 0.15 * d + 1.0 * angle)
+        var xg = sig(-0.45 - 0.15 * d + 1.0 * angle)
         if (nearestOpponentDist(o) < 2.0) xg *= 0.7
         return xg.coerceIn(0.005, 0.95)
     }
@@ -771,7 +798,7 @@ private class Sim(
         state = BallState.SHOT
         bx = x[o]; by = y[o]; bz = 0.3
         bvx = (gx - x[o]) / d * speed; bvy = (targetY - y[o]) / d * speed; bvz = 1.0
-        flightEnd = time + d / speed
+        flightEnd = time + deadTime + d / speed
     }
 
     private fun updateShot(dt: Double) {
@@ -793,6 +820,7 @@ private class Sim(
                 emit(EventType.GOAL, t, name, "GOL! $name (${sheets[t].name}).$assistText ${stats[0].goals}:${stats[1].goals}")
                 lastPasser = -1
                 kickoff(opp)
+                deadTime = 35.0 + rng.nextDouble(25.0)
             }
             EventType.SAVE -> {
                 ratingAcc[gk(opp)] += 0.15
