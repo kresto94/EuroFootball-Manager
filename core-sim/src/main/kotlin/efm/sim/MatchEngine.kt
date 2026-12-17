@@ -18,6 +18,17 @@ data class EngineConfig(
     /** Zakres prędkości maksymalnej w m/s dla Szybkości 1 i 20 (GDD: balans szybkości). */
     val minTopSpeed: Double = 7.0,
     val maxTopSpeed: Double = 9.0,
+    /**
+     * Normalizacja poziomu: atrybuty obu drużyn przesuwane są tak, by średnia meczu równała się średniej
+     * jedenastek Ekstraklasy. O przewadze decyduje różnica umiejętności, a nie poziom ligi, więc w IV lidze
+     * pada podobnie dużo goli co w Ekstraklasie (jak w prawdziwej piłce). 1.0 = pełna, 0.0 = wyłączona.
+     */
+    val levelNormalization: Double = 1.0,
+)
+
+/** Średnie atrybutów 22 zawodników w meczu Ekstraklasy (kolejność jak [Attr]); punkt odniesienia normalizacji. */
+internal val REFERENCE_ATTRS = doubleArrayOf(
+    10.54, 9.72, 7.98, 8.37, 9.31, 7.52, 6.20, 9.08, 11.29, 10.02, 9.85, 10.27, 8.62, 11.24, 10.49, 10.44, 10.64, 3.45, 3.39, 3.43,
 )
 
 /**
@@ -100,10 +111,13 @@ private class Sim(
     private val tmp = DoubleArray(2)
 
     init {
+        val shift = DoubleArray(Attr.entries.size) { k ->
+            cfg.levelNormalization * (REFERENCE_ATTRS[k] - people.sumOf { it.attrs[k] }.toDouble() / n)
+        }
         for (i in 0 until n) {
             val p = people[i]
             val boost = if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0
-            for (attr in Attr.entries) a[attr.ordinal][i] = p[attr] * boost
+            for (attr in Attr.entries) a[attr.ordinal][i] = (p[attr] + shift[attr.ordinal]).coerceIn(1.0, 25.0) * boost
             val formFactor = 0.85 + 0.023 * p.form // forma 1..10 -> 0,87..1,08
             for (attr in Attr.entries) a[attr.ordinal][i] *= formFactor
             topSpeed[i] = cfg.minTopSpeed + (cfg.maxTopSpeed - cfg.minTopSpeed) * (p[Attr.PACE] - 1) / 19.0
@@ -844,7 +858,7 @@ private class Sim(
 
     private fun ratings(): List<PlayerRating> = (0 until n).map { i ->
         val p = people[i]
-        PlayerRating(p.shortName, team(i), (6.0 + 4.0 * kotlin.math.tanh((ratingAcc[i] - 0.8) / 4.0)).coerceIn(3.0, 10.0), goals[i], assists[i])
+        PlayerRating(p.id, p.shortName, team(i), (6.0 + 4.0 * kotlin.math.tanh((ratingAcc[i] - 0.8) / 4.0)).coerceIn(3.0, 10.0), goals[i], assists[i])
     }
 
     companion object {

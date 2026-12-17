@@ -4,6 +4,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 
 data class ClubSeed(val name: String, val short: String, val city: String, val region: String)
@@ -15,7 +17,26 @@ data class TownData(
     val clubNamePatterns: List<String>,
 )
 data class NamePool(val first: List<String>, val last: List<String>)
-data class NameData(val pools: Map<String, NamePool>, val blocked: Set<String>)
+data class NameData(val pools: Map<String, NamePool>, val aliases: Map<String, String>, val blocked: Set<String>) {
+    /** Pula dla narodowości; kraje bez własnej puli korzystają z aliasu (np. Austria z niemieckiej). */
+    fun poolFor(nationality: String): NamePool =
+        pools[nationality] ?: aliases[nationality]?.let { pools[it] } ?: pools.getValue("POL")
+}
+data class TierSeed(val name: String, val size: Int)
+data class CountrySeed(
+    val code: String,
+    val name: String,
+    val strength: Int,
+    val tiers: List<TierSeed>,
+    val swaps: List<Int>,
+    val springAutumn: Boolean,
+    val winterBreak: Boolean,
+    /** Narodowość -> waga; klucz równy [code] to zawodnicy krajowi. */
+    val namePools: Map<String, Int>,
+    val patterns: List<String>,
+    val cities: List<String>,
+    val parodies: List<ClubSeed>,
+)
 
 /** Wczytuje edytowalne pliki danych z resources/data. */
 object DataFiles {
@@ -57,6 +78,31 @@ object DataFiles {
             val o = v.jsonObject
             NamePool(o.strings("first"), o.strings("last"))
         }
-        return NameData(pools, root.strings("blocked").toSet())
+        val aliases = root["aliases"]?.jsonObject?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
+        return NameData(pools, aliases, root.strings("blocked").toSet())
+    }
+
+    fun countries(): List<CountrySeed> = load("/data/countries/countries.json").getValue("countries").jsonArray.map {
+        val o = it.jsonObject
+        val code = o.getValue("code").jsonPrimitive.content
+        CountrySeed(
+            code = code,
+            name = o.getValue("name").jsonPrimitive.content,
+            strength = o.getValue("strength").jsonPrimitive.int,
+            tiers = o.getValue("tiers").jsonArray.map { t ->
+                TierSeed(t.jsonObject.getValue("name").jsonPrimitive.content, t.jsonObject.getValue("size").jsonPrimitive.int)
+            },
+            swaps = o.getValue("swaps").jsonArray.map { s -> s.jsonPrimitive.int },
+            springAutumn = o.getValue("calendar").jsonPrimitive.content == "SA",
+            winterBreak = o.getValue("winterBreak").jsonPrimitive.boolean,
+            namePools = o.getValue("namePools").jsonObject.mapValues { (_, v) -> v.jsonPrimitive.int },
+            patterns = o.strings("patterns"),
+            cities = o.strings("cities"),
+            parodies = o.getValue("parodies").jsonArray.map { p ->
+                val po = p.jsonObject
+                ClubSeed(po.getValue("name").jsonPrimitive.content, po.getValue("short").jsonPrimitive.content,
+                    po.getValue("city").jsonPrimitive.content, "")
+            },
+        )
     }
 }

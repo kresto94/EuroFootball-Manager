@@ -52,7 +52,7 @@ class PlayerGenerator(private val rng: Random, private val names: NameData) {
     }
 
     private fun pickName(nationality: String): Pair<String, String> {
-        val pool = names.pools[nationality] ?: names.pools.getValue("POL")
+        val pool = names.poolFor(nationality)
         repeat(50) {
             val f = pool.first.random(rng)
             val l = pool.last.random(rng)

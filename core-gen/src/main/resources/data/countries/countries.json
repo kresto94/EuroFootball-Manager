@@ -1,0 +1,2756 @@
+{
+  "_opis": "Kraje poza Polską (Polska: data/pl). strength = środek reputacji klubów najwyższej ligi (Polska ok. 67). tiers: ligi od najwyższej. swaps[i]: liczba drużyn wymienianych między poziomem i+1 a i+2. calendar: AS = jesień–wiosna, SA = wiosna–jesień. namePools: narodowości zawodników krajowych i zagranicznych z wagami. patterns: wzorce nazw klubów generowanych, {city} = miasto. parodies: znane kluby (parodie nazw), trafiają do najwyższej ligi.",
+  "countries": [
+    {
+      "code": "ENG",
+      "name": "Anglia",
+      "strength": 90,
+      "tiers": [
+        {
+          "name": "Premier League",
+          "size": 20
+        },
+        {
+          "name": "Championship",
+          "size": 24
+        },
+        {
+          "name": "League One",
+          "size": 24
+        }
+      ],
+      "swaps": [3, 3],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "ENG": 85,
+        "IRL": 8,
+        "SCO": 7
+      },
+      "patterns": [
+        "{city} United",
+        "{city} City",
+        "{city} Town",
+        "{city} Rovers",
+        "{city} Athletic",
+        "{city} Wanderers",
+        "{city} Albion",
+        "{city} FC",
+        "{city} Borough",
+        "{city} County"
+      ],
+      "cities": ["Londyn", "Birmingham", "Leeds", "Sheffield", "Bristol", "Nottingham", "Leicester", "Coventry", "Bradford", "Stoke", "Wolverhampton", "Plymouth", "Southampton", "Reading", "Derby", "Sunderland", "Portsmouth", "Norwich", "Ipswich", "Brighton", "Middlesbrough", "Hull", "Preston", "Blackburn", "Bolton", "Burnley", "Oxford", "Cambridge", "Peterborough", "Swindon", "Luton", "Watford", "Northampton", "Wigan", "Barnsley", "Rotherham", "Huddersfield", "Doncaster", "Exeter", "Gillingham", "Charlton", "Lincoln", "Blackpool", "Carlisle", "Shrewsbury", "Cheltenham", "Crewe", "Wycombe", "Stevenage", "Bournemouth", "Burton", "Colchester", "Mansfield", "Walsall", "Grimsby", "Chesterfield", "Port Vale", "Bury", "Oldham", "Rochdale", "Tranmere", "York", "Hartlepool", "Darlington", "Scunthorpe", "Gateshead"],
+      "parodies": [
+        {
+          "name": "Arsenol Londyn",
+          "short": "ARS",
+          "city": "Londyn"
+        },
+        {
+          "name": "Chelsy Londyn",
+          "short": "CHE",
+          "city": "Londyn"
+        },
+        {
+          "name": "Tottenhum Londyn",
+          "short": "TOT",
+          "city": "Londyn"
+        },
+        {
+          "name": "Manchester Unitet",
+          "short": "MUN",
+          "city": "Manchester"
+        },
+        {
+          "name": "Manchester Siti",
+          "short": "MCI",
+          "city": "Manchester"
+        },
+        {
+          "name": "FC Liwerpul",
+          "short": "LIV",
+          "city": "Liverpool"
+        },
+        {
+          "name": "Everten Liverpool",
+          "short": "EVE",
+          "city": "Liverpool"
+        },
+        {
+          "name": "Newcastel United",
+          "short": "NEW",
+          "city": "Newcastle"
+        },
+        {
+          "name": "Aston Wila Birmingham",
+          "short": "AVL",
+          "city": "Birmingham"
+        },
+        {
+          "name": "West Hum Londyn",
+          "short": "WHU",
+          "city": "Londyn"
+        },
+        {
+          "name": "Crystel Palace Londyn",
+          "short": "CRY",
+          "city": "Londyn"
+        },
+        {
+          "name": "Fulhem Londyn",
+          "short": "FUL",
+          "city": "Londyn"
+        }
+      ]
+    },
+    {
+      "code": "ESP",
+      "name": "Hiszpania",
+      "strength": 88,
+      "tiers": [
+        {
+          "name": "LaLiga",
+          "size": 20
+        },
+        {
+          "name": "Segunda División",
+          "size": 22
+        },
+        {
+          "name": "Primera Federación",
+          "size": 20
+        }
+      ],
+      "swaps": [3, 4],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "ESP": 88,
+        "ARG": 7,
+        "POR": 5
+      },
+      "patterns": [
+        "Real {city}",
+        "{city} CF",
+        "CD {city}",
+        "UD {city}",
+        "Atlético {city}",
+        "SD {city}",
+        "Racing {city}",
+        "CF {city}",
+        "Deportivo {city}",
+        "Club {city}"
+      ],
+      "cities": ["Madryt", "Barcelona", "Walencja", "Sewilla", "Saragossa", "Málaga", "Murcja", "Palma", "Las Palmas", "Bilbao", "Alicante", "Kordoba", "Valladolid", "Vigo", "Gijón", "Hospitalet", "Vitoria", "A Coruña", "Granada", "Elche", "Oviedo", "Santa Cruz", "Badalona", "Kartagena", "Jerez", "Sabadell", "Móstoles", "Alcalá", "Pampeluna", "Fuenlabrada", "Almería", "Leganés", "San Sebastián", "Santander", "Burgos", "Albacete", "Getafe", "Salamanca", "Logroño", "Huelva", "Marbella", "Lleida", "Tarragona", "Kadyks", "Jaén", "Ourense", "Girona", "Lugo", "Cáceres", "Ferrol", "Ponferrada", "Eibar", "Huesca", "Mirandés", "Castellón"],
+      "parodies": [
+        {
+          "name": "Reał Madryt",
+          "short": "RMA",
+          "city": "Madryt"
+        },
+        {
+          "name": "FC Barselona",
+          "short": "BAR",
+          "city": "Barcelona"
+        },
+        {
+          "name": "Atletiko Madryt",
+          "short": "ATM",
+          "city": "Madryt"
+        },
+        {
+          "name": "Sewilja FC",
+          "short": "SEV",
+          "city": "Sewilla"
+        },
+        {
+          "name": "Retis Sewilla",
+          "short": "BET",
+          "city": "Sewilla"
+        },
+        {
+          "name": "Walencja CF",
+          "short": "VAL",
+          "city": "Walencja"
+        },
+        {
+          "name": "Wilarreal CF",
+          "short": "VIL",
+          "city": "Vila-real"
+        },
+        {
+          "name": "Atletik Bilbao",
+          "short": "ATH",
+          "city": "Bilbao"
+        },
+        {
+          "name": "Real Sosiedad",
+          "short": "RSO",
+          "city": "San Sebastián"
+        }
+      ]
+    },
+    {
+      "code": "ITA",
+      "name": "Włochy",
+      "strength": 86,
+      "tiers": [
+        {
+          "name": "Serie A",
+          "size": 20
+        },
+        {
+          "name": "Serie B",
+          "size": 20
+        },
+        {
+          "name": "Serie C",
+          "size": 20
+        }
+      ],
+      "swaps": [3, 4],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "ITA": 85,
+        "ARG": 5,
+        "BRA": 5,
+        "FRA": 5
+      },
+      "patterns": [
+        "AC {city}",
+        "US {city}",
+        "{city} Calcio",
+        "AS {city}",
+        "SS {city}",
+        "Virtus {city}",
+        "FC {city}",
+        "Pro {city}",
+        "Sporting {city}",
+        "Real {city}"
+      ],
+      "cities": ["Rzym", "Mediolan", "Neapol", "Turyn", "Palermo", "Genua", "Bolonia", "Florencja", "Bari", "Katania", "Werona", "Mesyna", "Padwa", "Triest", "Brescia", "Parma", "Modena", "Reggio Calabria", "Reggio Emilia", "Perugia", "Livorno", "Rawenna", "Cagliari", "Foggia", "Rimini", "Salerno", "Ferrara", "Sassari", "Latina", "Monza", "Bergamo", "Pescara", "Trento", "Vicenza", "Terni", "Novara", "Piacenza", "Ankona", "Andria", "Udine", "Arezzo", "Cesena", "Lecce", "Pisa", "Como", "Cremona", "Spezia", "Empoli", "Frosinone", "Ascoli", "Cosenza", "Avellino", "Benevento", "Crotone", "Alessandria", "Lukka", "Sienna", "Mantua", "Pordenone", "Carrara"],
+      "parodies": [
+        {
+          "name": "Juwentus Turyn",
+          "short": "JUV",
+          "city": "Turyn"
+        },
+        {
+          "name": "Intor Mediolan",
+          "short": "INT",
+          "city": "Mediolan"
+        },
+        {
+          "name": "AC Milen",
+          "short": "MIL",
+          "city": "Mediolan"
+        },
+        {
+          "name": "AS Romma",
+          "short": "ROM",
+          "city": "Rzym"
+        },
+        {
+          "name": "Lacio Rzym",
+          "short": "LAZ",
+          "city": "Rzym"
+        },
+        {
+          "name": "Napolli Neapol",
+          "short": "NAP",
+          "city": "Neapol"
+        },
+        {
+          "name": "Fiorentyna Florencja",
+          "short": "FIO",
+          "city": "Florencja"
+        },
+        {
+          "name": "Atalenta Bergamo",
+          "short": "ATA",
+          "city": "Bergamo"
+        },
+        {
+          "name": "Torinno Turyn",
+          "short": "TOR",
+          "city": "Turyn"
+        }
+      ]
+    },
+    {
+      "code": "TUR",
+      "name": "Turcja",
+      "strength": 72,
+      "tiers": [
+        {
+          "name": "Süper Lig",
+          "size": 20
+        },
+        {
+          "name": "1. Lig",
+          "size": 20
+        },
+        {
+          "name": "2. Lig",
+          "size": 20
+        }
+      ],
+      "swaps": [3, 3],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "TUR": 82,
+        "BRA": 5,
+        "NGA": 4,
+        "SEN": 4,
+        "POR": 5
+      },
+      "patterns": [
+        "{city}spor",
+        "{city} FK",
+        "{city} Belediyespor",
+        "{city} SK",
+        "{city} İdman Yurdu",
+        "{city} Gençlerbirliği",
+        "{city} Gücü",
+        "{city} Sportif"
+      ],
+      "cities": ["Stambuł", "Ankara", "Izmir", "Bursa", "Antalya", "Konya", "Adana", "Gaziantep", "Kayseri", "Mersin", "Eskişehir", "Diyarbakır", "Samsun", "Denizli", "Şanlıurfa", "Malatya", "Kahramanmaraş", "Erzurum", "Van", "Batman", "Elazığ", "Sivas", "Manisa", "Trabzon", "Sakarya", "Kocaeli", "Balıkesir", "Tekirdağ", "Hatay", "Aydın", "Ordu", "Afyon", "Çorum", "Tokat", "Rize", "Giresun", "Zonguldak", "Bolu", "Isparta", "Kastamonu", "Bandırma", "Amasya", "Uşak", "Karaman"],
+      "parodies": [
+        {
+          "name": "Galatasaraj Stambuł",
+          "short": "GAL",
+          "city": "Stambuł"
+        },
+        {
+          "name": "Fenerbahcze Stambuł",
+          "short": "FEN",
+          "city": "Stambuł"
+        },
+        {
+          "name": "Besziktasz Stambuł",
+          "short": "BJK",
+          "city": "Stambuł"
+        },
+        {
+          "name": "Trabzonsport",
+          "short": "TRA",
+          "city": "Trabzon"
+        },
+        {
+          "name": "Başakszehir Stambuł",
+          "short": "IBB",
+          "city": "Stambuł"
+        }
+      ]
+    },
+    {
+      "code": "GER",
+      "name": "Niemcy",
+      "strength": 86,
+      "tiers": [
+        {
+          "name": "Bundesliga",
+          "size": 18
+        },
+        {
+          "name": "2. Bundesliga",
+          "size": 18
+        },
+        {
+          "name": "3. Liga",
+          "size": 20
+        }
+      ],
+      "swaps": [3, 4],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "GER": 82,
+        "TUR": 6,
+        "NED": 4,
+        "POL": 4,
+        "CRO": 4
+      },
+      "patterns": [
+        "FC {city}",
+        "SV {city}",
+        "VfB {city}",
+        "VfL {city}",
+        "1. FC {city}",
+        "TSV {city}",
+        "SC {city}",
+        "Eintracht {city}",
+        "Fortuna {city}",
+        "Arminia {city}",
+        "Alemannia {city}",
+        "Union {city}"
+      ],
+      "cities": ["Berlin", "Hamburg", "Monachium", "Kolonia", "Frankfurt", "Stuttgart", "Düsseldorf", "Dortmund", "Essen", "Lipsk", "Brema", "Drezno", "Hanower", "Norymberga", "Duisburg", "Bochum", "Wuppertal", "Bielefeld", "Bonn", "Münster", "Karlsruhe", "Mannheim", "Augsburg", "Wiesbaden", "Gelsenkirchen", "Mönchengladbach", "Brunszwik", "Kilonia", "Akwizgran", "Chemnitz", "Halle", "Magdeburg", "Fryburg", "Krefeld", "Moguncja", "Lubeka", "Erfurt", "Oberhausen", "Rostock", "Kassel", "Paderborn", "Saarbrücken", "Ulm", "Heidelberg", "Darmstadt", "Ratyzbona", "Ingolstadt", "Würzburg", "Wolfsburg", "Fürth", "Offenbach", "Jena", "Osnabrück", "Sandhausen", "Kaiserslautern", "Cottbus", "Aue", "Zwickau", "Verl"],
+      "parodies": [
+        {
+          "name": "Bajern Monachium",
+          "short": "FCB",
+          "city": "Monachium"
+        },
+        {
+          "name": "Borusja Dortmund",
+          "short": "BVB",
+          "city": "Dortmund"
+        },
+        {
+          "name": "RaBa Lipsk",
+          "short": "RBL",
+          "city": "Lipsk"
+        },
+        {
+          "name": "Bajer Leverkusen",
+          "short": "B04",
+          "city": "Leverkusen"
+        },
+        {
+          "name": "Szalke Gelsenkirchen",
+          "short": "S04",
+          "city": "Gelsenkirchen"
+        },
+        {
+          "name": "VfB Stuttgard",
+          "short": "VFB",
+          "city": "Stuttgart"
+        },
+        {
+          "name": "Ajntracht Frankfurt",
+          "short": "SGE",
+          "city": "Frankfurt"
+        },
+        {
+          "name": "Werdar Brema",
+          "short": "SVW",
+          "city": "Brema"
+        },
+        {
+          "name": "Borusia Mönchengladbach",
+          "short": "BMG",
+          "city": "Mönchengladbach"
+        }
+      ]
+    },
+    {
+      "code": "NED",
+      "name": "Holandia",
+      "strength": 77,
+      "tiers": [
+        {
+          "name": "Eredivisie",
+          "size": 18
+        },
+        {
+          "name": "Eerste Divisie",
+          "size": 20
+        },
+        {
+          "name": "Tweede Divisie",
+          "size": 18
+        }
+      ],
+      "swaps": [2, 2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "NED": 86,
+        "BEL": 5,
+        "NGA": 3,
+        "SEN": 3,
+        "GER": 3
+      },
+      "patterns": [
+        "FC {city}",
+        "SC {city}",
+        "{city} FC",
+        "VV {city}",
+        "SV {city}",
+        "{city} Boys",
+        "HFC {city}",
+        "Sparta {city}",
+        "Excelsior {city}",
+        "Go Ahead {city}"
+      ],
+      "cities": ["Amsterdam", "Rotterdam", "Haga", "Utrecht", "Eindhoven", "Groningen", "Tilburg", "Almere", "Breda", "Nijmegen", "Apeldoorn", "Arnhem", "Haarlem", "Enschede", "Amersfoort", "Zaanstad", "Den Bosch", "Zwolle", "Leiden", "Maastricht", "Dordrecht", "Zoetermeer", "Deventer", "Delft", "Alkmaar", "Heerlen", "Venlo", "Leeuwarden", "Helmond", "Emmen", "Hengelo", "Oss", "Roosendaal", "Heerenveen", "Sittard", "Kerkrade", "Velsen", "Katwijk", "Spakenburg", "Rijswijk", "Noordwijk", "Hoek"],
+      "parodies": [
+        {
+          "name": "Ajaks Amsterdam",
+          "short": "AJA",
+          "city": "Amsterdam"
+        },
+        {
+          "name": "PSW Eindhoven",
+          "short": "PSV",
+          "city": "Eindhoven"
+        },
+        {
+          "name": "Fejenoord Rotterdam",
+          "short": "FEY",
+          "city": "Rotterdam"
+        },
+        {
+          "name": "AZ Alkmar",
+          "short": "AZA",
+          "city": "Alkmaar"
+        },
+        {
+          "name": "FC Twenta Enschede",
+          "short": "TWE",
+          "city": "Enschede"
+        },
+        {
+          "name": "FC Utreht",
+          "short": "UTR",
+          "city": "Utrecht"
+        }
+      ]
+    },
+    {
+      "code": "POR",
+      "name": "Portugalia",
+      "strength": 78,
+      "tiers": [
+        {
+          "name": "Primeira Liga",
+          "size": 18
+        },
+        {
+          "name": "Liga Portugal 2",
+          "size": 18
+        },
+        {
+          "name": "Liga 3",
+          "size": 20
+        }
+      ],
+      "swaps": [2, 2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "POR": 75,
+        "BRA": 15,
+        "ARG": 4,
+        "SEN": 3,
+        "NGA": 3
+      },
+      "patterns": [
+        "SC {city}",
+        "FC {city}",
+        "CD {city}",
+        "GD {city}",
+        "Académico {city}",
+        "Sporting {city}",
+        "União {city}",
+        "Desportivo {city}",
+        "Atlético {city}",
+        "Clube {city}"
+      ],
+      "cities": ["Lizbona", "Porto", "Braga", "Guimarães", "Coimbra", "Funchal", "Setúbal", "Aveiro", "Faro", "Viseu", "Leiria", "Barcelos", "Famalicão", "Vila do Conde", "Póvoa de Varzim", "Matosinhos", "Amadora", "Almada", "Seixal", "Barreiro", "Odivelas", "Sintra", "Cascais", "Estoril", "Oeiras", "Portimão", "Olhão", "Covilhã", "Chaves", "Vizela", "Penafiel", "Paços de Ferreira", "Arouca", "Tondela", "Santa Maria da Feira", "Torres Vedras", "Mafra", "Felgueiras", "Fafe", "Trofense", "Oliveirense", "Lousada", "Beja", "Évora"],
+      "parodies": [
+        {
+          "name": "Benfika Lizbona",
+          "short": "BEN",
+          "city": "Lizbona"
+        },
+        {
+          "name": "FC Portu",
+          "short": "POR",
+          "city": "Porto"
+        },
+        {
+          "name": "Sportink Lizbona",
+          "short": "SCP",
+          "city": "Lizbona"
+        },
+        {
+          "name": "SC Braaga",
+          "short": "BRA",
+          "city": "Braga"
+        },
+        {
+          "name": "Witoria Guimarães",
+          "short": "VSC",
+          "city": "Guimarães"
+        }
+      ]
+    },
+    {
+      "code": "FRA",
+      "name": "Francja",
+      "strength": 82,
+      "tiers": [
+        {
+          "name": "Ligue 1",
+          "size": 18
+        },
+        {
+          "name": "Ligue 2",
+          "size": 18
+        },
+        {
+          "name": "National",
+          "size": 18
+        }
+      ],
+      "swaps": [3, 3],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "FRA": 75,
+        "SEN": 8,
+        "NGA": 3,
+        "POR": 4,
+        "BEL": 4,
+        "BRA": 3,
+        "ALB": 3
+      },
+      "patterns": [
+        "FC {city}",
+        "AS {city}",
+        "Olympique {city}",
+        "Stade {city}",
+        "US {city}",
+        "SC {city}",
+        "AJ {city}",
+        "RC {city}",
+        "En Avant {city}",
+        "Racing {city}",
+        "ESTAC {city}"
+      ],
+      "cities": ["Paryż", "Marsylia", "Lyon", "Tuluza", "Nicea", "Nantes", "Montpellier", "Strasburg", "Bordeaux", "Lille", "Rennes", "Reims", "Saint-Étienne", "Tulon", "Hawr", "Grenoble", "Dijon", "Angers", "Nîmes", "Clermont-Ferrand", "Le Mans", "Aix-en-Provence", "Brest", "Tours", "Amiens", "Limoges", "Annecy", "Perpignan", "Metz", "Besançon", "Orlean", "Rouen", "Miluza", "Caen", "Nancy", "Lorient", "Troyes", "Auxerre", "Guingamp", "Sochaux", "Niort", "Valenciennes", "Châteauroux", "Laval", "Bastia", "Ajaccio", "Dunkierka", "Quevilly", "Rodez", "Pau", "Versailles", "Cholet", "Concarneau", "Avranches"],
+      "parodies": [
+        {
+          "name": "PSŻ Paryż",
+          "short": "PSG",
+          "city": "Paryż"
+        },
+        {
+          "name": "Olimpik Marsylia",
+          "short": "OM",
+          "city": "Marsylia"
+        },
+        {
+          "name": "Olimpique Lyon",
+          "short": "OL",
+          "city": "Lyon"
+        },
+        {
+          "name": "AS Monako",
+          "short": "ASM",
+          "city": "Monako"
+        },
+        {
+          "name": "LOSK Lille",
+          "short": "LIL",
+          "city": "Lille"
+        },
+        {
+          "name": "Stad Rennes",
+          "short": "REN",
+          "city": "Rennes"
+        },
+        {
+          "name": "OGC Nyca",
+          "short": "NIC",
+          "city": "Nicea"
+        },
+        {
+          "name": "RC Lenz",
+          "short": "RCL",
+          "city": "Lens"
+        }
+      ]
+    },
+    {
+      "code": "RUS",
+      "name": "Rosja",
+      "strength": 70,
+      "tiers": [
+        {
+          "name": "Priemjer-Liga",
+          "size": 16
+        },
+        {
+          "name": "Pierwaja Liga",
+          "size": 18
+        },
+        {
+          "name": "Wtoraja Liga",
+          "size": 18
+        }
+      ],
+      "swaps": [2, 2],
+      "calendar": "AS",
+      "winterBreak": true,
+      "namePools": {
+        "RUS": 88,
+        "BLR": 4,
+        "BRA": 3,
+        "SRB": 3,
+        "ARG": 2
+      },
+      "patterns": [
+        "FK {city}",
+        "Dinamo {city}",
+        "Torpedo {city}",
+        "Spartak {city}",
+        "Lokomotiw {city}",
+        "Metałurg {city}",
+        "Awangard {city}",
+        "Zwiezda {city}",
+        "Sokół {city}",
+        "Wołga {city}",
+        "Energija {city}"
+      ],
+      "cities": ["Moskwa", "Sankt Petersburg", "Nowosybirsk", "Jekaterynburg", "Kazań", "Niżny Nowogród", "Czelabińsk", "Samara", "Omsk", "Rostów nad Donem", "Ufa", "Krasnojarsk", "Woroneż", "Perm", "Wołgograd", "Krasnodar", "Saratów", "Tiumeń", "Togliatti", "Iżewsk", "Barnauł", "Uljanowsk", "Irkuck", "Chabarowsk", "Jarosław", "Władywostok", "Machaczkała", "Tomsk", "Orenburg", "Kemerowo", "Nowokuźnieck", "Riazań", "Astrachań", "Penza", "Lipieck", "Tuła", "Kirow", "Czeboksary", "Kaliningrad", "Briańsk", "Kursk", "Iwanowo", "Twer", "Stawropol", "Biełgorod", "Soczi", "Grozny", "Nalczyk", "Tambow", "Kaługa"],
+      "parodies": [
+        {
+          "name": "Zenitt Sankt Petersburg",
+          "short": "ZEN",
+          "city": "Sankt Petersburg"
+        },
+        {
+          "name": "Spartek Moskwa",
+          "short": "SPA",
+          "city": "Moskwa"
+        },
+        {
+          "name": "CSKO Moskwa",
+          "short": "CSK",
+          "city": "Moskwa"
+        },
+        {
+          "name": "Lokomatiw Moskwa",
+          "short": "LOK",
+          "city": "Moskwa"
+        },
+        {
+          "name": "Dinama Moskwa",
+          "short": "DIN",
+          "city": "Moskwa"
+        },
+        {
+          "name": "FK Krasnodor",
+          "short": "KRA",
+          "city": "Krasnodar"
+        },
+        {
+          "name": "Rubyn Kazań",
+          "short": "RUB",
+          "city": "Kazań"
+        }
+      ]
+    },
+    {
+      "code": "BEL",
+      "name": "Belgia",
+      "strength": 72,
+      "tiers": [
+        {
+          "name": "Pro League",
+          "size": 16
+        },
+        {
+          "name": "Challenger Pro League",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "BEL": 75,
+        "NED": 6,
+        "FRA": 6,
+        "NGA": 4,
+        "SEN": 5,
+        "BRA": 4
+      },
+      "patterns": [
+        "KV {city}",
+        "RSC {city}",
+        "KAA {city}",
+        "Royal {city}",
+        "SV {city}",
+        "KSV {city}",
+        "RFC {city}",
+        "Sporting {city}",
+        "Union {city}",
+        "Patro {city}",
+        "Lierse {city}"
+      ],
+      "cities": ["Bruksela", "Antwerpia", "Gandawa", "Charleroi", "Liège", "Brugia", "Namur", "Lowanium", "Mons", "Mechelen", "Aalst", "Hasselt", "Kortrijk", "Ostenda", "Sint-Truiden", "Genk", "Waregem", "Beveren", "Lommel", "Roeselare", "Eupen", "Lokeren", "Seraing", "Westerlo", "Deinze", "Virton", "Tubize", "Dender", "Beerschot", "Knokke"],
+      "parodies": [
+        {
+          "name": "Anderleht Bruksela",
+          "short": "AND",
+          "city": "Bruksela"
+        },
+        {
+          "name": "Klub Brugia",
+          "short": "CLU",
+          "city": "Brugia"
+        },
+        {
+          "name": "Standart Liège",
+          "short": "STL",
+          "city": "Liège"
+        },
+        {
+          "name": "KRC Gienk",
+          "short": "GNK",
+          "city": "Genk"
+        },
+        {
+          "name": "KAA Gant",
+          "short": "GNT",
+          "city": "Gandawa"
+        },
+        {
+          "name": "Union Sę-Żyl",
+          "short": "USG",
+          "city": "Bruksela"
+        }
+      ]
+    },
+    {
+      "code": "SCO",
+      "name": "Szkocja",
+      "strength": 64,
+      "tiers": [
+        {
+          "name": "Premiership",
+          "size": 12
+        },
+        {
+          "name": "Championship",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SCO": 75,
+        "ENG": 12,
+        "IRL": 8,
+        "NIR": 5
+      },
+      "patterns": [
+        "{city} FC",
+        "{city} United",
+        "{city} Athletic",
+        "{city} Thistle",
+        "{city} Rovers",
+        "{city} County",
+        "{city} Academical",
+        "Queen of {city}"
+      ],
+      "cities": ["Glasgow", "Edynburg", "Aberdeen", "Dundee", "Inverness", "Perth", "Kilmarnock", "Motherwell", "Paisley", "Greenock", "Livingston", "Falkirk", "Ayr", "Dunfermline", "Arbroath", "Hamilton", "Airdrie", "Dumfries", "Stirling", "Montrose"],
+      "parodies": [
+        {
+          "name": "Celtyk Glasgow",
+          "short": "CEL",
+          "city": "Glasgow"
+        },
+        {
+          "name": "Rendżers Glasgow",
+          "short": "RAN",
+          "city": "Glasgow"
+        },
+        {
+          "name": "Harts Edynburg",
+          "short": "HEA",
+          "city": "Edynburg"
+        },
+        {
+          "name": "Hibernia Edynburg",
+          "short": "HIB",
+          "city": "Edynburg"
+        }
+      ]
+    },
+    {
+      "code": "IRL",
+      "name": "Irlandia",
+      "strength": 48,
+      "tiers": [
+        {
+          "name": "Premier Division",
+          "size": 10
+        },
+        {
+          "name": "First Division",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "IRL": 92,
+        "ENG": 8
+      },
+      "patterns": [
+        "{city} Rovers",
+        "{city} City",
+        "{city} United",
+        "St. {city}",
+        "{city} Celtic",
+        "{city} Town",
+        "{city} FC"
+      ],
+      "cities": ["Dublin", "Cork", "Limerick", "Galway", "Waterford", "Drogheda", "Dundalk", "Sligo", "Bray", "Athlone", "Wexford", "Longford", "Finn Harps", "Kerry", "Treaty", "Cabinteely"],
+      "parodies": [
+        {
+          "name": "Szamrok Rovers Dublin",
+          "short": "SHA",
+          "city": "Dublin"
+        },
+        {
+          "name": "St. Patryk Dublin",
+          "short": "STP",
+          "city": "Dublin"
+        }
+      ]
+    },
+    {
+      "code": "NIR",
+      "name": "Irlandia Północna",
+      "strength": 40,
+      "tiers": [
+        {
+          "name": "Premiership",
+          "size": 12
+        },
+        {
+          "name": "Championship",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "NIR": 80,
+        "IRL": 10,
+        "SCO": 10
+      },
+      "patterns": [
+        "{city} FC",
+        "{city} United",
+        "{city} Celtic",
+        "{city} Rangers",
+        "{city} Town",
+        "{city} Athletic",
+        "{city} Swifts"
+      ],
+      "cities": ["Belfast", "Derry", "Lisburn", "Newry", "Bangor", "Ballymena", "Coleraine", "Portadown", "Larne", "Carrick", "Dungannon", "Glenavon", "Lurgan", "Ballyclare", "Newtownards", "Armagh"],
+      "parodies": [
+        {
+          "name": "Linfeld Belfast",
+          "short": "LIN",
+          "city": "Belfast"
+        },
+        {
+          "name": "Glentorran Belfast",
+          "short": "GLE",
+          "city": "Belfast"
+        }
+      ]
+    },
+    {
+      "code": "WAL",
+      "name": "Walia",
+      "strength": 36,
+      "tiers": [
+        {
+          "name": "Cymru Premier",
+          "size": 12
+        },
+        {
+          "name": "Cymru South",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "WAL": 85,
+        "ENG": 15
+      },
+      "patterns": [
+        "{city} Town",
+        "{city} City",
+        "{city} FC",
+        "{city} Athletic",
+        "{city} Nomads",
+        "{city} Rovers"
+      ],
+      "cities": ["Cardiff", "Swansea", "Newport", "Wrexham", "Barry", "Bangor", "Rhyl", "Llanelli", "Aberystwyth", "Caernarfon", "Bala", "Newtown", "Haverfordwest", "Connah's Quay", "Pontypridd", "Penybont", "Cardiff Met", "Flint", "Colwyn Bay", "Carmarthen", "Merthyr", "Cambrian", "Taff's Well", "Briton Ferry"],
+      "parodies": [
+        {
+          "name": "TNS Oswestry",
+          "short": "TNS",
+          "city": "Oswestry"
+        }
+      ]
+    },
+    {
+      "code": "LUX",
+      "name": "Luksemburg",
+      "strength": 38,
+      "tiers": [
+        {
+          "name": "BGL Ligue",
+          "size": 16
+        },
+        {
+          "name": "Promotion d'Honneur",
+          "size": 14
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "LUX": 70,
+        "POR": 15,
+        "FRA": 10,
+        "GER": 5
+      },
+      "patterns": [
+        "FC {city}",
+        "US {city}",
+        "CS {city}",
+        "Union {city}",
+        "Racing {city}",
+        "Jeunesse {city}",
+        "Progrès {city}",
+        "Swift {city}",
+        "Victoria {city}"
+      ],
+      "cities": ["Luksemburg", "Esch-sur-Alzette", "Differdange", "Dudelange", "Pétange", "Sanem", "Hesperange", "Bettembourg", "Schifflange", "Käerjeng", "Mamer", "Strassen", "Mondorf", "Rumelange", "Wiltz", "Ettelbruck", "Diekirch", "Mersch", "Grevenmacher", "Echternach", "Hostert", "Rodange", "Mondercange", "Kehlen"],
+      "parodies": [
+        {
+          "name": "F91 Dudeląż",
+          "short": "F91",
+          "city": "Dudelange"
+        }
+      ]
+    },
+    {
+      "code": "AUT",
+      "name": "Austria",
+      "strength": 67,
+      "tiers": [
+        {
+          "name": "Bundesliga",
+          "size": 12
+        },
+        {
+          "name": "2. Liga",
+          "size": 16
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "AUT": 72,
+        "CRO": 6,
+        "BIH": 6,
+        "SRB": 6,
+        "HUN": 5,
+        "GER": 5
+      },
+      "patterns": [
+        "SK {city}",
+        "SV {city}",
+        "FC {city}",
+        "ASK {city}",
+        "Austria {city}",
+        "Admira {city}",
+        "Blau-Weiß {city}",
+        "WSG {city}",
+        "SC {city}",
+        "Union {city}"
+      ],
+      "cities": ["Wiedeń", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "Villach", "Wels", "Sankt Pölten", "Dornbirn", "Wiener Neustadt", "Steyr", "Feldkirch", "Bregenz", "Leoben", "Wolfsberg", "Kapfenberg", "Lustenau", "Hartberg", "Ried", "Altach", "Horn", "Amstetten", "Wattens", "Kufstein", "Lafnitz"],
+      "parodies": [
+        {
+          "name": "Rapit Wiedeń",
+          "short": "RAP",
+          "city": "Wiedeń"
+        },
+        {
+          "name": "Austra Wiedeń",
+          "short": "FAK",
+          "city": "Wiedeń"
+        },
+        {
+          "name": "Rot-Bull Salzburg",
+          "short": "RBS",
+          "city": "Salzburg"
+        },
+        {
+          "name": "Szturm Graz",
+          "short": "STU",
+          "city": "Graz"
+        },
+        {
+          "name": "LASK Lynz",
+          "short": "LAS",
+          "city": "Linz"
+        }
+      ]
+    },
+    {
+      "code": "SUI",
+      "name": "Szwajcaria",
+      "strength": 65,
+      "tiers": [
+        {
+          "name": "Super League",
+          "size": 12
+        },
+        {
+          "name": "Challenge League",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SUI": 60,
+        "ALB": 10,
+        "POR": 8,
+        "SRB": 6,
+        "ITA": 8,
+        "FRA": 8
+      },
+      "patterns": [
+        "FC {city}",
+        "BSC {city}",
+        "FC {city}-Sport",
+        "SC {city}",
+        "Servette {city}",
+        "Grasshopper {city}",
+        "AC {city}",
+        "Neuchâtel {city}",
+        "Young Fellows {city}"
+      ],
+      "cities": ["Zurych", "Genewa", "Bazylea", "Lozanna", "Berno", "Winterthur", "Lucerna", "Sankt Gallen", "Lugano", "Biel", "Thun", "Sion", "Aarau", "Schaffhausen", "Chur", "Bellinzona", "Wil", "Vaduz", "Yverdon", "Neuchâtel", "Kriens", "Baden", "Nyon", "Stade Lausanne"],
+      "parodies": [
+        {
+          "name": "FC Bazel",
+          "short": "BAS",
+          "city": "Bazylea"
+        },
+        {
+          "name": "Jung Bojs Berno",
+          "short": "YB",
+          "city": "Berno"
+        },
+        {
+          "name": "FC Zuryh",
+          "short": "FCZ",
+          "city": "Zurych"
+        },
+        {
+          "name": "Grashoper Zurych",
+          "short": "GCZ",
+          "city": "Zurych"
+        },
+        {
+          "name": "Serwette Genewa",
+          "short": "SER",
+          "city": "Genewa"
+        }
+      ]
+    },
+    {
+      "code": "CZE",
+      "name": "Czechy",
+      "strength": 66,
+      "tiers": [
+        {
+          "name": "Chance Liga",
+          "size": 16
+        },
+        {
+          "name": "Chance Národní liga",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "CZE": 80,
+        "SVK": 10,
+        "UKR": 4,
+        "NGA": 3,
+        "SEN": 3
+      },
+      "patterns": [
+        "FK {city}",
+        "SK {city}",
+        "FC {city}",
+        "1. FC {city}",
+        "Slovan {city}",
+        "Dukla {city}",
+        "Viktoria {city}",
+        "Baník {city}",
+        "Zbrojovka {city}",
+        "Dynamo {city}"
+      ],
+      "cities": ["Praga", "Brno", "Ostrawa", "Pilzno", "Liberec", "Ołomuniec", "Czeskie Budziejowice", "Hradec Králové", "Uście nad Łabą", "Pardubice", "Zlín", "Hawierzów", "Kladno", "Most", "Opawa", "Frydek-Mistek", "Karwina", "Jihlava", "Teplice", "Cieszyn", "Mladá Boleslav", "Jablonec", "Příbram", "Táborsko", "Prościejów", "Chrudim", "Vlašim", "Varnsdorf", "Trzyniec", "Sokolov", "Viktoria Žižkov", "Vyškov"],
+      "parodies": [
+        {
+          "name": "Spartta Praga",
+          "short": "SPA",
+          "city": "Praga"
+        },
+        {
+          "name": "Sławia Praga",
+          "short": "SLA",
+          "city": "Praga"
+        },
+        {
+          "name": "Wiktoria Pilzno",
+          "short": "PLZ",
+          "city": "Pilzno"
+        },
+        {
+          "name": "Banyk Ostrawa",
+          "short": "BAN",
+          "city": "Ostrawa"
+        }
+      ]
+    },
+    {
+      "code": "SVK",
+      "name": "Słowacja",
+      "strength": 56,
+      "tiers": [
+        {
+          "name": "Niké liga",
+          "size": 12
+        },
+        {
+          "name": "2. liga",
+          "size": 16
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SVK": 82,
+        "CZE": 8,
+        "HUN": 5,
+        "SRB": 5
+      },
+      "patterns": [
+        "FK {city}",
+        "MFK {city}",
+        "FC {city}",
+        "ŠK {city}",
+        "AS {city}",
+        "Tatran {city}",
+        "Dukla {city}",
+        "Spartak {city}",
+        "Slovan {city}",
+        "Inter {city}"
+      ],
+      "cities": ["Bratysława", "Koszyce", "Preszów", "Żylina", "Bańska Bystrzyca", "Nitra", "Trnawa", "Trenczyn", "Martin", "Popród", "Michalovce", "Zwoleń", "Komárno", "Dunajská Streda", "Ružomberok", "Skalica", "Senica", "Púchov", "Podbrezová", "Šamorín", "Pohronie", "Liptowski Mikułasz", "Humenné", "Petržalka", "Zlaté Moravce", "Šaľa", "Bardejov", "Dubnica"],
+      "parodies": [
+        {
+          "name": "Slowan Bratysława",
+          "short": "SLO",
+          "city": "Bratysława"
+        },
+        {
+          "name": "Spartok Trnawa",
+          "short": "SPT",
+          "city": "Trnawa"
+        },
+        {
+          "name": "MŠK Żylinna",
+          "short": "ZIL",
+          "city": "Żylina"
+        },
+        {
+          "name": "DAC Dunajská Streda",
+          "short": "DAC",
+          "city": "Dunajská Streda"
+        }
+      ]
+    },
+    {
+      "code": "HUN",
+      "name": "Węgry",
+      "strength": 59,
+      "tiers": [
+        {
+          "name": "NB I",
+          "size": 12
+        },
+        {
+          "name": "NB II",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "HUN": 80,
+        "SRB": 5,
+        "SVK": 5,
+        "UKR": 4,
+        "ROU": 3,
+        "CRO": 3
+      },
+      "patterns": [
+        "{city} FC",
+        "{city} TE",
+        "{city} ETO",
+        "{city} VSC",
+        "{city} SC",
+        "{city} Vasas",
+        "{city} Honvéd",
+        "{city} MTE",
+        "{city} KTE",
+        "{city} Haladás"
+      ],
+      "cities": ["Budapeszt", "Debreczyn", "Segedyn", "Miszkolc", "Pecz", "Győr", "Nyíregyháza", "Kecskemét", "Székesfehérvár", "Szombathely", "Szolnok", "Tatabánya", "Kaposvár", "Érd", "Veszprém", "Békéscsaba", "Zalaegerszeg", "Sopron", "Eger", "Nagykanizsa", "Dunaújváros", "Paks", "Kisvárda", "Mezőkövesd", "Siófok", "Ajka", "Gyirmót", "Soroksár", "Csákvár", "Kazincbarcika"],
+      "parodies": [
+        {
+          "name": "Ferencwaros Budapeszt",
+          "short": "FTC",
+          "city": "Budapeszt"
+        },
+        {
+          "name": "Ujpeszt Budapeszt",
+          "short": "UTE",
+          "city": "Budapeszt"
+        },
+        {
+          "name": "MTK Budapeszt",
+          "short": "MTK",
+          "city": "Budapeszt"
+        },
+        {
+          "name": "Fehérwar Székesfehérvár",
+          "short": "FEH",
+          "city": "Székesfehérvár"
+        }
+      ]
+    },
+    {
+      "code": "SLO",
+      "name": "Słowenia",
+      "strength": 54,
+      "tiers": [
+        {
+          "name": "PrvaLiga",
+          "size": 10
+        },
+        {
+          "name": "2. SNL",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SLO": 80,
+        "CRO": 8,
+        "BIH": 6,
+        "SRB": 6
+      },
+      "patterns": [
+        "NK {city}",
+        "ND {city}",
+        "FC {city}",
+        "Olimpija {city}",
+        "Rudar {city}",
+        "Aluminij {city}",
+        "Triglav {city}"
+      ],
+      "cities": ["Lublana", "Maribor", "Celje", "Kranj", "Koper", "Velenje", "Nowa Gorica", "Ptuj", "Murska Sobota", "Domžale", "Kidričevo", "Radomlje", "Krško", "Bravo", "Dravograd", "Brežice", "Ilirija", "Jesenice"],
+      "parodies": [
+        {
+          "name": "Olympija Lublana",
+          "short": "OLI",
+          "city": "Lublana"
+        },
+        {
+          "name": "NK Marybor",
+          "short": "MAR",
+          "city": "Maribor"
+        }
+      ]
+    },
+    {
+      "code": "DEN",
+      "name": "Dania",
+      "strength": 65,
+      "tiers": [
+        {
+          "name": "Superliga",
+          "size": 12
+        },
+        {
+          "name": "1. division",
+          "size": 12
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "DEN": 80,
+        "SWE": 5,
+        "NOR": 5,
+        "NGA": 5,
+        "ISL": 5
+      },
+      "patterns": [
+        "FC {city}",
+        "{city} IF",
+        "{city} BK",
+        "AGF {city}",
+        "{city} Boldklub",
+        "AC {city}",
+        "Vejle {city}",
+        "B 1909 {city}",
+        "Lyngby {city}"
+      ],
+      "cities": ["Kopenhaga", "Aarhus", "Odense", "Aalborg", "Esbjerg", "Randers", "Kolding", "Horsens", "Vejle", "Roskilde", "Herning", "Silkeborg", "Næstved", "Fredericia", "Viborg", "Køge", "Holbæk", "Svendborg", "Hvidovre", "Hillerød", "Helsingør", "Vendsyssel", "Skive", "Hobro"],
+      "parodies": [
+        {
+          "name": "FC Kobenhawn",
+          "short": "FCK",
+          "city": "Kopenhaga"
+        },
+        {
+          "name": "Brondbi IF",
+          "short": "BIF",
+          "city": "Kopenhaga"
+        },
+        {
+          "name": "FC Midtjutland",
+          "short": "FCM",
+          "city": "Herning"
+        }
+      ]
+    },
+    {
+      "code": "NOR",
+      "name": "Norwegia",
+      "strength": 62,
+      "tiers": [
+        {
+          "name": "Eliteserien",
+          "size": 16
+        },
+        {
+          "name": "OBOS-ligaen",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "NOR": 82,
+        "SWE": 5,
+        "DEN": 5,
+        "ISL": 4,
+        "NGA": 4
+      },
+      "patterns": [
+        "{city} IL",
+        "{city} FK",
+        "{city} BK",
+        "IK {city}",
+        "{city} Ballklubb",
+        "Start {city}",
+        "Viking {city}",
+        "Odd {city}"
+      ],
+      "cities": ["Oslo", "Bergen", "Trondheim", "Stavanger", "Drammen", "Fredrikstad", "Kristiansand", "Sandnes", "Tromsø", "Sarpsborg", "Skien", "Ålesund", "Sandefjord", "Haugesund", "Tønsberg", "Moss", "Bodø", "Arendal", "Hamar", "Larvik", "Halden", "Lillehammer", "Molde", "Kongsvinger", "Gjøvik", "Raufoss", "Sogndal", "Mjøndalen", "Jerv", "Åsane", "Ranheim", "Lillestrøm"],
+      "parodies": [
+        {
+          "name": "Rozenborg Trondheim",
+          "short": "RBK",
+          "city": "Trondheim"
+        },
+        {
+          "name": "Moldde FK",
+          "short": "MOL",
+          "city": "Molde"
+        },
+        {
+          "name": "Bodø/Glint",
+          "short": "BOD",
+          "city": "Bodø"
+        },
+        {
+          "name": "Brann Bergen",
+          "short": "BRA",
+          "city": "Bergen"
+        }
+      ]
+    },
+    {
+      "code": "SWE",
+      "name": "Szwecja",
+      "strength": 61,
+      "tiers": [
+        {
+          "name": "Allsvenskan",
+          "size": 16
+        },
+        {
+          "name": "Superettan",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "SWE": 82,
+        "NOR": 4,
+        "DEN": 4,
+        "FIN": 3,
+        "NGA": 4,
+        "BIH": 3
+      },
+      "patterns": [
+        "{city} FF",
+        "{city} IF",
+        "{city} BK",
+        "IFK {city}",
+        "{city} IK",
+        "GIF {city}",
+        "{city} AIF",
+        "IF Brommapojkarna"
+      ],
+      "cities": ["Sztokholm", "Göteborg", "Malmö", "Uppsala", "Västerås", "Örebro", "Linköping", "Helsingborg", "Jönköping", "Norrköping", "Lund", "Umeå", "Gävle", "Borås", "Södertälje", "Eskilstuna", "Halmstad", "Växjö", "Karlstad", "Sundsvall", "Östersund", "Trollhättan", "Kalmar", "Falkenberg", "Varberg", "Landskrona", "Degerfors", "Mjällby", "Värnamo", "Brage", "Skövde", "Utsikten"],
+      "parodies": [
+        {
+          "name": "Malmé FF",
+          "short": "MFF",
+          "city": "Malmö"
+        },
+        {
+          "name": "Djurgarden Sztokholm",
+          "short": "DIF",
+          "city": "Sztokholm"
+        },
+        {
+          "name": "AIKK Solna",
+          "short": "AIK",
+          "city": "Solna"
+        },
+        {
+          "name": "IFK Gotenburg",
+          "short": "IFK",
+          "city": "Göteborg"
+        },
+        {
+          "name": "Hamarby Sztokholm",
+          "short": "HAM",
+          "city": "Sztokholm"
+        }
+      ]
+    },
+    {
+      "code": "FIN",
+      "name": "Finlandia",
+      "strength": 48,
+      "tiers": [
+        {
+          "name": "Veikkausliiga",
+          "size": 12
+        },
+        {
+          "name": "Ykkösliiga",
+          "size": 12
+        }
+      ],
+      "swaps": [1],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "FIN": 85,
+        "SWE": 5,
+        "NGA": 5,
+        "EST": 5
+      },
+      "patterns": [
+        "{city} PS",
+        "FC {city}",
+        "{city} JK",
+        "{city} Ilves",
+        "{city} KuPS",
+        "{city} PK",
+        "{city} United",
+        "{city} VPS"
+      ],
+      "cities": ["Helsinki", "Espoo", "Tampere", "Vantaa", "Oulu", "Turku", "Jyväskylä", "Lahti", "Kuopio", "Pori", "Kouvola", "Joensuu", "Lappeenranta", "Hämeenlinna", "Vaasa", "Seinäjoki", "Rovaniemi", "Mikkeli", "Kotka", "Mariehamn", "Jakobstad", "Kokkola", "Gnistan", "KTP"],
+      "parodies": [
+        {
+          "name": "HJK Helsinkki",
+          "short": "HJK",
+          "city": "Helsinki"
+        },
+        {
+          "name": "KuPS Kuopijo",
+          "short": "KUP",
+          "city": "Kuopio"
+        }
+      ]
+    },
+    {
+      "code": "ISL",
+      "name": "Islandia",
+      "strength": 44,
+      "tiers": [
+        {
+          "name": "Besta deild",
+          "size": 12
+        },
+        {
+          "name": "1. deild",
+          "size": 12
+        }
+      ],
+      "swaps": [2],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "ISL": 92,
+        "DEN": 4,
+        "ENG": 4
+      },
+      "patterns": [
+        "{city} FC",
+        "ÍF {city}",
+        "UMF {city}",
+        "KF {city}",
+        "Þór {city}",
+        "Fram {city}"
+      ],
+      "cities": ["Reykjavík", "Kópavogur", "Hafnarfjörður", "Akureyri", "Garðabær", "Mosfellsbær", "Akranes", "Keflavík", "Selfoss", "Vestmannaeyjar", "Grindavík", "Njarðvík", "Ísafjörður", "Húsavík", "Ólafsvík", "Fjölnir", "Leiknir", "Þróttur", "Grótta", "Afturelding"],
+      "parodies": [
+        {
+          "name": "KR Rejkiawik",
+          "short": "KR",
+          "city": "Reykjavík"
+        },
+        {
+          "name": "Valur Rejkiawik",
+          "short": "VAL",
+          "city": "Reykjavík"
+        },
+        {
+          "name": "Wikingur Rejkiawik",
+          "short": "VIK",
+          "city": "Reykjavík"
+        }
+      ]
+    },
+    {
+      "code": "LTU",
+      "name": "Litwa",
+      "strength": 41,
+      "tiers": [
+        {
+          "name": "A lyga",
+          "size": 10
+        },
+        {
+          "name": "I lyga",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "LTU": 85,
+        "LVA": 5,
+        "BLR": 5,
+        "NGA": 5
+      },
+      "patterns": [
+        "FK {city}",
+        "FC {city}",
+        "{city} Žalgiris",
+        "{city} Banga",
+        "{city} Atlantas",
+        "{city} Sūduva",
+        "{city} Hegelmann"
+      ],
+      "cities": ["Wilno", "Kowno", "Kłajpeda", "Szawle", "Poniewież", "Olita", "Mariampol", "Janów", "Telsze", "Kretynga", "Wiłkomierz", "Taurogi", "Uciana", "Płungiany", "Wisaginia", "Gorżdy", "Kiejdany", "Radziwiliszki"],
+      "parodies": [
+        {
+          "name": "Żalgiris Wilno",
+          "short": "ZAL",
+          "city": "Wilno"
+        }
+      ]
+    },
+    {
+      "code": "LVA",
+      "name": "Łotwa",
+      "strength": 43,
+      "tiers": [
+        {
+          "name": "Virslīga",
+          "size": 10
+        },
+        {
+          "name": "1. līga",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "LVA": 70,
+        "RUS": 12,
+        "LTU": 5,
+        "NGA": 8,
+        "BRA": 5
+      },
+      "patterns": [
+        "FK {city}",
+        "{city} FC",
+        "FS {city}",
+        "SK {city}",
+        "{city} Metta",
+        "{city} Super Nova",
+        "{city} Auda"
+      ],
+      "cities": ["Ryga", "Dyneburg", "Lipawa", "Jełgawa", "Jurmała", "Windawa", "Rzeżyca", "Jēkabpils", "Ogre", "Valmiera", "Ventspils", "Tukums", "Smiltene", "Salaspils", "Sigulda", "Talsi"],
+      "parodies": [
+        {
+          "name": "RFS Ryga",
+          "short": "RFS",
+          "city": "Ryga"
+        },
+        {
+          "name": "Riga FK",
+          "short": "RFC",
+          "city": "Ryga"
+        }
+      ]
+    },
+    {
+      "code": "EST",
+      "name": "Estonia",
+      "strength": 39,
+      "tiers": [
+        {
+          "name": "Meistriliiga",
+          "size": 10
+        },
+        {
+          "name": "Esiliiga",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "EST": 78,
+        "RUS": 12,
+        "FIN": 5,
+        "LVA": 5
+      },
+      "patterns": [
+        "FC {city}",
+        "{city} JK",
+        "{city} Kalev",
+        "JK {city}",
+        "{city} Trans",
+        "{city} Vaprus",
+        "{city} Tammeka"
+      ],
+      "cities": ["Tallin", "Tartu", "Narwa", "Parnawa", "Kohtla-Järve", "Viljandi", "Rakvere", "Maardu", "Kuressaare", "Sillamäe", "Valga", "Võru", "Jõhvi", "Haapsalu", "Paide", "Keila", "Nõmme"],
+      "parodies": [
+        {
+          "name": "Flora Tallin",
+          "short": "FLO",
+          "city": "Tallin"
+        },
+        {
+          "name": "Lewadia Tallin",
+          "short": "LEV",
+          "city": "Tallin"
+        }
+      ]
+    },
+    {
+      "code": "UKR",
+      "name": "Ukraina",
+      "strength": 64,
+      "tiers": [
+        {
+          "name": "Premier Liha",
+          "size": 16
+        },
+        {
+          "name": "Persza Liha",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": true,
+      "namePools": {
+        "UKR": 88,
+        "BRA": 6,
+        "BLR": 3,
+        "NGA": 3
+      },
+      "patterns": [
+        "FK {city}",
+        "Metałurh {city}",
+        "Szachtar {city}",
+        "Dnipro {city}",
+        "Worskła {city}",
+        "Zoria {city}",
+        "Karpaty {city}",
+        "Krywbas {city}",
+        "Obołoń {city}",
+        "Rukh {city}",
+        "Kołos {city}",
+        "Weres {city}",
+        "Inhułeć {city}"
+      ],
+      "cities": ["Kijów", "Charków", "Odessa", "Dniepr", "Donieck", "Zaporoże", "Lwów", "Krzywy Róg", "Mikołajów", "Mariupol", "Ługańsk", "Winnica", "Połtawa", "Czernihów", "Czerkasy", "Chmielnicki", "Czerniowce", "Żytomierz", "Sumy", "Równe", "Iwano-Frankiwsk", "Tarnopol", "Łuck", "Kropywnycki", "Użhorod", "Kremenczuk", "Oleksandrija", "Kowalówka", "Mukaczewo", "Kamieniec Podolski"],
+      "parodies": [
+        {
+          "name": "Szachtor Donieck",
+          "short": "SHA",
+          "city": "Donieck"
+        },
+        {
+          "name": "Dynamko Kijów",
+          "short": "DYN",
+          "city": "Kijów"
+        },
+        {
+          "name": "Zoria Ługańsk",
+          "short": "ZOR",
+          "city": "Ługańsk"
+        },
+        {
+          "name": "Dnipr Dniepr",
+          "short": "DNI",
+          "city": "Dniepr"
+        }
+      ]
+    },
+    {
+      "code": "BLR",
+      "name": "Białoruś",
+      "strength": 50,
+      "tiers": [
+        {
+          "name": "Wyszejszaja Liga",
+          "size": 16
+        },
+        {
+          "name": "Pierszaja Liga",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "SA",
+      "winterBreak": true,
+      "namePools": {
+        "BLR": 86,
+        "RUS": 6,
+        "UKR": 4,
+        "NGA": 4
+      },
+      "patterns": [
+        "FK {city}",
+        "Dynama {city}",
+        "Tarpieda {city}",
+        "Szachcior {city}",
+        "Nioman {city}",
+        "Sławija {city}",
+        "Naftan {city}",
+        "Isłacz {city}",
+        "Biełszyna {city}",
+        "Enierhietyk {city}"
+      ],
+      "cities": ["Mińsk", "Homel", "Mohylew", "Witebsk", "Grodno", "Brześć", "Bobrujsk", "Baranowicze", "Borysów", "Pińsk", "Orsza", "Mozyrz", "Soligorsk", "Nowopołock", "Lida", "Mołodeczno", "Połock", "Żłobin", "Swietłahorsk", "Rzeczyca", "Słuck", "Kobryń", "Żodzino", "Smorgonie", "Wołkowysk", "Dzierżyńsk", "Krzyczew", "Osipowicze"],
+      "parodies": [
+        {
+          "name": "BETE Borysów",
+          "short": "BAT",
+          "city": "Borysów"
+        },
+        {
+          "name": "Dynamma Mińsk",
+          "short": "DMN",
+          "city": "Mińsk"
+        },
+        {
+          "name": "Szachtior Soligorsk",
+          "short": "SHA",
+          "city": "Soligorsk"
+        }
+      ]
+    },
+    {
+      "code": "MDA",
+      "name": "Mołdawia",
+      "strength": 40,
+      "tiers": [
+        {
+          "name": "Super Liga",
+          "size": 8
+        },
+        {
+          "name": "Liga 1",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": true,
+      "namePools": {
+        "MDA": 80,
+        "ROU": 8,
+        "UKR": 5,
+        "NGA": 4,
+        "BRA": 3
+      },
+      "patterns": [
+        "FC {city}",
+        "CS {city}",
+        "FC Dacia {city}",
+        "FC Zimbru {city}",
+        "FC Milsami {city}",
+        "FC Petrocub {city}",
+        "FC Spartanii {city}",
+        "FC Victoria {city}"
+      ],
+      "cities": ["Kiszyniów", "Tyraspol", "Bielce", "Bendery", "Rybnica", "Kahul", "Ungheni", "Soroki", "Orgiejów", "Komrat", "Strășeni", "Drochia", "Hîncești", "Căușeni", "Ialoveni", "Edineț", "Florești", "Fălești"],
+      "parodies": [
+        {
+          "name": "Szeryf Tyraspol",
+          "short": "SHE",
+          "city": "Tyraspol"
+        }
+      ]
+    },
+    {
+      "code": "ROU",
+      "name": "Rumunia",
+      "strength": 60,
+      "tiers": [
+        {
+          "name": "Superliga",
+          "size": 16
+        },
+        {
+          "name": "Liga II",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "ROU": 85,
+        "MDA": 4,
+        "POR": 4,
+        "BRA": 4,
+        "SRB": 3
+      },
+      "patterns": [
+        "FC {city}",
+        "CS {city}",
+        "Universitatea {city}",
+        "Petrolul {city}",
+        "Farul {city}",
+        "Gloria {city}",
+        "Chindia {city}",
+        "Concordia {city}",
+        "Unirea {city}",
+        "Argeș {city}",
+        "Corvinul {city}",
+        "Metaloglobus {city}"
+      ],
+      "cities": ["Bukareszt", "Kluż-Napoka", "Timișoara", "Jassy", "Konstanca", "Krajowa", "Braszów", "Gałacz", "Ploeszti", "Oradea", "Braiła", "Arad", "Pitești", "Sybin", "Bacău", "Târgu Mureș", "Baia Mare", "Buzău", "Botoszany", "Satu Mare", "Râmnicu Vâlcea", "Suczawa", "Piatra Neamț", "Drobeta", "Târgoviște", "Focșani", "Tulcea", "Reșița", "Slatina", "Călărași", "Hunedoara", "Voluntari"],
+      "parodies": [
+        {
+          "name": "FCSP Bukareszt",
+          "short": "FCS",
+          "city": "Bukareszt"
+        },
+        {
+          "name": "Dinamu Bukareszt",
+          "short": "DIN",
+          "city": "Bukareszt"
+        },
+        {
+          "name": "Rapidd Bukareszt",
+          "short": "RAP",
+          "city": "Bukareszt"
+        },
+        {
+          "name": "CFR Kluż",
+          "short": "CFR",
+          "city": "Kluż-Napoka"
+        },
+        {
+          "name": "Uniwersitatea Krajowa",
+          "short": "UCV",
+          "city": "Krajowa"
+        }
+      ]
+    },
+    {
+      "code": "CRO",
+      "name": "Chorwacja",
+      "strength": 64,
+      "tiers": [
+        {
+          "name": "HNL",
+          "size": 10
+        },
+        {
+          "name": "Prva NL",
+          "size": 12
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "CRO": 85,
+        "BIH": 7,
+        "SLO": 4,
+        "NGA": 4
+      },
+      "patterns": [
+        "NK {city}",
+        "HNK {city}",
+        "NK Slaven {city}",
+        "NK Lokomotiva {city}",
+        "NK Istra {city}",
+        "NK Varaždin {city}",
+        "NK Osijek {city}",
+        "NK Rudeš {city}"
+      ],
+      "cities": ["Zagrzeb", "Split", "Rijeka", "Osijek", "Zadar", "Pula", "Slavonski Brod", "Karlovac", "Varaždin", "Szybenik", "Sisak", "Vinkovci", "Velika Gorica", "Koprivnica", "Dubrownik", "Bjelovar", "Vukovar", "Gorica", "Cibalia", "Solin", "Kustošija", "Dugopolje"],
+      "parodies": [
+        {
+          "name": "Dinamko Zagrzeb",
+          "short": "DIN",
+          "city": "Zagrzeb"
+        },
+        {
+          "name": "Hajdug Split",
+          "short": "HAJ",
+          "city": "Split"
+        },
+        {
+          "name": "HNK Rijekka",
+          "short": "RIJ",
+          "city": "Rijeka"
+        },
+        {
+          "name": "NK Osjek",
+          "short": "OSI",
+          "city": "Osijek"
+        }
+      ]
+    },
+    {
+      "code": "SRB",
+      "name": "Serbia",
+      "strength": 62,
+      "tiers": [
+        {
+          "name": "Superliga",
+          "size": 16
+        },
+        {
+          "name": "Prva liga",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SRB": 86,
+        "MNE": 4,
+        "BIH": 4,
+        "NGA": 3,
+        "SEN": 3
+      },
+      "patterns": [
+        "FK {city}",
+        "FK Radnički {city}",
+        "FK Spartak {city}",
+        "FK Mladost {city}",
+        "FK Železničar {city}",
+        "OFK {city}",
+        "FK Metalac {city}",
+        "FK Napredak {city}",
+        "FK Javor {city}",
+        "FK Sloboda {city}"
+      ],
+      "cities": ["Belgrad", "Nowy Sad", "Nisz", "Kragujevac", "Subotica", "Zrenjanin", "Pančevo", "Čačak", "Kraljevo", "Novi Pazar", "Leskovac", "Smederevo", "Valjevo", "Kruševac", "Vranje", "Šabac", "Užice", "Sombor", "Požarevac", "Pirot", "Zaječar", "Kikinda", "Sremska Mitrovica", "Jagodina", "Ivanjica", "Lučani", "Arilje", "Inđija", "Loznica", "Bačka Topola"],
+      "parodies": [
+        {
+          "name": "Crwena Zwezda Belgrad",
+          "short": "CZV",
+          "city": "Belgrad"
+        },
+        {
+          "name": "Partisan Belgrad",
+          "short": "PAR",
+          "city": "Belgrad"
+        },
+        {
+          "name": "Wojwodina Nowy Sad",
+          "short": "VOJ",
+          "city": "Nowy Sad"
+        },
+        {
+          "name": "TSC Bačka Topola",
+          "short": "TSC",
+          "city": "Bačka Topola"
+        }
+      ]
+    },
+    {
+      "code": "BIH",
+      "name": "Bośnia i Hercegowina",
+      "strength": 48,
+      "tiers": [
+        {
+          "name": "Premijer liga",
+          "size": 12
+        },
+        {
+          "name": "Prva liga",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "BIH": 88,
+        "CRO": 6,
+        "SRB": 6
+      },
+      "patterns": [
+        "FK {city}",
+        "NK {city}",
+        "HŠK {city}",
+        "FK Sloboda {city}",
+        "FK Borac {city}",
+        "FK Velež {city}",
+        "NK Široki {city}",
+        "FK Radnik {city}",
+        "FK Rudar {city}"
+      ],
+      "cities": ["Sarajewo", "Banja Luka", "Tuzla", "Zenica", "Mostar", "Bijeljina", "Bihać", "Brčko", "Prijedor", "Doboj", "Trebinje", "Cazin", "Travnik", "Široki Brijeg", "Gradačac", "Gradiška", "Livno", "Posušje", "Vitez", "Orašje", "Goražde", "Visoko", "Kakanj", "Lukavac", "Zvornik", "Modriča"],
+      "parodies": [
+        {
+          "name": "FK Sarajewo",
+          "short": "FKS",
+          "city": "Sarajewo"
+        },
+        {
+          "name": "Zeljeznicar Sarajewo",
+          "short": "ZEL",
+          "city": "Sarajewo"
+        },
+        {
+          "name": "Borak Banja Luka",
+          "short": "BOR",
+          "city": "Banja Luka"
+        },
+        {
+          "name": "HŠK Zrinsky Mostar",
+          "short": "ZRI",
+          "city": "Mostar"
+        }
+      ]
+    },
+    {
+      "code": "BUL",
+      "name": "Bułgaria",
+      "strength": 56,
+      "tiers": [
+        {
+          "name": "Pyrwa liga",
+          "size": 16
+        },
+        {
+          "name": "Wtora liga",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "BUL": 82,
+        "POR": 5,
+        "BRA": 5,
+        "NGA": 4,
+        "SEN": 4
+      },
+      "patterns": [
+        "FK {city}",
+        "PFK {city}",
+        "Botew {city}",
+        "Lokomotiw {city}",
+        "Czerno More {city}",
+        "Beroe {city}",
+        "Sławia {city}",
+        "Spartak {city}",
+        "Etyr {city}",
+        "Dobrudża {city}"
+      ],
+      "cities": ["Sofia", "Płowdiw", "Warna", "Burgas", "Ruse", "Stara Zagora", "Plewen", "Sliwen", "Dobricz", "Szumen", "Perník", "Chaskowo", "Jambol", "Pazardżik", "Błagojewgrad", "Wielkie Tyrnowo", "Wraca", "Gabrowo", "Asenowgrad", "Kazanłyk", "Montana", "Łowecz", "Razgrad", "Kyrdżali", "Sandanski", "Kiustendił", "Botewgrad", "Septemvri"],
+      "parodies": [
+        {
+          "name": "Ludogorec Razgrad",
+          "short": "LUD",
+          "city": "Razgrad"
+        },
+        {
+          "name": "CSKA Sofija",
+          "short": "CSK",
+          "city": "Sofia"
+        },
+        {
+          "name": "Lewsky Sofia",
+          "short": "LEV",
+          "city": "Sofia"
+        }
+      ]
+    },
+    {
+      "code": "MKD",
+      "name": "Macedonia Północna",
+      "strength": 43,
+      "tiers": [
+        {
+          "name": "Prva liga",
+          "size": 12
+        },
+        {
+          "name": "Vtora liga",
+          "size": 12
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "MKD": 80,
+        "ALB": 15,
+        "SRB": 5
+      },
+      "patterns": [
+        "FK {city}",
+        "FK Rabotnički {city}",
+        "FK Pelister {city}",
+        "FK Pobeda {city}",
+        "FK Belasica {city}",
+        "FK Sileks {city}",
+        "KF {city}",
+        "FK Akademija {city}"
+      ],
+      "cities": ["Skopje", "Bitola", "Kumanowo", "Prilep", "Tetowo", "Weles", "Sztip", "Ochryda", "Gostiwar", "Strumica", "Kawadarci", "Koczani", "Kiczewo", "Struga", "Radowisz", "Gewgelija", "Debar", "Kratowo", "Shkupi", "Shkëndija"],
+      "parodies": [
+        {
+          "name": "Wardar Skopje",
+          "short": "VAR",
+          "city": "Skopje"
+        },
+        {
+          "name": "KF Szkendija Tetowo",
+          "short": "SHK",
+          "city": "Tetowo"
+        }
+      ]
+    },
+    {
+      "code": "ALB",
+      "name": "Albania",
+      "strength": 44,
+      "tiers": [
+        {
+          "name": "Kategoria Superiore",
+          "size": 10
+        },
+        {
+          "name": "Kategoria e Parë",
+          "size": 10
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "ALB": 90,
+        "KOS": 5,
+        "NGA": 5
+      },
+      "patterns": [
+        "KF {city}",
+        "FK {city}",
+        "KS {city}",
+        "KF Teuta {city}",
+        "KF Vllaznia {city}",
+        "KS Flamurtari {city}",
+        "KF Laçi {city}",
+        "KF Egnatia {city}"
+      ],
+      "cities": ["Tirana", "Durrës", "Wlora", "Elbasan", "Szkodra", "Fier", "Korcza", "Berat", "Lushnja", "Kavaja", "Pogradec", "Laç", "Kukës", "Gjirokastra", "Saranda", "Patos", "Rrogozhina", "Burrel"],
+      "parodies": [
+        {
+          "name": "KF Tyrana",
+          "short": "TIR",
+          "city": "Tirana"
+        },
+        {
+          "name": "FK Partyzani Tirana",
+          "short": "PAR",
+          "city": "Tirana"
+        }
+      ]
+    },
+    {
+      "code": "MNE",
+      "name": "Czarnogóra",
+      "strength": 41,
+      "tiers": [
+        {
+          "name": "Prva CFL",
+          "size": 10
+        },
+        {
+          "name": "Druga CFL",
+          "size": 10
+        }
+      ],
+      "swaps": [1],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "MNE": 88,
+        "SRB": 7,
+        "BIH": 5
+      },
+      "patterns": [
+        "FK {city}",
+        "OFK {city}",
+        "FK Budućnost {city}",
+        "FK Sutjeska {city}",
+        "FK Rudar {city}",
+        "FK Mornar {city}",
+        "FK Dečić {city}",
+        "FK Jezero {city}"
+      ],
+      "cities": ["Podgorica", "Nikszyć", "Herceg Novi", "Pljevlja", "Bijelo Polje", "Cetynia", "Bar", "Berane", "Budva", "Ulcinj", "Tivat", "Kotor", "Rożaje", "Kolašin", "Danilovgrad", "Plav", "Mojkovac", "Andrijevica"],
+      "parodies": [
+        {
+          "name": "Budućnosc Podgorica",
+          "short": "BUD",
+          "city": "Podgorica"
+        }
+      ]
+    },
+    {
+      "code": "KOS",
+      "name": "Kosowo",
+      "strength": 43,
+      "tiers": [
+        {
+          "name": "Superliga",
+          "size": 10
+        },
+        {
+          "name": "Liga e Parë",
+          "size": 10
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "KOS": 92,
+        "NGA": 4,
+        "SEN": 4
+      },
+      "patterns": [
+        "KF {city}",
+        "FC {city}",
+        "KF Drita {city}",
+        "KF Prishtina {city}",
+        "KF Trepça {city}",
+        "KF Feronikeli {city}",
+        "KF Llapi {city}",
+        "KF Ballkani {city}"
+      ],
+      "cities": ["Prisztina", "Prizren", "Ferizaj", "Peć", "Gjakova", "Gjilan", "Mitrovica", "Podujevo", "Vushtrri", "Suva Reka", "Rahovec", "Drenas", "Lipjan", "Malisheva", "Kamenica", "Skënderaj", "Viti", "Deçan", "Istog", "Kaçanik"],
+      "parodies": [
+        {
+          "name": "KF Balkani Suhareka",
+          "short": "BAL",
+          "city": "Suva Reka"
+        }
+      ]
+    },
+    {
+      "code": "GRE",
+      "name": "Grecja",
+      "strength": 65,
+      "tiers": [
+        {
+          "name": "Super League",
+          "size": 14
+        },
+        {
+          "name": "Super League 2",
+          "size": 16
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "GRE": 75,
+        "POR": 5,
+        "ARG": 5,
+        "BRA": 5,
+        "SRB": 4,
+        "NGA": 3,
+        "ALB": 3
+      },
+      "patterns": [
+        "{city} FC",
+        "PAS {city}",
+        "AE {city}",
+        "Panionios {city}",
+        "Atromitos {city}",
+        "Aris {city}",
+        "Asteras {city}",
+        "Ionikos {city}",
+        "Kallithea {city}",
+        "Levadiakos {city}",
+        "Volos {city}"
+      ],
+      "cities": ["Ateny", "Saloniki", "Patras", "Pireus", "Larisa", "Heraklion", "Wolos", "Janina", "Trikala", "Chalkida", "Serres", "Kalamata", "Kawala", "Chania", "Agrinio", "Katerini", "Ksanti", "Drama", "Lamia", "Komotini", "Kozani", "Rodos", "Weria", "Korynt", "Trypolis", "Kerkira", "Panserraikos", "Kifisia", "Niki Volos", "Egaleo"],
+      "parodies": [
+        {
+          "name": "Olimpiakos Pireus",
+          "short": "OLY",
+          "city": "Pireus"
+        },
+        {
+          "name": "Panatinaikos Ateny",
+          "short": "PAO",
+          "city": "Ateny"
+        },
+        {
+          "name": "AEKA Ateny",
+          "short": "AEK",
+          "city": "Ateny"
+        },
+        {
+          "name": "PAOG Saloniki",
+          "short": "PAOK",
+          "city": "Saloniki"
+        },
+        {
+          "name": "Aris Salonyki",
+          "short": "ARI",
+          "city": "Saloniki"
+        }
+      ]
+    },
+    {
+      "code": "CYP",
+      "name": "Cypr",
+      "strength": 58,
+      "tiers": [
+        {
+          "name": "Protathlima A",
+          "size": 14
+        },
+        {
+          "name": "Protathlima B",
+          "size": 16
+        }
+      ],
+      "swaps": [3],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "CYP": 60,
+        "GRE": 12,
+        "POR": 8,
+        "BRA": 8,
+        "SRB": 6,
+        "NGA": 6
+      },
+      "patterns": [
+        "{city} FC",
+        "AE {city}",
+        "Enosis {city}",
+        "Ethnikos {city}",
+        "Doxa {city}",
+        "Nea Salamis {city}",
+        "Karmiotissa {city}",
+        "Omonia {city}",
+        "Olympiakos {city}",
+        "Akritas {city}"
+      ],
+      "cities": ["Nikozja", "Limassol", "Larnaka", "Pafos", "Famagusta", "Paralimni", "Aradippou", "Dherynia", "Achna", "Polemidia", "Lakatamia", "Strovolos", "Aglandjia", "Xylotymbou", "Peyia", "Ypsonas", "Kiti", "Chloraka", "Ormideia", "Akaki"],
+      "parodies": [
+        {
+          "name": "APOEL Nikosia",
+          "short": "APO",
+          "city": "Nikozja"
+        },
+        {
+          "name": "Omonya Nikozja",
+          "short": "OMO",
+          "city": "Nikozja"
+        },
+        {
+          "name": "Anortozis Famagusta",
+          "short": "ANO",
+          "city": "Famagusta"
+        },
+        {
+          "name": "Aris Limasol",
+          "short": "ARL",
+          "city": "Limassol"
+        },
+        {
+          "name": "AEL Limasol",
+          "short": "AEL",
+          "city": "Limassol"
+        }
+      ]
+    },
+    {
+      "code": "MLT",
+      "name": "Malta",
+      "strength": 37,
+      "tiers": [
+        {
+          "name": "Premier League",
+          "size": 14
+        },
+        {
+          "name": "Challenge League",
+          "size": 12
+        }
+      ],
+      "swaps": [2],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "MLT": 70,
+        "BRA": 10,
+        "SRB": 6,
+        "ITA": 6,
+        "NGA": 8
+      },
+      "patterns": [
+        "{city} FC",
+        "{city} Rangers",
+        "{city} United",
+        "{city} Spartans",
+        "{city} Wanderers",
+        "{city} St. Andrews",
+        "{city} Swallows",
+        "{city} Hotspurs"
+      ],
+      "cities": ["Valletta", "Birkirkara", "Mosta", "Qormi", "Żabbar", "Sliema", "San Ġwann", "Naxxar", "Żejtun", "Rabat", "Hamrun", "Marsaxlokk", "Gżira", "Floriana", "Balzan", "Pietà", "Mellieħa", "Senglea", "Żebbuġ", "Gudja", "Santa Lucia", "Tarxien", "Sirens", "Lija"],
+      "parodies": [
+        {
+          "name": "Hamrun Spartans",
+          "short": "HAM",
+          "city": "Hamrun"
+        },
+        {
+          "name": "Walletta FC",
+          "short": "VAL",
+          "city": "Valletta"
+        }
+      ]
+    },
+    {
+      "code": "AND",
+      "name": "Andora",
+      "strength": 22,
+      "tiers": [
+        {
+          "name": "Primera Divisió",
+          "size": 10
+        }
+      ],
+      "swaps": [],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "AND": 55,
+        "ESP": 30,
+        "POR": 15
+      },
+      "patterns": [
+        "FC {city}",
+        "UE {city}",
+        "CE {city}",
+        "Inter Club {city}",
+        "Atlètic Club {city}"
+      ],
+      "cities": ["Andorra la Vella", "Escaldes-Engordany", "Encamp", "Sant Julià de Lòria", "La Massana", "Ordino", "Canillo", "Pas de la Casa", "Santa Coloma", "Engolasters"],
+      "parodies": [
+        {
+          "name": "Inter Klub d'Escaldes",
+          "short": "INT",
+          "city": "Escaldes-Engordany"
+        }
+      ]
+    },
+    {
+      "code": "SMR",
+      "name": "San Marino",
+      "strength": 15,
+      "tiers": [
+        {
+          "name": "Campionato Sammarinese",
+          "size": 12
+        }
+      ],
+      "swaps": [],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "SMR": 80,
+        "ITA": 20
+      },
+      "patterns": [
+        "SS {city}",
+        "SP {city}",
+        "AC {city}",
+        "SC {city}",
+        "FC {city}"
+      ],
+      "cities": ["San Marino", "Serravalle", "Borgo Maggiore", "Domagnano", "Fiorentino", "Acquaviva", "Faetano", "Montegiardino", "Chiesanuova", "Murata", "Dogana", "Cailungo"],
+      "parodies": [
+        {
+          "name": "SP Tre Fiore Fiorentino",
+          "short": "TPF",
+          "city": "Fiorentino"
+        }
+      ]
+    },
+    {
+      "code": "GIB",
+      "name": "Gibraltar",
+      "strength": 20,
+      "tiers": [
+        {
+          "name": "National League",
+          "size": 10
+        }
+      ],
+      "swaps": [],
+      "calendar": "AS",
+      "winterBreak": false,
+      "namePools": {
+        "GIB": 60,
+        "ESP": 25,
+        "ENG": 15
+      },
+      "patterns": [
+        "{city} FC",
+        "Lincoln {city}",
+        "St Joseph's {city}",
+        "Europa {city}",
+        "Lions {city}",
+        "Mons Calpe {city}",
+        "Manchester 62 {city}",
+        "Glacis {city}",
+        "College {city}",
+        "Bruno's {city}"
+      ],
+      "cities": ["Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar", "Gibraltar"],
+      "parodies": []
+    },
+    {
+      "code": "FRO",
+      "name": "Wyspy Owcze",
+      "strength": 32,
+      "tiers": [
+        {
+          "name": "Betri deildin",
+          "size": 10
+        }
+      ],
+      "swaps": [],
+      "calendar": "SA",
+      "winterBreak": false,
+      "namePools": {
+        "FRO": 85,
+        "DEN": 10,
+        "ISL": 5
+      },
+      "patterns": [
+        "{city}",
+        "ÍF {city}",
+        "B36 {city}",
+        "HB {city}",
+        "EB/Streymur {city}",
+        "NSÍ {city}",
+        "KÍ {city}",
+        "AB {city}",
+        "07 {city}",
+        "B68 {city}"
+      ],
+      "cities": ["Thorshavn", "Klaksvík", "Runavík", "Tvøroyri", "Vestmanna", "Fuglafjørður", "Argir", "Toftir", "Vágur", "Sørvágur"],
+      "parodies": []
+    }
+  ]
+}

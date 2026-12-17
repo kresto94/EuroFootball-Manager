@@ -6,6 +6,7 @@ dependencies {
     "implementation"(project(":core-model"))
     "implementation"(project(":core-gen"))
     "implementation"(project(":core-sim"))
+    "implementation"(project(":core-season"))
 }
 
 application {

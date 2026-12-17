@@ -427,6 +427,8 @@ Można trenować 3 taktyki naraz, z podziałem 60/20/20 jak w FM24. Zgranie roś
 
 **Mecze, których gracz nie ogląda**, liczy ten sam silnik w trybie zgrubnym: 2 kroki na sekundę zamiast 10, bez wygładzania ruchu. Balance-harness pilnuje, by oba tryby dawały te same rozkłady wyników. Jeśli prototyp pokaże, że tryb zgrubny jest za wolny na telefonie przy 8 krajach aktywnych, zapasowym rozwiązaniem jest model posiadań oparty na strefach.
 
+**Normalizacja poziomu.** Przed meczem atrybuty obu drużyn przesuwane są tak, by średnia meczu równała się średniej jedenastek Ekstraklasy. O przewadze decyduje różnica umiejętności, a nie poziom ligi. Bez tego słabe drużyny strzelały w silniku o połowę mniej goli, a w prawdziwej piłce niższe ligi mają podobną liczbę bramek co najwyższe.
+
 ### Widok meczu
 
 - **Na żywo 2D (domyślny)**: boisko z góry, zawodnicy jako kółka z numerami (opcjonalnie z nazwiskiem pod spodem), piłka z cieniem pokazującym wysokość lotu. Animacja w 60 klatkach na sekundę, wygładzana między krokami symulacji. Kamera pokazuje całe boisko albo śledzi piłkę z przybliżeniem.
@@ -646,7 +648,7 @@ Proponowany stos: Kotlin z Jetpack Compose. Silnik gry siedzi w osobnym module c
 
 - **Świat** to ok. 1730 klubów, ok. 45 tys. zawodników seniorskich, ok. 14 tys. juniorów i ok. 17 tys. osób sztabu. Zapis szacuję na 30–60 MB w SQLite; dokładną liczbę da prototyp.
 - **Generowanie nowej gry** ma zmieścić się w 20 sekundach na telefonie ze średniej półki (np. Motorola g56), z paskiem postępu.
-- **Tydzień gry** ma trwać do 5 sekund przy 8 krajach aktywnych, nie licząc oglądania meczu. Oglądany mecz liczy się na bieżąco, kilka sekund przed tym, co widać na ekranie. Pełny silnik obsługuje tylko ligi na poziomie pełnym i puchary europejskie. Polska III i IV liga oraz kraje w tle idą przez szybki model statystyczny (poziomy symulacji w sekcji Świat gry).
+- **Tydzień gry** ma trwać do 45 sekund przy 8 krajach aktywnych (decyzja z 17.12.2026), nie licząc oglądania meczu. Mecze tygodnia liczą się równolegle na wszystkich rdzeniach telefonu. Oglądany mecz liczy się na bieżąco, kilka sekund przed tym, co widać na ekranie. Pełny silnik obsługuje tylko ligi na poziomie pełnym i puchary europejskie. Polska III i IV liga oraz kraje w tle idą przez szybki model statystyczny (poziomy symulacji w sekcji Świat gry).
 - **Obliczenia** idą na Dispatchers.Default w korutynach. Symulację wielu lig w tle można zrównoleglić, bo każda liga ma własne ziarno losowania.
 - **Historia** jest kompresowana: pełne statystyki trzymane są przez 3 sezony, potem tylko podsumowania. Zapobiega to puchnięciu zapisu po 30 sezonach.
 

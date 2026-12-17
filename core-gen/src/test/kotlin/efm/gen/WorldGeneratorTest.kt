@@ -54,4 +54,31 @@ class WorldGeneratorTest {
         assertTrue(levels.zipWithNext().all { (a, b) -> a > b }, "Średnie CA: $levels")
         assertTrue(world.players.all { it.pa >= it.ca && it.ca in 1..200 })
     }
+
+    @Test
+    fun `caly swiat ma 49 krajow i 1726 klubow z pelnymi kadrami`() {
+        val all = WorldGenerator(seed = 1).generate()
+        assertEquals(49, all.countries.size)
+        assertEquals(1726, all.clubs.size)
+        assertEquals(WorldGenerator.DEFAULT_ACTIVE, all.activeCountries)
+        for (seed in DataFiles.countries()) {
+            val leagues = all.leaguesOf(seed.code)
+            assertEquals(seed.tiers.map { it.size }, leagues.map { it.clubIds.size }, seed.code)
+            // Nazwy klubów w kraju są unikalne.
+            val names = leagues.flatMap { it.clubIds }.map { all.club(it).name }
+            assertEquals(names.size, names.toSet().size, "${seed.code}: powtórzone nazwy klubów")
+        }
+        assertTrue(all.clubs.any { it.name == "Bajern Monachium" })
+        for (club in all.clubs) {
+            val seniors = all.squad(club).filter { !it.isYouth }
+            val count = seniors.groupingBy { it.mainPosition }.eachCount()
+            for ((pos, min) in WorldGenerator.SQUAD_TEMPLATE.groupingBy { it }.eachCount()) {
+                assertTrue(count.getOrDefault(pos, 0) >= min, "${club.name}: za mało ${pos.label}")
+            }
+        }
+        // Angielska ekstraklasa silniejsza od polskiej, polska od andorskiej.
+        fun topCa(code: String) = all.leaguesOf(code).first().clubIds.flatMap { all.squad(all.club(it)) }
+            .filter { !it.isYouth }.map { it.ca }.average()
+        assertTrue(topCa("ENG") > topCa("POL") && topCa("POL") > topCa("AND"))
+    }
 }

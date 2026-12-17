@@ -1,6 +1,13 @@
 package efm.harness
 
 import efm.gen.WorldGenerator
+import efm.model.SimLevel
+import efm.season.Game
+import efm.season.QuickSim
+import java.time.LocalDate
+import kotlin.math.exp
+import kotlin.math.ln
+import kotlin.random.Random
 import efm.model.Attr
 import efm.model.Player
 import efm.model.World
@@ -18,6 +25,8 @@ import kotlin.system.measureTimeMillis
  *   ./gradlew :balance-harness:run --args="season 3"
  *   ./gradlew :balance-harness:run --args="attrs 200"
  *   ./gradlew :balance-harness:run --args="match"
+ *   ./gradlew :balance-harness:run --args="calibrate 1500"
+ *   ./gradlew :balance-harness:run --args="world 52"
  */
 fun main(args: Array<String>) {
     Locale.setDefault(Locale.forLanguageTag("pl-PL"))
@@ -28,7 +37,13 @@ fun main(args: Array<String>) {
         "season" -> seasons(world, count ?: 2)
         "attrs" -> attributeImpact(world, count ?: 200)
         "match" -> singleMatch(world)
-        else -> println("Nieznane polecenie: $cmd (season | attrs | match)")
+        "calibrate" -> calibrate(world, count ?: 1500)
+        "world" -> worldSeason(count ?: 52)
+        "attrmean" -> {
+            val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
+            println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
+        }
+        else -> println("Nieznane polecenie: $cmd (season | attrs | match | calibrate | world)")
     }
 }
 
@@ -156,4 +171,91 @@ private fun boostCopy(p: Player, attr: Attr, delta: Int): Player {
     attrs[attr.ordinal] = (attrs[attr.ordinal] + delta).coerceAtMost(20)
     return Player(p.id, p.firstName, p.lastName, p.nationality, p.age, attrs, p.hidden.copyOf(), p.mainPosition,
         p.positionFamiliarity.copyOf(), p.ca, p.pa, p.clubId, p.isYouth, p.form, p.condition)
+}
+
+/**
+ * Kalibracja szybkiego modelu do silnika: mecze silnika między klubami z tej samej ligi i z sąsiednich poziomów,
+ * potem dopasowanie parametrów QuickSim metodą największej wiarygodności (siatka).
+ */
+private fun calibrate(world: World, n: Int) {
+    val rng = Random(11)
+    val leagues = world.leaguesOf("POL")
+    data class M(val d: Double, val hg: Int, val ag: Int)
+    val ms = ArrayList<M>()
+    val strength = HashMap<Int, Double>()
+    fun str(id: Int) = strength.getOrPut(id) { sheetFor(world, id).players.map { it.ca }.average() }
+    val t = measureTimeMillis {
+        repeat(n) { i ->
+            val l1 = leagues.random(rng)
+            val l2 = if (i % 2 == 0) l1 else leagues.filter { kotlin.math.abs(it.level - l1.level) == 1 }.random(rng)
+            val h = l1.clubIds.random(rng)
+            val a = l2.clubIds.filter { it != h }.random(rng)
+            val r = engine.play(sheetFor(world, h), sheetFor(world, a), seed = i.toLong(), mode = SimMode.COARSE)
+            ms += M(str(h) - str(a), r.homeGoals, r.awayGoals)
+        }
+    }
+    fun logFact(k: Int) = (2..k).sumOf { ln(it.toDouble()) }
+    var best = Triple(0.0, 0.0, 0.0)
+    var bestLl = Double.NEGATIVE_INFINITY
+    var base = 1.0
+    while (base <= 1.8) {
+        var beta = 0.05
+        while (beta <= 0.9) {
+            var h = 0.0
+            while (h <= 0.3) {
+                var ll = 0.0
+                for (m in ms) {
+                    val lh = base * exp(beta * m.d / 20 + h)
+                    val la = base * exp(-beta * m.d / 20 - h)
+                    ll += m.hg * ln(lh) - lh - logFact(m.hg) + m.ag * ln(la) - la - logFact(m.ag)
+                }
+                if (ll > bestLl) { bestLl = ll; best = Triple(base, beta, h) }
+                h += 0.01
+            }
+            beta += 0.01
+        }
+        base += 0.02
+    }
+    println("Mecze silnika: $n (${t / 1000} s). Dopasowanie QuickSim: baseGoals=${"%.2f".format(best.first)}, beta=${"%.2f".format(best.second)}, homeEdge=${"%.2f".format(best.third)}")
+    val q = QuickSim(best.first, best.second, best.third)
+    println("Różnica siły (CA)   mecze   silnik: gole gosp.-gości   QuickSim")
+    for ((lo, hi) in listOf(-60 to -20, -20 to -8, -8 to -2, -2 to 2, 2 to 8, 8 to 20, 20 to 60)) {
+        val b = ms.filter { it.d >= lo && it.d < hi }
+        if (b.isEmpty()) continue
+        val (eh, ea) = q.expectedGoals(b.map { it.d }.average(), 0.0)
+        println("  ${"[%d, %d)".format(lo, hi).padEnd(12)} ${b.size.toString().padStart(6)}   ${"%.2f – %.2f".format(b.map { it.hg }.average(), b.map { it.ag }.average()).padStart(14)}   ${"%.2f – %.2f".format(eh, ea)}")
+    }
+}
+
+/** Pełny świat (Polska + 48 krajów, 8 aktywnych), symulacja [weeks] tygodni od 1 lipca 2026. */
+private fun worldSeason(weeks: Int) {
+    lateinit var w: World
+    val gen = measureTimeMillis { w = WorldGenerator(seed = 2026).generate() }
+    println("Świat: ${w.countries.size} krajów, ${w.leagues.size} lig, ${w.clubs.size} klubów, ${w.players.size} zawodników. Generowanie: $gen ms")
+    println("Kraje aktywne: ${w.activeCountries.joinToString()}; rdzenie: ${Runtime.getRuntime().availableProcessors()}")
+    val game = Game(w, LocalDate.of(2026, 7, 1))
+    val times = ArrayList<Long>()
+    var worst = 0L
+    var worstLine = ""
+    for (i in 0 until weeks) {
+        val r = game.advanceWeek()
+        times += r.millis
+        val line = "${r.from}: pełne ${r.matches[SimLevel.FULL] ?: 0}, pośrednie ${r.matches[SimLevel.INTERMEDIATE] ?: 0}, tło ${r.matches[SimLevel.BACKGROUND] ?: 0}, ${r.millis} ms" +
+            if (r.seasonsEnded.isNotEmpty()) "  koniec sezonu: ${r.seasonsEnded.joinToString()}" else ""
+        if (r.millis > worst) { worst = r.millis; worstLine = line }
+        if (i < 6 || r.seasonsEnded.isNotEmpty()) println("  $line")
+    }
+    println("Tydzień: średnio ${times.average().toLong()} ms, najwolniejszy: $worstLine")
+    println()
+    val pol = game.history.filter { it.countryCode == "POL" && it.year == 2026 }
+    for (o in pol.take(3)) {
+        val l = w.league(o.leagueId)
+        println("${l.fullName} 2026/27: mistrz ${w.club(o.champion).name}; awans: ${o.promoted.joinToString { w.club(it).name }}; spadek: ${o.relegated.joinToString { w.club(it).name }}" +
+            (o.playoffWinner?.let { "; baraż: ${w.club(it).name}" } ?: ""))
+    }
+    for (code in listOf("ENG", "ESP", "GER")) {
+        game.history.firstOrNull { it.countryCode == code && w.league(it.leagueId).level == 1 }?.let {
+            println("${w.countries.getValue(code).name}: mistrz ${w.club(it.champion).name}")
+        }
+    }
 }

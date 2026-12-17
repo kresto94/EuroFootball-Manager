@@ -1,33 +1,208 @@
 {
-  "_opis": "Pule imion i nazwisk według narodowości. Kombinacje z listy 'blocked' (znani piłkarze) są pomijane.",
+  "_opis": "Pule imion i nazwisk według narodowości. 'aliases': narodowość korzystająca z puli innego kraju. Kombinacje z listy 'blocked' (znani piłkarze) są pomijane.",
   "nationalities": {
     "POL": {
       "first": ["Jakub", "Kacper", "Szymon", "Filip", "Jan", "Mateusz", "Michał", "Bartosz", "Wojciech", "Adam", "Dawid", "Piotr", "Krzysztof", "Paweł", "Tomasz", "Marcin", "Łukasz", "Kamil", "Damian", "Patryk", "Dominik", "Sebastian", "Adrian", "Hubert", "Oskar", "Igor", "Mikołaj", "Maciej", "Karol", "Rafał", "Grzegorz", "Konrad", "Przemysław", "Artur", "Daniel", "Norbert", "Antoni", "Aleksander", "Wiktor", "Franciszek", "Marek", "Robert", "Jacek", "Radosław", "Sławomir", "Arkadiusz", "Mariusz", "Kornel", "Julian", "Tymoteusz", "Stanisław", "Leon", "Nikodem"],
       "last": ["Nowak", "Kowalski", "Wiśniewski", "Wójcik", "Kowalczyk", "Kamiński", "Lewandowski", "Zieliński", "Szymański", "Woźniak", "Dąbrowski", "Kozłowski", "Jankowski", "Mazur", "Kwiatkowski", "Krawczyk", "Piotrowski", "Grabowski", "Nowakowski", "Pawłowski", "Michalski", "Nowicki", "Adamczyk", "Dudek", "Zając", "Wieczorek", "Jabłoński", "Król", "Majewski", "Olszewski", "Jaworski", "Wróbel", "Malinowski", "Pawlak", "Witkowski", "Walczak", "Stępień", "Górski", "Rutkowski", "Michalak", "Sikora", "Ostrowski", "Baran", "Duda", "Szewczyk", "Tomaszewski", "Pietrzak", "Marciniak", "Wróblewski", "Zalewski", "Jakubowski", "Jasiński", "Zawadzki", "Sadowski", "Bąk", "Chmielewski", "Włodarczyk", "Borkowski", "Czarnecki", "Sawicki", "Sokołowski", "Urbański", "Kubiak", "Maciejewski", "Szczepański", "Kucharski", "Wilk", "Kalinowski", "Lis", "Mazurek", "Wysocki", "Adamski", "Kaźmierczak", "Wasilewski", "Sobczak", "Czerwiński", "Andrzejewski", "Cieślak", "Głowacki", "Zakrzewski", "Kołodziej", "Sikorski", "Krajewski", "Gajewski", "Szymczak", "Szulc", "Baranowski", "Laskowski", "Brzeziński", "Makowski", "Ziółkowski", "Przybylski", "Domański", "Nowacki", "Borowski", "Błaszczyk", "Chojnacki", "Ciesielski", "Mróz", "Szczepaniak", "Wesołowski", "Górecki", "Krupa", "Kaczmarczyk", "Leśniak", "Kaczmarek", "Antczak", "Mazurkiewicz"]
     },
     "BRA": {
-      "first": ["Lucas", "Gabriel", "Matheus", "Pedro", "Rafael", "Felipe", "Bruno", "Thiago", "Vinicius", "Diego", "Leandro", "Caio"],
-      "last": ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima", "Carvalho", "Ribeiro"]
+      "first": ["Lucas", "Gabriel", "Matheus", "Pedro", "Rafael", "Felipe", "Bruno", "Thiago", "Vinicius", "Diego", "Leandro", "Caio", "Guilherme", "Gustavo", "Vinícius", "Leonardo", "Rodrigo", "Eduardo", "Vitor", "Igor", "Renan", "Wesley", "Douglas", "Everton", "Anderson", "Willian", "Fabrício", "Júnior"],
+      "last": ["Silva", "Santos", "Oliveira", "Souza", "Pereira", "Costa", "Rodrigues", "Almeida", "Nascimento", "Lima", "Carvalho", "Ribeiro", "Ferreira", "Alves", "Gomes", "Martins", "Lopes", "Soares", "Fernandes", "Vieira", "Barbosa", "Rocha", "Dias", "Andrade", "Moreira", "Nunes", "Marques", "Machado", "Mendes", "Freitas", "Cardoso", "Ramos", "Teixeira"]
     },
     "UKR": {
-      "first": ["Oleksandr", "Andriy", "Dmytro", "Serhiy", "Vitaliy", "Maksym", "Bohdan", "Yuriy", "Ihor", "Taras"],
-      "last": ["Kovalenko", "Bondarenko", "Tkachenko", "Shevchuk", "Kravchenko", "Melnyk", "Boyko", "Moroz", "Lysenko", "Savchenko"]
+      "first": ["Oleksandr", "Andriy", "Dmytro", "Serhiy", "Vitaliy", "Maksym", "Bohdan", "Yuriy", "Ihor", "Taras", "Ołeksandr", "Andrij", "Serhij", "Wołodymyr", "Mykoła", "Wiktor", "Iwan", "Witalij", "Roman", "Jurij", "Ołeh", "Artem", "Danyło", "Mykyta", "Illa", "Kyryło", "Denys", "Wadym", "Rusłan"],
+      "last": ["Kovalenko", "Bondarenko", "Tkachenko", "Shevchuk", "Kravchenko", "Melnyk", "Boyko", "Moroz", "Lysenko", "Savchenko", "Kowalenko", "Tkaczenko", "Kowałczuk", "Krawczenko", "Oliinyk", "Szewczenko", "Kowal", "Polishczuk", "Bondar", "Marczenko", "Łysenko", "Rudenko", "Sawczenko", "Petrenko", "Kłymenko", "Pawłenko", "Sydorenko", "Kuźmenko", "Ponomarenko", "Wasylenko", "Herasymenko", "Hawryluk", "Żuk", "Ostapenko", "Fedorenko", "Martynenko", "Diaczenko"]
     },
     "SVK": {
-      "first": ["Marek", "Martin", "Tomáš", "Peter", "Lukáš", "Matúš", "Patrik", "Róbert", "Dávid", "Michal"],
-      "last": ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Baláž", "Szabó", "Molnár", "Lukáč", "Polák"]
+      "first": ["Marek", "Martin", "Tomáš", "Peter", "Lukáš", "Matúš", "Patrik", "Róbert", "Dávid", "Michal", "Jakub", "Matej", "Samuel", "Adam", "Filip", "Dominik", "Juraj", "Marián", "Ján", "Šimon", "Erik", "Richard", "Branislav"],
+      "last": ["Horváth", "Kováč", "Varga", "Tóth", "Nagy", "Baláž", "Szabó", "Molnár", "Lukáč", "Polák", "Balog", "Novák", "Kollár", "Hudák", "Oravec", "Gajdoš", "Kučera", "Mráz", "Blaško", "Bednár", "Krajčí", "Šimko", "Urban", "Kováčik", "Šebo", "Ďurica", "Hrnčiar", "Mikuš"]
     },
     "ESP": {
-      "first": ["Javier", "Sergio", "Pablo", "Álvaro", "Daniel", "Adrián", "Iván", "Rubén", "Marcos", "Hugo"],
-      "last": ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", "Fernández", "Ruiz", "Díaz", "Moreno"]
+      "first": ["Javier", "Sergio", "Pablo", "Álvaro", "Daniel", "Adrián", "Iván", "Rubén", "Marcos", "Hugo", "Alejandro", "Diego", "Iker", "Unai", "Raúl", "Víctor", "Mario", "Gonzalo", "Íñigo", "Asier", "Jorge", "Carlos", "Miguel", "Samuel", "Rodrigo", "Aitor"],
+      "last": ["García", "Martínez", "López", "Sánchez", "Pérez", "Gómez", "Fernández", "Ruiz", "Díaz", "Moreno", "Rodríguez", "González", "Martín", "Jiménez", "Hernández", "Muñoz", "Álvarez", "Romero", "Alonso", "Gutiérrez", "Navarro", "Torres", "Domínguez", "Vázquez", "Ramos", "Gil", "Ramírez", "Serrano", "Blanco", "Molina", "Morales", "Suárez", "Ortega", "Delgado", "Castro", "Ortiz", "Rubio", "Marín", "Sanz", "Iglesias"]
+    },
+    "ENG": {
+      "first": ["Harry", "Jack", "Oliver", "George", "Charlie", "Thomas", "James", "William", "Joshua", "Daniel", "Samuel", "Joseph", "Ben", "Luke", "Callum", "Connor", "Ryan", "Jamie", "Lewis", "Adam", "Max", "Alfie", "Jordan", "Kieran", "Reece", "Liam", "Tom", "Nathan", "Scott", "Dean"],
+      "last": ["Smith", "Jones", "Taylor", "Brown", "Williams", "Wilson", "Johnson", "Davies", "Robinson", "Wright", "Thompson", "Evans", "Walker", "White", "Roberts", "Green", "Hall", "Wood", "Jackson", "Clarke", "Hughes", "Edwards", "Turner", "Harris", "Moore", "Cooper", "Hill", "Ward", "Morris", "Baker", "Parker", "Bennett", "Cook", "Bailey", "Shaw", "Fletcher", "Holmes", "Marshall", "Palmer", "Mason", "Lloyd", "Pearson", "Barnes", "Ellis"]
+    },
+    "IRL": {
+      "first": ["Sean", "Conor", "Cian", "Darragh", "Oisin", "Patrick", "Ciaran", "Eoin", "Niall", "Ronan", "Shane", "Declan", "Aidan", "Brendan", "Kevin", "Cathal", "Fionn", "Padraig", "Colm", "Dara"],
+      "last": ["Murphy", "Kelly", "Byrne", "Ryan", "O'Brien", "Walsh", "O'Sullivan", "Doyle", "McCarthy", "Gallagher", "Doherty", "Kennedy", "Lynch", "Murray", "Quinn", "Moore", "McLoughlin", "Carroll", "Connolly", "Daly", "Connell", "Dunne", "Brennan", "Burke", "Collins", "Keane", "Farrell", "Nolan", "Fitzgerald", "Hayes", "Maguire", "Flynn"]
+    },
+    "SCO": {
+      "first": ["Callum", "Ross", "Fraser", "Euan", "Lewis", "Kyle", "Craig", "Scott", "Ryan", "Calum", "Jamie", "Andrew", "Stuart", "Ewan", "Finlay", "Murray", "Blair", "Grant", "Hamish", "Iain"],
+      "last": ["MacDonald", "Campbell", "Stewart", "Robertson", "Thomson", "Anderson", "Scott", "Murray", "MacLeod", "Reid", "Clark", "Ross", "Young", "Mitchell", "Watson", "Paterson", "Morrison", "Fraser", "Henderson", "Hamilton", "Graham", "Kerr", "Ferguson", "Duncan", "Gordon", "Cameron", "Hunter", "McKenzie", "Sinclair", "Gray"]
+    },
+    "WAL": {
+      "first": ["Rhys", "Dylan", "Gethin", "Iwan", "Owain", "Aled", "Gareth", "Dafydd", "Emyr", "Ieuan", "Cai", "Osian", "Lewis", "Tomos", "Huw", "Ryan", "Morgan", "Steffan"],
+      "last": ["Jones", "Williams", "Davies", "Evans", "Thomas", "Roberts", "Lewis", "Hughes", "Morgan", "Griffiths", "Owen", "Price", "Jenkins", "Lloyd", "Rees", "Pritchard", "Powell", "Parry", "Vaughan", "Howells", "Bowen", "Phillips", "Watkins", "Pugh"]
+    },
+    "POR": {
+      "first": ["João", "Rodrigo", "Tiago", "Diogo", "Gonçalo", "Rúben", "Bruno", "André", "Pedro", "Miguel", "Rafael", "Nuno", "Ricardo", "Francisco", "Tomás", "Duarte", "Vítor", "Hugo", "Fábio", "Sérgio", "Henrique", "Leandro", "Gustavo", "Martim", "Afonso"],
+      "last": ["Silva", "Santos", "Ferreira", "Pereira", "Oliveira", "Costa", "Rodrigues", "Martins", "Jesus", "Sousa", "Fernandes", "Gonçalves", "Gomes", "Lopes", "Marques", "Alves", "Almeida", "Ribeiro", "Pinto", "Carvalho", "Teixeira", "Moreira", "Correia", "Mendes", "Nunes", "Soares", "Vieira", "Monteiro", "Cardoso", "Rocha", "Neves", "Coelho", "Cruz", "Cunha", "Pires", "Ramos", "Reis", "Simões", "Antunes", "Matos"]
+    },
+    "ITA": {
+      "first": ["Lorenzo", "Alessandro", "Francesco", "Matteo", "Andrea", "Gabriele", "Leonardo", "Riccardo", "Tommaso", "Davide", "Federico", "Luca", "Marco", "Simone", "Nicola", "Stefano", "Giacomo", "Edoardo", "Filippo", "Pietro", "Michele", "Daniele", "Emanuele", "Salvatore", "Giuseppe"],
+      "last": ["Rossi", "Russo", "Ferrari", "Esposito", "Bianchi", "Romano", "Colombo", "Ricci", "Marino", "Greco", "Bruno", "Gallo", "Conti", "De Luca", "Mancini", "Costa", "Giordano", "Rizzo", "Lombardi", "Moretti", "Barbieri", "Fontana", "Santoro", "Mariani", "Rinaldi", "Caruso", "Ferrara", "Galli", "Martini", "Leone", "Longo", "Gentile", "Martinelli", "Vitale", "Lombardo", "Serra", "Coppola", "De Santis", "Marchetti", "Parisi"]
+    },
+    "FRA": {
+      "first": ["Lucas", "Hugo", "Louis", "Gabriel", "Arthur", "Jules", "Mathis", "Nathan", "Théo", "Raphaël", "Enzo", "Tom", "Paul", "Maxime", "Antoine", "Clément", "Alexandre", "Bastien", "Quentin", "Romain", "Florian", "Kevin", "Julien", "Mehdi", "Yanis", "Rayan", "Moussa", "Ibrahim"],
+      "last": ["Martin", "Bernard", "Dubois", "Thomas", "Robert", "Richard", "Petit", "Durand", "Leroy", "Moreau", "Simon", "Laurent", "Lefebvre", "Michel", "Garcia", "David", "Bertrand", "Roux", "Vincent", "Fournier", "Morel", "Girard", "André", "Lefèvre", "Mercier", "Dupont", "Lambert", "Bonnet", "François", "Martinez", "Legrand", "Garnier", "Faure", "Rousseau", "Blanc", "Guerin", "Muller", "Henry", "Roussel", "Nicolas", "Perrin", "Diallo", "Traoré", "Camara"]
+    },
+    "GER": {
+      "first": ["Lukas", "Leon", "Finn", "Jonas", "Paul", "Luca", "Felix", "Maximilian", "Elias", "Niklas", "Tim", "Jan", "Julian", "Moritz", "Tom", "Florian", "Fabian", "Philipp", "Tobias", "Kevin", "Marcel", "Dennis", "Sebastian", "Benedikt", "Jannik", "Lennart"],
+      "last": ["Müller", "Schmidt", "Schneider", "Fischer", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Hoffmann", "Schäfer", "Koch", "Bauer", "Richter", "Klein", "Wolf", "Schröder", "Neumann", "Schwarz", "Zimmermann", "Braun", "Krüger", "Hofmann", "Hartmann", "Lange", "Schmitt", "Werner", "Krause", "Meier", "Lehmann", "Schmid", "Schulze", "Maier", "Köhler", "Herrmann", "König", "Walter", "Mayer", "Huber", "Kaiser"]
+    },
+    "NED": {
+      "first": ["Daan", "Sem", "Levi", "Lucas", "Finn", "Milan", "Bram", "Thijs", "Jesse", "Luuk", "Ruben", "Stijn", "Tim", "Niels", "Jasper", "Joost", "Wouter", "Sander", "Bas", "Koen", "Dirk", "Teun", "Jens", "Rick", "Mees"],
+      "last": ["de Jong", "Jansen", "de Vries", "van den Berg", "van Dijk", "Bakker", "Visser", "Smit", "Meijer", "de Boer", "Mulder", "de Groot", "Bos", "Vos", "Peters", "Hendriks", "van Leeuwen", "Dekker", "Brouwer", "de Wit", "Dijkstra", "Smits", "de Graaf", "van der Meer", "van der Linden", "Kok", "Jacobs", "de Haan", "Vermeulen", "van den Heuvel", "van der Veen", "van den Broek", "de Bruijn", "Schouten", "Willems", "Hoekstra", "Prins", "Huisman", "Kuipers"]
+    },
+    "BEL": {
+      "first": ["Arthur", "Louis", "Jules", "Noah", "Lucas", "Victor", "Mathis", "Rayan", "Milan", "Lars", "Senne", "Wout", "Robbe", "Jente", "Thibaut", "Maxime", "Cédric", "Siebe", "Brecht", "Kobe"],
+      "last": ["Peeters", "Janssens", "Maes", "Jacobs", "Mertens", "Willems", "Claes", "Goossens", "Wouters", "De Smet", "Dubois", "Lambert", "Dupont", "Martin", "Simon", "Van Damme", "Hermans", "Michiels", "Leclercq", "Lemmens", "Desmet", "Claeys", "Lambrechts", "Wuyts", "Pauwels", "Verstraete", "Declercq", "Vermeulen"]
+    },
+    "TUR": {
+      "first": ["Mehmet", "Mustafa", "Ahmet", "Ali", "Hüseyin", "Hasan", "İbrahim", "Murat", "Emre", "Burak", "Yusuf", "Ömer", "Can", "Arda", "Kerem", "Berk", "Enes", "Furkan", "Oğuzhan", "Okan", "Serkan", "Volkan", "Selçuk", "Cenk", "Umut", "Barış", "Onur", "Tolga", "Kaan", "Efe"],
+      "last": ["Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Yıldız", "Yıldırım", "Öztürk", "Aydın", "Özdemir", "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara", "Koç", "Kurt", "Özkan", "Şimşek", "Polat", "Korkmaz", "Erdoğan", "Güneş", "Aksoy", "Akın", "Tekin", "Uçar", "Bulut", "Keskin", "Çakır", "Avcı", "Ünal", "Tunç", "Güler", "Duman", "Karaca", "Toprak", "Bozkurt", "Akgül"]
+    },
+    "RUS": {
+      "first": ["Aleksandr", "Dmitrij", "Maksim", "Siergiej", "Andriej", "Aleksiej", "Artiom", "Ilja", "Kiriłł", "Michaił", "Nikita", "Matwiej", "Roman", "Jegor", "Arsienij", "Iwan", "Denis", "Jewgienij", "Daniił", "Timofiej", "Władisław", "Igor", "Władimir", "Paweł", "Rusłan", "Anton", "Gleb", "Fiodor"],
+      "last": ["Iwanow", "Smirnow", "Kuzniecow", "Popow", "Wasiljew", "Pietrow", "Sokołow", "Michajłow", "Nowikow", "Fiodorow", "Morozow", "Wołkow", "Aleksiejew", "Lebiediew", "Siemionow", "Jegorow", "Pawłow", "Kozłow", "Stiepanow", "Nikołajew", "Orłow", "Andriejew", "Makarow", "Nikitin", "Zacharow", "Zajcew", "Sołowjow", "Borisow", "Jakowlew", "Grigorjew", "Romanow", "Worobjow", "Siergiejew", "Kuźmin", "Frołow", "Aleksandrow", "Dmitrijew", "Korolow", "Gusiew", "Kisielow"]
+    },
+    "BLR": {
+      "first": ["Aleksandr", "Dmitrij", "Maksim", "Siergiej", "Andriej", "Artiom", "Ilja", "Kiriłł", "Nikita", "Uładzisłau", "Pawieł", "Jauhien", "Raman", "Ihar", "Wadzim", "Aleh", "Dzianis", "Mikałaj", "Anton", "Hleb"],
+      "last": ["Iwanou", "Kawalou", "Nowik", "Kazłou", "Moroz", "Łukaszewicz", "Waśkowicz", "Bondar", "Szewczuk", "Sidorenko", "Marczuk", "Hrycuk", "Romanowicz", "Kowalczuk", "Pawłowicz", "Hancharou", "Krawczenko", "Tkaczou", "Lisouski", "Daniłowicz", "Szyłau", "Żuk", "Kaczan", "Sakołau", "Jakimowicz", "Ratnikau", "Kirylenka"]
+    },
+    "CZE": {
+      "first": ["Jakub", "Jan", "Tomáš", "Adam", "Matyáš", "Filip", "Vojtěch", "Ondřej", "David", "Lukáš", "Martin", "Petr", "Michal", "Pavel", "Josef", "Jiří", "Daniel", "Dominik", "Marek", "Radek", "Václav", "Roman", "Štěpán", "Šimon"],
+      "last": ["Novák", "Svoboda", "Novotný", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Němec", "Marek", "Pokorný", "Pospíšil", "Hájek", "Král", "Jelínek", "Růžička", "Beneš", "Fiala", "Sedláček", "Doležal", "Zeman", "Kolář", "Navrátil", "Čermák", "Vaněk", "Urban", "Blažek", "Kříž", "Kovář", "Bartoš", "Vlček", "Polák", "Musil", "Kopecký", "Šimek"]
+    },
+    "HUN": {
+      "first": ["Bence", "Máté", "Levente", "Dominik", "Ádám", "Dániel", "Balázs", "Gergő", "Márton", "Péter", "Tamás", "Zoltán", "Gábor", "László", "Attila", "Krisztián", "Norbert", "Roland", "Richárd", "Barnabás", "Kristóf", "Milán", "Zsolt", "Dávid"],
+      "last": ["Nagy", "Kovács", "Tóth", "Szabó", "Horváth", "Varga", "Kiss", "Molnár", "Németh", "Farkas", "Balogh", "Papp", "Takács", "Juhász", "Lakatos", "Mészáros", "Oláh", "Simon", "Rácz", "Fekete", "Szilágyi", "Török", "Fehér", "Balázs", "Gál", "Kis", "Szűcs", "Kocsis", "Orsós", "Pintér", "Fodor", "Szalai", "Sipos", "Magyar", "Lukács", "Gulyás", "Bíró"]
+    },
+    "ROU": {
+      "first": ["Andrei", "Alexandru", "Ionuț", "Mihai", "Ștefan", "Cristian", "Florin", "Gabriel", "Răzvan", "Adrian", "Bogdan", "Marius", "Vlad", "Darius", "Denis", "Claudiu", "Sorin", "Cosmin", "Ciprian", "Dragoș", "Robert", "Nicolae", "Alin", "Tudor", "Ovidiu"],
+      "last": ["Popescu", "Ionescu", "Popa", "Pop", "Radu", "Dumitru", "Stan", "Stoica", "Gheorghe", "Matei", "Ciobanu", "Constantin", "Rusu", "Mihai", "Munteanu", "Marin", "Florea", "Toma", "Dinu", "Ilie", "Moldovan", "Barbu", "Lazăr", "Cristea", "Dobre", "Vasile", "Neagu", "Sârbu", "Tudor", "Ene", "Nistor", "Andrei", "Preda", "Mocanu", "Ardelean", "Lungu"]
+    },
+    "MDA": {
+      "first": ["Ion", "Vasile", "Andrei", "Alexandru", "Mihai", "Victor", "Sergiu", "Vadim", "Igor", "Dumitru", "Nicolae", "Artur", "Eugen", "Maxim", "Denis", "Cristian", "Radu", "Valeriu"],
+      "last": ["Rusu", "Ceban", "Ciobanu", "Cebotari", "Lungu", "Munteanu", "Țurcan", "Sârbu", "Rotaru", "Bivol", "Moraru", "Cojocaru", "Popa", "Botnari", "Railean", "Gutu", "Cușnir", "Plămădeală", "Postolachi", "Racu", "Bodiu", "Erhan"]
+    },
+    "BUL": {
+      "first": ["Georgi", "Ivan", "Dimitar", "Nikolay", "Petar", "Hristo", "Stoyan", "Todor", "Aleksandar", "Martin", "Kaloyan", "Viktor", "Borislav", "Plamen", "Radoslav", "Emil", "Svetoslav", "Iliya", "Yordan", "Valentin", "Kristian", "Simeon"],
+      "last": ["Ivanov", "Georgiev", "Dimitrov", "Petrov", "Nikolov", "Hristov", "Stoyanov", "Todorov", "Iliev", "Vasilev", "Atanasov", "Petkov", "Angelov", "Marinov", "Popov", "Kolev", "Yordanov", "Mihaylov", "Stefanov", "Kostov", "Pavlov", "Ganchev", "Rusev", "Zhelev", "Dobrev", "Kirilov", "Tsvetkov", "Slavov", "Bonev", "Valchev"]
+    },
+    "GRE": {
+      "first": ["Giorgos", "Dimitris", "Nikos", "Kostas", "Giannis", "Christos", "Panagiotis", "Vasilis", "Thanasis", "Michalis", "Alexandros", "Stelios", "Lefteris", "Sotiris", "Andreas", "Manolis", "Petros", "Stavros", "Spyros", "Fotis", "Antonis", "Kyriakos", "Marios"],
+      "last": ["Papadopoulos", "Papadakis", "Georgiou", "Nikolaou", "Oikonomou", "Papageorgiou", "Dimitriou", "Konstantinou", "Karagiannis", "Vlachos", "Pappas", "Ioannou", "Christodoulou", "Makris", "Anagnostou", "Theodorou", "Antoniou", "Alexiou", "Mavridis", "Kyriakou", "Michailidis", "Karamanlis", "Stavrou", "Panagiotou", "Athanasiou", "Zervas", "Petridis", "Kostopoulos", "Lambropoulos", "Sotiropoulos"]
+    },
+    "SRB": {
+      "first": ["Nikola", "Luka", "Stefan", "Marko", "Lazar", "Aleksandar", "Nemanja", "Miloš", "Filip", "Uroš", "Vuk", "Dušan", "Đorđe", "Strahinja", "Ognjen", "Mihajlo", "Bogdan", "Dragan", "Vladimir", "Milan", "Petar", "Jovan", "Andrija", "Veljko"],
+      "last": ["Jovanović", "Petrović", "Nikolić", "Marković", "Đorđević", "Stojanović", "Ilić", "Stanković", "Pavlović", "Milošević", "Popović", "Mitrović", "Kostić", "Živković", "Todorović", "Lazić", "Ristić", "Kovačević", "Simić", "Radović", "Tomić", "Savić", "Vasić", "Obradović", "Mladenović", "Milić", "Lukić", "Đukić", "Perić", "Janković", "Vuković", "Antić"]
+    },
+    "CRO": {
+      "first": ["Luka", "Ivan", "Marko", "Josip", "Mateo", "Petar", "Ante", "Filip", "Karlo", "Tomislav", "Dario", "Nikola", "Domagoj", "Mario", "Bruno", "Hrvoje", "Stjepan", "Lovro", "Dominik", "Marin", "Toni", "Duje", "Šime", "Roko"],
+      "last": ["Horvat", "Kovačević", "Babić", "Marić", "Jurić", "Novak", "Kovačić", "Knežević", "Vuković", "Marković", "Petrović", "Matić", "Tomić", "Pavlović", "Kovač", "Božić", "Blažević", "Grgić", "Pavić", "Radić", "Perić", "Šarić", "Lovrić", "Vidović", "Perković", "Bošnjak", "Popović", "Jukić", "Barišić", "Šimić", "Galić", "Rukavina"]
+    },
+    "BIH": {
+      "first": ["Amar", "Armin", "Adnan", "Emir", "Haris", "Kenan", "Tarik", "Mirza", "Edin", "Samir", "Dženan", "Benjamin", "Elvir", "Nermin", "Ermin", "Vedad", "Muhamed", "Damir", "Senad", "Kerim"],
+      "last": ["Hodžić", "Hadžić", "Kovačević", "Begić", "Delić", "Mehmedović", "Hasanović", "Halilović", "Ibrahimović", "Omerović", "Salihović", "Muminović", "Džeko", "Alić", "Smajić", "Bešić", "Avdić", "Mujić", "Selimović", "Jusić", "Husić", "Pašić", "Šehić", "Zukić", "Ćosić"]
+    },
+    "MNE": {
+      "first": ["Stefan", "Nikola", "Marko", "Luka", "Miloš", "Vuk", "Andrija", "Balša", "Danilo", "Nemanja", "Petar", "Vladimir", "Igor", "Dejan", "Mirko", "Aleksa", "Ognjen"],
+      "last": ["Vujović", "Vukčević", "Radulović", "Popović", "Đurović", "Bulatović", "Šćekić", "Vujošević", "Kašćelan", "Jovović", "Marković", "Bećir", "Radović", "Zvicer", "Savićević", "Raičević", "Lekić", "Tomašević", "Janković", "Bojović"]
+    },
+    "SLO": {
+      "first": ["Luka", "Jan", "Nejc", "Žiga", "Matic", "Tilen", "Anže", "Rok", "Gal", "Jaka", "Blaž", "Nik", "Miha", "Tadej", "Aljaž", "Domen", "Klemen", "Matej", "Jure", "Primož", "Gregor"],
+      "last": ["Novak", "Horvat", "Kovačič", "Krajnc", "Zupančič", "Potočnik", "Kovač", "Mlakar", "Kos", "Vidmar", "Golob", "Turk", "Božič", "Kralj", "Zupan", "Bizjak", "Hribar", "Korošec", "Rozman", "Kotnik", "Oblak", "Petek", "Logar", "Kolar", "Žagar", "Mlinar", "Kavčič"]
+    },
+    "MKD": {
+      "first": ["Aleksandar", "Nikola", "Stefan", "Filip", "David", "Martin", "Marko", "Kristijan", "Bojan", "Dragan", "Goran", "Igor", "Darko", "Zoran", "Ilija", "Viktor", "Mihail", "Andrej", "Boban"],
+      "last": ["Stojanovski", "Nikolovski", "Petrovski", "Trajkovski", "Jovanovski", "Angelovski", "Dimitrovski", "Ristovski", "Georgievski", "Ilievski", "Kostovski", "Mitrevski", "Spasovski", "Velkovski", "Todorovski", "Stefanovski", "Pavlovski", "Bojadziev", "Gjorgjiev", "Atanasov", "Velkov"]
+    },
+    "ALB": {
+      "first": ["Ardit", "Arlind", "Arber", "Endrit", "Erion", "Kristi", "Klejdi", "Elton", "Erik", "Florian", "Gentian", "Ilir", "Klaus", "Ledio", "Marsel", "Mario", "Redon", "Rei", "Sokol", "Taulant", "Valon", "Xhuljo", "Besart", "Dardan", "Granit"],
+      "last": ["Hoxha", "Shehu", "Gashi", "Krasniqi", "Berisha", "Morina", "Leka", "Dervishi", "Kola", "Hysa", "Basha", "Rama", "Meta", "Duka", "Prifti", "Cela", "Kurti", "Bajrami", "Gjoka", "Hajdari", "Mema", "Lala", "Sinani", "Bytyqi", "Kastrati", "Rexhepi", "Musliu", "Selmani", "Zeqiri", "Osmani"]
+    },
+    "DEN": {
+      "first": ["William", "Noah", "Oscar", "Lucas", "Victor", "Malthe", "Emil", "Frederik", "Magnus", "Oliver", "Mathias", "Rasmus", "Jonas", "Christian", "Mikkel", "Andreas", "Kasper", "Nicolai", "Anders", "Mads", "Simon", "Thomas", "Jesper", "Martin"],
+      "last": ["Jensen", "Nielsen", "Hansen", "Pedersen", "Andersen", "Christensen", "Larsen", "Sørensen", "Rasmussen", "Jørgensen", "Petersen", "Madsen", "Kristensen", "Olsen", "Thomsen", "Christiansen", "Poulsen", "Johansen", "Møller", "Mortensen", "Knudsen", "Jakobsen", "Mikkelsen", "Lauritsen", "Dahl", "Schmidt", "Frederiksen", "Lund", "Holm", "Bach"]
+    },
+    "NOR": {
+      "first": ["Jakob", "Emil", "Noah", "Oliver", "Filip", "William", "Lucas", "Henrik", "Sander", "Mathias", "Magnus", "Kristian", "Martin", "Jonas", "Eirik", "Ole", "Thomas", "Andreas", "Sindre", "Erlend", "Håkon", "Vegard", "Tobias", "Fredrik"],
+      "last": ["Hansen", "Johansen", "Olsen", "Larsen", "Andersen", "Pedersen", "Nilsen", "Kristiansen", "Jensen", "Karlsen", "Johnsen", "Pettersen", "Eriksen", "Berg", "Haugen", "Hagen", "Johannessen", "Andreassen", "Jacobsen", "Dahl", "Jørgensen", "Halvorsen", "Henriksen", "Lund", "Sørensen", "Moen", "Strand", "Solberg", "Bakke", "Lie"]
+    },
+    "SWE": {
+      "first": ["William", "Liam", "Noah", "Hugo", "Lucas", "Oliver", "Elias", "Alexander", "Adam", "Viktor", "Oscar", "Filip", "Emil", "Isak", "Axel", "Anton", "Linus", "Jesper", "Johan", "Erik", "Gustav", "Albin", "Simon", "Rasmus", "Joel"],
+      "last": ["Johansson", "Andersson", "Karlsson", "Nilsson", "Eriksson", "Larsson", "Olsson", "Persson", "Svensson", "Gustafsson", "Pettersson", "Jonsson", "Jansson", "Hansson", "Bengtsson", "Jönsson", "Lindberg", "Jakobsson", "Magnusson", "Olofsson", "Lindström", "Lindqvist", "Lindgren", "Berg", "Axelsson", "Bergström", "Lundberg", "Lind", "Lundgren", "Mattsson", "Berglund", "Fredriksson", "Sandberg", "Henriksson"]
+    },
+    "FIN": {
+      "first": ["Eetu", "Onni", "Leo", "Elias", "Aleksi", "Juho", "Joonas", "Lauri", "Niko", "Mikko", "Teemu", "Ville", "Antti", "Jesse", "Tuomas", "Sami", "Joni", "Roope", "Veeti", "Eemeli", "Arttu", "Otto", "Rasmus", "Juuso"],
+      "last": ["Korhonen", "Virtanen", "Mäkinen", "Nieminen", "Mäkelä", "Hämäläinen", "Laine", "Heikkinen", "Koskinen", "Järvinen", "Lehtonen", "Lehtinen", "Saarinen", "Salminen", "Heinonen", "Niemi", "Heikkilä", "Kinnunen", "Salonen", "Turunen", "Salo", "Laitinen", "Tuominen", "Rantanen", "Karjalainen", "Jokinen", "Mattila", "Savolainen", "Lahtinen", "Ahonen"]
+    },
+    "ISL": {
+      "first": ["Jón", "Sigurður", "Guðmundur", "Gunnar", "Ólafur", "Einar", "Kristján", "Magnús", "Stefán", "Jóhann", "Björn", "Arnar", "Aron", "Birkir", "Hörður", "Kári", "Ragnar", "Rúnar", "Viðar", "Alfreð", "Ari", "Hannes"],
+      "last": ["Jónsson", "Sigurðsson", "Guðmundsson", "Gunnarsson", "Ólafsson", "Einarsson", "Kristjánsson", "Magnússon", "Stefánsson", "Jóhannsson", "Björnsson", "Arnarson", "Helgason", "Þórsson", "Halldórsson", "Pálsson", "Árnason", "Karlsson", "Friðriksson", "Hauksson", "Gíslason", "Ragnarsson"]
+    },
+    "FRO": {
+      "first": ["Jóannes", "Rógvi", "Hallur", "Brandur", "Sølvi", "Pætur", "Gilli", "Jákup", "Heðin", "Árni", "Tróndur", "Kaj", "Símun", "Bárður", "René", "Hanus"],
+      "last": ["Joensen", "Hansen", "Jacobsen", "Olsen", "Poulsen", "Petersen", "Johannesen", "Nielsen", "Rasmussen", "Thomsen", "Djurhuus", "Mortensen", "Holm", "Danielsen", "Vatnhamar", "Lamhauge", "Edmundsson", "Baldvinsson", "Hentze", "Klettskarð"]
+    },
+    "LTU": {
+      "first": ["Lukas", "Matas", "Jokūbas", "Dominykas", "Nojus", "Kajus", "Domantas", "Mantas", "Tomas", "Darius", "Paulius", "Andrius", "Justas", "Edvinas", "Vytautas", "Gediminas", "Marius", "Deividas", "Karolis", "Arnas", "Rokas"],
+      "last": ["Kazlauskas", "Jankauskas", "Petrauskas", "Stankevičius", "Vasiliauskas", "Žukauskas", "Butkus", "Paulauskas", "Urbonas", "Kavaliauskas", "Ramanauskas", "Baranauskas", "Navickas", "Rimkus", "Šimkus", "Jonaitis", "Sakalauskas", "Budrys", "Lukoševičius", "Mikalauskas", "Žilinskas", "Matulionis", "Černiauskas"]
+    },
+    "LVA": {
+      "first": ["Roberts", "Artūrs", "Kristaps", "Mārtiņš", "Jānis", "Edgars", "Andris", "Raivis", "Dāvis", "Rihards", "Kārlis", "Aleksandrs", "Vladislavs", "Deniss", "Eduards", "Ivans", "Gints", "Renārs", "Mārcis"],
+      "last": ["Bērziņš", "Kalniņš", "Ozoliņš", "Jansons", "Ozols", "Liepiņš", "Krūmiņš", "Balodis", "Eglītis", "Zariņš", "Pētersons", "Vītols", "Kļaviņš", "Āboliņš", "Cīrulis", "Siliņš", "Lācis", "Freimanis", "Ikstens", "Rudņevs", "Gutkovskis", "Kazačoks"]
+    },
+    "EST": {
+      "first": ["Rasmus", "Markus", "Martin", "Robin", "Kevin", "Sander", "Karl", "Kristjan", "Mihkel", "Oliver", "Joonas", "Siim", "Taavi", "Rauno", "Henri", "Artur", "Mattias", "Ken", "Erik", "Konstantin"],
+      "last": ["Tamm", "Saar", "Sepp", "Mägi", "Kask", "Kukk", "Rebane", "Ilves", "Pärn", "Koppel", "Lepik", "Kuusk", "Oja", "Kallas", "Luik", "Mets", "Lõhmus", "Vaher", "Raudsepp", "Kivi", "Teder", "Põder", "Hein", "Lill", "Mänd", "Laur"]
+    },
+    "MLT": {
+      "first": ["Luke", "Matthew", "Jake", "Kurt", "Ryan", "Nicholas", "Andrea", "Clayton", "Zach", "Jean", "Steve", "Paul", "Joseph", "Gianluca", "Michael", "Karl", "Alexander", "Jurgen"],
+      "last": ["Borg", "Camilleri", "Vella", "Farrugia", "Zammit", "Galea", "Micallef", "Grech", "Attard", "Spiteri", "Azzopardi", "Mifsud", "Agius", "Cassar", "Muscat", "Pace", "Caruana", "Fenech", "Sammut", "Gauci", "Bonello", "Dimech", "Cutajar", "Debono"]
+    },
+    "CYP": {
+      "first": ["Andreas", "Giorgos", "Christos", "Marios", "Nikos", "Constantinos", "Michalis", "Panayiotis", "Kyriakos", "Charalambos", "Loizos", "Demetris", "Savvas", "Stelios", "Antonis", "Fotis", "Ioannis", "Pieros"],
+      "last": ["Georgiou", "Christodoulou", "Charalambous", "Ioannou", "Constantinou", "Demetriou", "Nicolaou", "Michael", "Antoniou", "Savva", "Papadopoulos", "Kyriakou", "Panayiotou", "Stylianou", "Loizou", "Pavlou", "Theodorou", "Hadjigeorgiou", "Efthymiou", "Kyprianou", "Sotiriou", "Vasiliou"]
+    },
+    "LUX": {
+      "first": ["Laurent", "Gilles", "Mathias", "Kevin", "Florian", "Tom", "Ben", "Dirk", "Leandro", "Danel", "Christopher", "Olivier", "Vincent", "Maurice", "Yann", "Lars", "Sébastien", "Enes", "Mica"],
+      "last": ["Muller", "Schmit", "Weber", "Wagner", "Hoffmann", "Thill", "Steffen", "Klein", "Schroeder", "Reuter", "Kremer", "Faber", "Majerus", "Thiel", "Bauler", "Jans", "Bohnert", "Martins", "Rodrigues", "Carlson", "Sinani"]
+    },
+    "AND": {
+      "first": ["Marc", "Jordi", "Pau", "Àlex", "Joan", "Albert", "Sergi", "Cristian", "Moisés", "Max", "Iván", "Ludovic", "Ricard", "Eric", "Adrià"],
+      "last": ["Pujol", "Martínez", "Rodríguez", "García", "Vales", "Lima", "Sonejee", "Cervós", "Rubio", "Sánchez", "Alavedra", "Moreno", "Vieira", "Rebés", "Llovera", "Clemente", "San Nicolás"]
+    },
+    "SMR": {
+      "first": ["Alessandro", "Matteo", "Andrea", "Filippo", "Marco", "Simone", "Davide", "Nicola", "Lorenzo", "Fabio", "Mattia", "Michele", "Enrico", "Luca", "Manuel", "Giacomo", "Dante"],
+      "last": ["Gasperoni", "Valentini", "Simoncini", "Berardi", "Vitaioli", "Golinucci", "Tomassini", "Brolli", "Zonzini", "Mularoni", "Battistini", "Fabbri", "Rossi", "Guidi", "Muccioli", "Grandoni", "Mazza", "Bonini", "Benedettini"]
+    },
+    "GIB": {
+      "first": ["Liam", "Jayce", "Jamie", "Roy", "Aaron", "Kyle", "Lee", "Tjay", "Nicholas", "Graeme", "Ethan", "Joseph", "Danny", "Bernardo", "Mohamed", "Julian"],
+      "last": ["Walker", "Bosio", "Chipolina", "Coombes", "Barnett", "Annesley", "Santos", "Casciaro", "Britto", "Sergeant", "Styche", "Hernández", "Torrilla", "Ronco", "Badr", "Pons", "Mouelhi"]
+    },
+    "ARG": {
+      "first": ["Lautaro", "Santiago", "Matías", "Nicolás", "Agustín", "Facundo", "Franco", "Gonzalo", "Joaquín", "Tomás", "Ezequiel", "Leandro", "Marcos", "Maximiliano", "Thiago", "Valentín", "Juan Ignacio", "Gastón", "Emiliano", "Federico"],
+      "last": ["González", "Rodríguez", "Gómez", "Fernández", "López", "Díaz", "Martínez", "Pérez", "Romero", "Sosa", "Álvarez", "Torres", "Ruiz", "Ramírez", "Flores", "Acosta", "Benítez", "Medina", "Herrera", "Suárez", "Aguirre", "Pereyra", "Gutiérrez", "Giménez", "Molina", "Silva", "Castro", "Rojas", "Ortiz"]
+    },
+    "NGA": {
+      "first": ["Chinedu", "Emeka", "Uche", "Ifeanyi", "Obinna", "Chukwuemeka", "Tunde", "Ademola", "Oluwaseun", "Femi", "Samuel", "Victor", "Kelechi", "Ikechukwu", "Ahmed", "Musa", "Yusuf", "Godwin", "Peter", "Daniel", "Michael", "Joseph"],
+      "last": ["Okafor", "Okonkwo", "Adeyemi", "Eze", "Nwosu", "Ogunleye", "Balogun", "Obi", "Okeke", "Adebayo", "Ibrahim", "Abubakar", "Ojo", "Afolabi", "Olawale", "Chukwu", "Nnamdi", "Ekwueme", "Onyeka", "Okoro", "Bello", "Akinola", "Uzoma", "Etim"]
+    },
+    "SEN": {
+      "first": ["Moussa", "Mamadou", "Ibrahima", "Cheikh", "Abdoulaye", "Pape", "Babacar", "Ousmane", "Lamine", "Modou", "Aliou", "Saliou", "Idrissa", "Mbaye", "Serigne", "Boubacar", "Amadou", "Souleymane", "Youssouf", "Malick"],
+      "last": ["Diop", "Ndiaye", "Fall", "Diallo", "Sow", "Ba", "Sarr", "Gueye", "Sy", "Faye", "Mbaye", "Cissé", "Kane", "Thiam", "Seck", "Niang", "Diouf", "Camara", "Diagne", "Touré", "Ndoye", "Badji", "Sané", "Mendy"]
     }
   },
-  "blocked": [
-    "Robert Lewandowski", "Jakub Błaszczykowski", "Wojciech Szczęsny", "Kamil Glik", "Łukasz Piszczek",
-    "Zbigniew Boniek", "Grzegorz Lato", "Kazimierz Deyna", "Piotr Zieliński", "Arkadiusz Milik",
-    "Krzysztof Piątek", "Jan Tomaszewski", "Jerzy Dudek", "Artur Boruc", "Łukasz Fabiański",
-    "Kamil Grosicki", "Jakub Kamiński", "Jakub Moder", "Przemysław Frankowski", "Karol Świderski",
-    "Sebastian Szymański", "Matty Cash", "Mateusz Klich", "Grzegorz Krychowiak", "Jan Bednarek",
-    "Bartosz Bereszyński", "Kamil Jóźwiak", "Adam Nawałka", "Michał Probierz", "Paweł Dawidowicz"
-  ]
+  "aliases": {
+    "AUT": "GER",
+    "SUI": "GER",
+    "NIR": "SCO",
+    "KOS": "ALB"
+  },
+  "blocked": ["Robert Lewandowski", "Jakub Błaszczykowski", "Wojciech Szczęsny", "Kamil Glik", "Łukasz Piszczek", "Zbigniew Boniek", "Grzegorz Lato", "Kazimierz Deyna", "Piotr Zieliński", "Arkadiusz Milik", "Krzysztof Piątek", "Jan Tomaszewski", "Jerzy Dudek", "Artur Boruc", "Łukasz Fabiański", "Kamil Grosicki", "Jakub Kamiński", "Jakub Moder", "Przemysław Frankowski", "Karol Świderski", "Sebastian Szymański", "Matty Cash", "Mateusz Klich", "Grzegorz Krychowiak", "Jan Bednarek", "Bartosz Bereszyński", "Kamil Jóźwiak", "Adam Nawałka", "Michał Probierz", "Paweł Dawidowicz"]
 }

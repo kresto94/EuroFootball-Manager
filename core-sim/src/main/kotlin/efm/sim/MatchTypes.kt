@@ -31,7 +31,7 @@ data class TeamStats(
     var possessionSeconds: Double = 0.0,
 )
 
-data class PlayerRating(val name: String, val team: Int, val rating: Double, val goals: Int, val assists: Int)
+data class PlayerRating(val playerId: Int, val name: String, val team: Int, val rating: Double, val goals: Int, val assists: Int)
 
 class MatchResult(
     val homeName: String,
