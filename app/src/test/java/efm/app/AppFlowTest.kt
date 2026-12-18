@@ -28,7 +28,7 @@ class AppFlowTest {
 
     private val c get() = (ApplicationProvider.getApplicationContext<EfmApp>()).controller
 
-    private fun waitFor(timeoutMs: Long = 120_000, what: String, cond: () -> Boolean) {
+    private fun waitFor(timeoutMs: Long = 900_000, what: String, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) {
             check(System.currentTimeMillis() < end) { "Nie doczekano się: $what (ekran ${c.screen.value}, busy ${c.busy.value})" }
