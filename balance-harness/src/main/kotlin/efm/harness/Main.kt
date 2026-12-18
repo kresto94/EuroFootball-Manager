@@ -293,6 +293,11 @@ private fun years(n: Int) {
             for (league in w.leaguesOf(code).filter { it.level == 1 || (code == "POL" && it.level == 5) }.take(2)) {
                 val cas = league.clubIds.map { game.lifecycle.clubLevel(w.club(it)) }
                 println("   ${league.fullName}: średni poziom klubu %.0f (min %.0f, max %.0f)".format(cas.average(), cas.min(), cas.max()))
+                if (league.level == 1) {
+                    val top = league.clubIds.map { w.club(it) }.sortedByDescending { game.lifecycle.clubLevel(it) }.take(4)
+                    println("     czołówka: " + top.joinToString { "${it.shortName} %.0f (rep ${it.reputation}, saldo ${efm.model.Economy.format(it.balance)})".format(game.lifecycle.clubLevel(it)) } +
+                        "; mistrz poprzedniego sezonu: ${game.lastTopStandings[code]?.firstOrNull()?.let { w.club(it).shortName } ?: "-"}")
+                }
             }
         }
         val c = cohort.mapNotNull { w.playerOrNull(it) }

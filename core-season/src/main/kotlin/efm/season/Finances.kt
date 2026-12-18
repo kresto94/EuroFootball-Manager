@@ -334,13 +334,19 @@ class Finances(private val game: Game) {
      * (wyższe pensje przy nowych kontraktach i przedłużeniach), a ten, który płaci więcej, go obniża.
      * Zmiana najwyżej o −10% / +20% na sezon, poziom w granicach 0,75–1,8.
      */
+    fun wageTarget(club: Club) = when (world.league(club).level) { 1 -> 0.60; 2 -> 0.63; else -> 0.66 }
+
+    /** Pensje zawodników ponad docelowym udziałem w średnim tygodniowym przychodzie. */
+    fun overWageTarget(club: Club): Boolean =
+        world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } > revenueEstimate(club) * wageTarget(club)
+
     fun adjustWageLevel(club: Club) {
         val f = club.finance
         val revenue = FinanceItem.entries.filter { it.income && it != FinanceItem.TRANSFERS_IN && it != FinanceItem.LOAN_IN && it != FinanceItem.INJECTION }
             .sumOf { f.lastSeason[it.ordinal] }
         val wages = -f.lastSeason[FinanceItem.WAGES.ordinal]
         if (revenue <= 0 || wages <= 0) return
-        val target = when (world.league(club).level) { 1 -> 0.60; 2 -> 0.63; else -> 0.66 }
+        val target = wageTarget(club)
         val step = sqrt(target / (wages.toDouble() / revenue)).coerceIn(0.9, 1.2)
         f.wageLevel = (f.wageLevel * step).coerceIn(0.75, 1.8)
         if (club.id != game.userClubId && wages < revenue * (target - 0.04)) game.market.aiPayRises(club, revenue, target)

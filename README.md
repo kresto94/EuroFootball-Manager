@@ -68,21 +68,23 @@ Finanse z pucharami (`years 5`, saldo średnie na klub po kolejnych latach):
 
 | Liga | Start | Rok 1 | Rok 2 | Rok 3 | Rok 4 | Rok 5 | Pensje / przychód (rok 5) | Nagrody europejskie / przychód |
 |---|---|---|---|---|---|---|---|---|
-| Ekstraklasa | 1,6 | 3,5 | 4,7 | 4,3 | 6,3 | 10,2 mln € | 74% | 19–42% |
-| I liga | 0,24 | 0,55 | 0,32 | 0,75 | 0,38 | 0,18 mln € | 76% | – |
-| Premier League | 42,7 | 73,7 | 70,8 | 86,2 | 82,3 | 82,5 mln € | 63% | 4–6% |
-| Bundesliga | 31,3 | 44,0 | 46,4 | 68,3 | 52,2 | 63,1 mln € | 65% | 5–12% |
+| Ekstraklasa | 1,6 | 4,9 | 4,4 | 4,2 | 4,9 | 3,2 mln € | 72% | 11–24% |
+| I liga | 0,24 | 0,39 | 0,29 | 0,41 | 0,32 | 0,55 mln € | 73% | – |
+| Premier League | 42,7 | 72,0 | 84,6 | 80,6 | 72,5 | 84,3 mln € | 64% | 3–5% |
+| Bundesliga | 31,3 | 35,2 | 35,8 | 41,6 | 46,8 | 47,6 mln € | 61% | 3–6% |
 
-Poziom płac klubu dostosowuje się co sezon do udziału pensji w przychodzie (cel 60% / 63% / 66% zależnie od poziomu ligi), a kluby AI płacące wyraźnie poniżej celu dają podwyżki. Bez tego saldo klubu Premier League rosło z 43 do 114 mln € w 2 lata.
+Ekstraklasa przez 5 lat: mistrzowie Pogroń, Pogroń, Pogroń, Lecz, Lecz; najsilniejszy klub ma 131–142 (start 133), drugi traci do niego 0–6 punktów, średnia ligi 115 → 120. Premier League: średnia 144 → 146.
+
+Mechanizmy równowagi: poziom płac klubu dopasowuje się do przychodu (cel 60% / 63% / 66%), atrakcyjność klubu dla zawodnika liczy się po połowie z reputacji klubu i prestiżu ligi (dopłata 4% pensji za punkt różnicy), reputacja z Europy wygasa o 20% na sezon, nagrody UEFA są w skali ekonomii gry (× 0,55), po spadku pensje maleją o 30%.
 
 Puchary (`cups 2`): w każdej fazie ligowej 36 drużyn, ok. 1800 meczów europejskich na sezon, 3,0 gola na mecz, ok. 5% meczów z dogrywką. Bogate kluby AI (saldo ponad pół roku przychodów) częściej kupują i celują w lepszych zawodników, żeby nagrody nie gromadziły się na kontach.
 
-Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 6,4 s na komputerze.
+Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 5,5 s na komputerze.
 
 Znane braki:
 - W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
-- Najlepszy klub Ekstraklasy z nagrodami europejskimi kupuje coraz lepszych zawodników i odjeżdża reszcie (najsilniejszy klub ligi: poziom 133 → 143 w 5 lat, średnia ligi 115 → 122); nagrody europejskie to 19–42% przychodu ligi zamiast ok. 10–15% w rzeczywistości.
-- Pensje reagują na przychód z rocznym opóźnieniem: w I lidze po 5 latach pensje to 76% przychodu i 7 z 18 klubów jest na minusie (spadkowicze z Ekstraklasy z wysokimi kontraktami).
+- Średni poziom Ekstraklasy rośnie o ok. 1 punkt na sezon (115 → 120 w 5 lat), szybciej niż Premier League (144 → 146); rozpiętość czołowej czwórki rośnie z 8 do 12 punktów.
+- W I lidze pensje dochodzą do 73% przychodu, a 2–4 kluby z 18 są na minusie.
 - Frekwencja w Polsce jest wyższa niż w rzeczywistości (Ekstraklasa ok. 14 tys. zamiast ok. 9–10 tys.), bo asystent obniża ceny, żeby zapełnić stadion. Prawa TV w czołowych ligach są za niskie względem rzeczywistości (ok. 20% przychodu zamiast 40–55%).
 - Brak jeszcze interfejsu do próśb do zarządu i podziału budżetu transfery/pensje.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.

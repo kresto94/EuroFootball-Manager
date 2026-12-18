@@ -121,11 +121,21 @@ class TransferMarket(private val game: Game) {
     }
 
     /** Czy zawodnik w ogóle rozmawia z klubem; null = tak, inaczej powód odmowy. */
+    /**
+     * Atrakcyjność klubu dla zawodnika: po połowie reputacja klubu i prestiż ligi (siła kraju, niżej o 14 na każdy poziom).
+     * Dominator słabszej ligi, nawet z wysoką reputacją po sukcesach w Europie, przyciąga gorzej niż średniak z ligi silnej.
+     */
+    fun appeal(c: Club): Double {
+        val league = world.league(c)
+        val prestige = world.countries.getValue(c.countryCode).strength + 7.0 - 14.0 * (league.level - 1)
+        return c.reputation * 0.5 + prestige * 0.5
+    }
+
     fun refusalReason(p: Player, buyer: Club): String? {
         if (p.clubId == buyer.id) return null
         if (p.clubId < 0) return null
         val current = world.club(p.clubId)
-        val diff = buyer.reputation - current.reputation
+        val diff = appeal(buyer) - appeal(current)
         val threshold = -6.0 - (20 - p[Hidden.AMBITION]) * 0.6
         if (diff < threshold) return "${p.name} nie chce przejść do słabszego klubu."
         if (p[Hidden.LOYALTY] >= 16 && p.homegrownClubId == current.id && diff < 10) return "${p.name} jest przywiązany do swojego klubu."
@@ -139,7 +149,13 @@ class TransferMarket(private val game: Game) {
     fun demand(p: Player, club: Club, renewal: Boolean = false): ContractTerms {
         var wage = Economy.marketWage(p, club).toDouble()
         val current = p.contract?.wage
-        if (current != null) wage = max(wage, current * if (renewal) 1.05 else 1.1)
+        // Przedłużenie: zwykle +5%; klub ponad docelowym udziałem pensji proponuje stawkę rynkową, nawet niższą od obecnej.
+        if (current != null) wage = if (renewal && game.finances.overWageTarget(club)) max(wage, current * 0.8) else max(wage, current * if (renewal) 1.05 else 1.1)
+        // Przejście do mniej atrakcyjnego klubu lub ligi: zawodnik chce dopłaty (4% za każdy punkt różnicy).
+        if (!renewal && p.clubId >= 0 && p.clubId != club.id) {
+            val gap = appeal(world.club(p.clubId)) - appeal(club)
+            if (gap > 0) wage *= 1 + 0.04 * gap
+        }
         wage *= 1 + (p[Hidden.AMBITION] - 10) * 0.015
         agent(p)?.let { wage *= 1 + (it.greed - 10) * 0.015 }
         val rank = world.squad(club).filter { !it.isYouth && it.id != p.id }.count { it.ca > p.ca }
@@ -386,7 +402,7 @@ class TransferMarket(private val game: Game) {
             if (rng.nextDouble() > 0.5) continue
             seen++
             if (p.id in movedToday || p.clubId == club.id || p.injuryDays > 30 || p.age > 33 || p.retired) continue
-            if (p.clubId >= 0 && world.club(p.clubId).reputation > club.reputation + 8) continue
+            if (p.clubId >= 0 && appeal(world.club(p.clubId)) > appeal(club) + 6) continue
             // Klub AI nie sprzedaje, gdy zostałby z kadrą poniżej 22 seniorów albo bez minimum na pozycji.
             if (p.clubId >= 0 && p.clubId != game.userClubId && !p.isYouth) {
                 val sellerSquad = world.squad(world.club(p.clubId)).filter { !it.isYouth }

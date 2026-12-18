@@ -24,6 +24,7 @@ import efm.sim.SquadSelector
 import efm.sim.TeamSheet
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 class PlayerSeasonStats {
@@ -916,6 +917,14 @@ class Game(
         val rng = Random(world.seed * 104_729L + year * 17L + country.code.hashCode())
 
         for (league in leagues) finances.seasonEnd(league, standings.getValue(league.id))
+        // Reputacja z Europy wygasa o 20% na sezon: klub utrzymuje ją tylko kolejnymi wynikami.
+        for (league in leagues) for (id in league.clubIds) {
+            val c = world.club(id)
+            if (c.europeRep <= 0.0) continue
+            val before = c.europeRep.roundToInt()
+            c.europeRep *= 0.8
+            c.reputation = (c.reputation - (before - c.europeRep.roundToInt())).coerceAtLeast(1)
+        }
         lastTopStandings[country.code] = standings.getValue(leagues.first { it.level == 1 }.id)
         userClubId?.let { u -> leagues.firstOrNull { standings.getValue(it.id).contains(u) }?.let { board.seasonEnd(standings.getValue(it.id).indexOf(u) + 1) } }
         val promotedFrom = HashMap<Int, List<Int>>()
@@ -944,6 +953,8 @@ class Game(
             // Awans podnosi reputację (a z nią przychody i pensje), spadek ją obniża.
             for (id in up) world.club(id).let { it.reputation = (it.reputation + 3).coerceAtMost(100) }
             for (id in down) world.club(id).let { it.reputation = (it.reputation - 3).coerceAtLeast(1) }
+            // Klauzula spadkowa: po spadku pensje zawodników maleją o 30% (standard w kontraktach).
+            for (id in down) for (p in world.squad(world.club(id))) p.contract?.let { c -> c.wage = Economy.roundWage(c.wage * 0.7) }
         }
         for (level in leagues.map { it.level }.distinct()) rebalance(leagues.filter { it.level == level })
 

@@ -29,6 +29,8 @@ class Club(
     /** Tygodniowy przychód przy reputacji [incomeReputation] (ustalany przy starcie: lista płac / 0,8). */
     var incomeBase: Long = 0
     var incomeReputation: Int = 0
+    /** Część reputacji zdobyta w pucharach europejskich; co sezon wygasa w 20% (sława bez dalszych wyników blednie). */
+    var europeRep: Double = 0.0
     /** Saldo na koniec poprzedniego tygodnia i bilans tygodnia (raport finansowy). */
     var lastWeekResult: Long = 0
     val finance = ClubFinance()

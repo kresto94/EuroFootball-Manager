@@ -213,15 +213,19 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
             val club = world.club(id)
             if (amount > 0) club.record(FinanceItem.PRIZES_EUROPE, amount)
             if (bonus > 0) seasonPoints.merge(club.countryCode, bonus, Double::plus)
-            if (rep > 0) club.reputation = (club.reputation + rep).coerceAtMost(100)
+            if (rep > 0) {
+                val gained = (club.reputation + rep).coerceAtMost(100) - club.reputation
+                club.reputation += gained
+                club.europeRep += gained
+            }
         }
     }
 
     /** Zwycięzca pucharu (wywołuje [Game.cupFinished]). */
     fun finished(cup: Cup) {
         if (cup.kind == CupKind.EURO_SUPER) {
-            world.club(cup.winner).record(FinanceItem.PRIZES_EUROPE, 5_000_000)
-            if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(FinanceItem.PRIZES_EUROPE, 4_000_000)
+            world.club(cup.winner).record(FinanceItem.PRIZES_EUROPE, (5_000_000 * ECONOMY_SCALE).toLong())
+            if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(FinanceItem.PRIZES_EUROPE, (4_000_000 * ECONOMY_SCALE).toLong())
         } else {
             reached(cup, listOf(cup.winner), Stage.WIN)
             lastWinners[cup.kind] = cup.winner
@@ -266,11 +270,22 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
     class Prize(val qualifying: Long, val league: Long, val win: Long, val draw: Long, val r16: Long, val qf: Long, val sf: Long, val final: Long, val winner: Long)
 
     companion object {
-        /** Nagrody (€) wzorowane na kwotach UEFA 2024/25, zaokrąglone. */
+        /**
+         * Skala ekonomii gry względem rzeczywistości: pensje i przychody klubów są ok. 0,55 prawdziwych
+         * (np. klub Premier League ok. 190 mln € przychodu zamiast ok. 350 mln €), więc nagrody UEFA też.
+         */
+        const val ECONOMY_SCALE = 0.55
+
+        private fun prize(vararg uefa: Long): Prize {
+            val v = uefa.map { (it * ECONOMY_SCALE / 10_000).toLong() * 10_000 }
+            return Prize(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8])
+        }
+
+        /** Nagrody: kwoty UEFA 2024/25 (zaokrąglone) przeliczone przez [ECONOMY_SCALE]. */
         val PRIZES = mapOf(
-            CupKind.ELITE to Prize(500_000, 18_600_000, 2_100_000, 700_000, 11_000_000, 12_500_000, 15_000_000, 18_500_000, 6_500_000),
-            CupKind.CONTINENTAL to Prize(300_000, 4_300_000, 450_000, 150_000, 1_750_000, 2_500_000, 3_600_000, 6_500_000, 6_000_000),
-            CupKind.FEDERATION to Prize(200_000, 3_200_000, 400_000, 133_000, 800_000, 1_300_000, 2_500_000, 4_000_000, 3_000_000),
+            CupKind.ELITE to prize(500_000, 18_600_000, 2_100_000, 700_000, 11_000_000, 12_500_000, 15_000_000, 18_500_000, 6_500_000),
+            CupKind.CONTINENTAL to prize(300_000, 4_300_000, 450_000, 150_000, 1_750_000, 2_500_000, 3_600_000, 6_500_000, 6_000_000),
+            CupKind.FEDERATION to prize(200_000, 3_200_000, 400_000, 133_000, 800_000, 1_300_000, 2_500_000, 4_000_000, 3_000_000),
             CupKind.EURO_SUPER to Prize(0, 0, 0, 0, 0, 0, 0, 0, 0),
             CupKind.DOMESTIC to Prize(0, 0, 0, 0, 0, 0, 0, 0, 0),
             CupKind.DOMESTIC_SUPER to Prize(0, 0, 0, 0, 0, 0, 0, 0, 0),
