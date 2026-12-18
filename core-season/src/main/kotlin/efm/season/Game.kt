@@ -705,6 +705,12 @@ class Game(
         return TeamSheet(world.club(club).name, sel.eleven, userFormation, instructions = userInstructions, bench = sel.bench)
     }
 
+    /** Skład wybrany przez asystenta dla dowolnego klubu (mecze pokazowe, podgląd rywala). */
+    fun sheetFor(clubId: Int): TeamSheet {
+        val sel = select(clubId, SimLevel.FULL)
+        return TeamSheet(world.club(clubId).name, sel.eleven, formationOf(clubId), bench = sel.bench)
+    }
+
     private fun formationOf(clubId: Int): Formation = if (clubId == userClubId) userFormation else FORMATION
 
     private class Selection(val eleven: List<Player>, val bench: List<Player>, val suspended: List<Player>)

@@ -37,6 +37,7 @@ Wymagany JDK 17+.
 
 - **Z GitHub Actions (bez instalowania czegokolwiek):** każdy push na `main` buduje APK (`.github/workflows/android.yml`). W repozytorium: zakładka *Actions* → ostatnie uruchomienie *Android APK* → sekcja *Artifacts* → `eurofootball-manager-apk`. Rozpakuj ZIP, skopiuj `app-debug.apk` na telefon i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł).
 - **Lokalnie:** Android Studio albo Android SDK (platforma 35) z `sdk.dir` w `local.properties` lub zmienną `ANDROID_HOME`, potem `./gradlew :app:assembleDebug`. Bez SDK moduł `app` jest pomijany, a reszta projektu buduje się normalnie.
+- **Testy aplikacji:** `./gradlew :app:testDebugUnitTest` przechodzi całą ścieżkę gracza w Robolectric (nowa gra, wszystkie zakładki, „Dalej” do meczu, mecz na żywo, wynik, zapis i wczytanie). W wersji debug `adb shell am start -n pl.eurofootball.manager/efm.app.MainActivity --ez demo true` od razu otwiera mecz pokazowy na żywo z zapisanej kariery (bez zmiany jej stanu).
 
 ## Dane
 

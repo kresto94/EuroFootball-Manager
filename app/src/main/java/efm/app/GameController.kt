@@ -236,6 +236,22 @@ class GameController(private val dir: File) {
         }
     }
 
+    /**
+     * Mecz pokazowy na żywo (tylko wersja debug, uruchamiany z adb): klub gracza z zapisu kontra
+     * najsilniejszy rywal z ligi. Nie zmienia stanu kariery. Służy do sprawdzania widoku meczu na urządzeniu.
+     */
+    fun demoMatch() = work("Mecz pokazowy…") {
+        val g = game ?: saveFile.inputStream().buffered(1 shl 16).use { SaveGame.read(it) }.also { it.afterLoad(); game = it }
+        val user = checkNotNull(g.userClubId)
+        val league = g.world.league(g.world.club(user).leagueId)
+        val rival = league.clubIds.filter { it != user }.maxBy { g.world.club(it).reputation }
+        val hs = g.sheetFor(user)
+        val aws = g.sheetFor(rival)
+        val session = LiveSession(engine, hs, aws, System.nanoTime(), 0, "Mecz pokazowy", teamColor(g, hs.name, true), teamColor(g, aws.name, false))
+        val r = session.runBlocking { scope.launch { screen.value = Screen.Live(session) } }
+        main { screen.value = Screen.Result("Mecz pokazowy", r, 0) }
+    }
+
     fun closeResult() {
         screen.value = Screen.Hub
     }

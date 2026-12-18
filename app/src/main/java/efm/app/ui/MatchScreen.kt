@@ -330,10 +330,12 @@ private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, away
     val by = if (prev != null) lerp(prev.by, cur.by) else cur.by
     val bz = if (prev != null) lerp(prev.bz, cur.bz) else cur.bz
     val ground = pt(bx, by)
-    val br = max(0.55f * scale, 4.dp.toPx()) * (1f + min(bz, 12f) * 0.06f)
+    val br = max(0.6f * scale, 5.dp.toPx()) * (1f + min(bz, 12f) * 0.06f)
     drawCircle(Color(0x88000000), br * 0.9f, ground)
     val lift = bz * scale * 0.45f
     val ball = if (vertical) ground + Offset(lift * 0.4f, -lift) else ground + Offset(lift * 0.3f, -lift)
+    // Wyraźny obrys i łata w środku: piłka nie zlewa się z białymi koszulkami.
+    drawCircle(Color.Black, br * 1.25f, ball)
     drawCircle(Color.White, br, ball)
-    drawCircle(Color(0xFF222222), br, ball, style = Stroke(br * 0.25f))
+    drawCircle(Color(0xFF111111), br * 0.38f, ball)
 }

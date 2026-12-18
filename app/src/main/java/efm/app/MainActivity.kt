@@ -16,6 +16,8 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         val controller = (application as EfmApp).controller
+        val debuggable = applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable && savedInstanceState == null && intent.getBooleanExtra("demo", false)) controller.demoMatch()
         setContent {
             EfmTheme { AppRoot(controller) }
         }
