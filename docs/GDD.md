@@ -219,6 +219,12 @@ Postęp liczony jest w ułamkach punktu. Gracz widzi pasek do następnego punktu
 
 Intensywność ma 3 poziomy. Wysoka daje +15% przyrostu i więcej kontuzji oraz zmęczenia, niska odwrotnie. Zawodnik z kondycją poniżej 70% trenujący wysoko dostaje ostrzeżenie od trenera przygotowania fizycznego.
 
+### Regres z wiekiem
+
+Każdy atrybut ma pasek postępu także w dół. Najwcześniej słabnie Szybkość (od 28 lat), potem Wytrzymałość, Siła i Zwinność (od 30), technika (od 32), a atrybuty mentalne dopiero po 35. Bramkarze starzeją się o 3 lata wolniej. Wysoki Profesjonalizm przesuwa regres o pół roku do półtora roku. Mentalne atrybuty rosną dłużej: ich krzywa wieku jest przesunięta o 4 lata.
+
+Kalibracja (cały świat, 5 lat gry): 17-latek z PA o ok. 55 wyżej od CA ma po roku ok. 61% potencjału, w wieku 20 lat ok. 68%, w wieku 22 lat ok. 77%. Zawodnik 30-letni traci w 3 lata ok. 8 punktów CA. Średni poziom lig zostaje stały: Ekstraklasa ok. 115, Premier League ok. 143.
+
 ### Mentoring i nauka cech
 
 - **Grupy mentorskie** liczą 3–5 zawodników. Starszy zawodnik z wysokim Przywództwem i Profesjonalizmem przez kilka miesięcy przenosi część swoich ukrytych cech na młodszych.
@@ -237,7 +243,15 @@ Akademia łączy stały nabór z Sokkera (junior siedzi w szkółce tygodniami i
 
 ### Dzień naboru
 
-Raz w sezonie (kwiecień) szkółka „wypuszcza” rocznik 15-latków: gracz wybiera, kto przechodzi do U19, a reszta odchodzi. Wtedy odsłania się pozycja, osobowość i pełne atrybuty. Rocznik ma 0–2 „złote talenty” (PA 160+), a ich szansa rośnie z poziomem akademii i z Szefem akademii.
+Raz w sezonie (1 kwietnia) szkółka „wypuszcza” rocznik 15-latków: gracz wybiera, kto przechodzi do U19, a reszta odchodzi. AI przyjmuje do 5 juniorów na nabór, a kadra U19 liczy do 12 zawodników. Wtedy odsłania się pozycja, osobowość i pełne atrybuty. Rocznik ma 0–2 „złote talenty” (PA 160+), a ich szansa rośnie z poziomem akademii i z Szefem akademii.
+
+### Cykl roczny (1 lipca)
+
+- Wszyscy zawodnicy i juniorzy szkółki są o rok starsi.
+- Emerytury: od 32 lat, z rosnącą szansą (5% w wieku 32 lat, 38% w wieku 35 lat, 90% od 38 lat); bramkarze 2 lata później.
+- 19-latkowie z U19 przechodzą do pierwszej drużyny, jeśli dorównują rezerwowym albo mają wyraźny potencjał. Pozostali trafiają na listę wolnych zawodników.
+- AI uzupełnia braki na pozycjach: najpierw wolni zawodnicy na poziomie klubu, potem nowo wygenerowani zawodnicy (regeny). Kadra seniorów liczy najwyżej 28 osób.
+- Wolny zawodnik kończy karierę w wieku 33+ albo po roku bez klubu (do 23 lat po dwóch latach).
 
 ### Czynniki jakości
 
@@ -443,6 +457,32 @@ Można trenować 3 taktyki naraz, z podziałem 60/20/20 jak w FM24. Zgranie roś
 - **Statystyki**: posiadanie, strzały, xG, mapa podań, przewaga w czasie, oceny zawodników 1–10.
 
 W trakcie meczu gracz może zrobić 5 zmian w 3 okienkach, zmienić mentalność, instrukcje i taktykę na jedną z wytrenowanych oraz dać krótkie polecenie (“spokojnie”, “naciskać”). Zmiana działa od razu i jest widoczna na boisku, bo zawodnicy przesuwają się do nowych pozycji.
+
+### Zmiany: na żywo i polecenia warunkowe
+
+Decyzja: model hybrydowy. Mecz oglądany jest liczony na bieżąco, więc zmiany na żywo działają jak w FM. Zmiana zgłoszona w trakcie akcji wchodzi przy najbliższej przerwie w grze (aut, faul, gol), jak w prawdziwym meczu. Meczów, których gracz nie ogląda, nie da się prowadzić ręcznie, więc przed meczem ustawia polecenia warunkowe w stylu Sokkera:
+
+| Warunek | Przykład |
+| --- | --- |
+| Przedział minut | „od 60. do 75. minuty” |
+| Stan wyniku | wygrywamy, remis, przegrywamy, nie wygrywamy, nie przegrywamy, dowolny |
+| Kondycja zawodnika | „gdy kondycja spadnie poniżej 65%” |
+| Kartka | „gdy zawodnik ma żółtą kartkę” (ochrona przed czerwoną) |
+
+Polecenie to zmiana zawodnika albo zmiana instrukcji (mentalność, pressing, tempo, szerokość). Polecenie wykonuje się raz, przy pierwszej przerwie w grze, gdy wszystkie warunki są spełnione. Limit 5 zmian w 3 okienkach obowiązuje w obu trybach.
+
+Bez poleceń mecz prowadzi asystent: od 58. minuty zdejmuje najbardziej zmęczonych (kondycja poniżej 66%), przy porażce po 70. minucie przechodzi na grę ofensywną, przy prowadzeniu po 80. minucie na defensywną. Zmiany po kontuzji są zawsze automatyczne. Po czerwonej kartce dla bramkarza wchodzi bramkarz z ławki, a gdy nie ma już zmian, do bramki staje zawodnik z pola.
+
+### Przepisy w silniku
+
+- **Spalony**: linia spalonego to przedostatni obrońca (nie bliżej niż połowa boiska). Napastnicy trzymają się linii, a ich błąd zależy od Ustawiania się; podający z wysoką Wizją i Decyzjami rzadziej zagrywa na spalonego. Spalonego nie ma po aucie, rzucie od bramki i rzucie rożnym.
+- **Faule**: szansa faulu przy odbiorze rośnie przy słabym Odbiorze, w tercji ataku rywala, a maleje w polu karnym i u zawodnika z żółtą kartką (gra ostrożniej). Faul w polu karnym to rzut karny.
+- **Kartki**: żółta za faul taktyczny i przerwanie akcji, czerwona za faul na ostatnim obrońcy przy czystej sytuacji (część przypadków) i rzadki brutalny faul. Druga żółta = czerwona.
+- **Zawieszenia**: czerwona za dwie żółte – 1 mecz, bezpośrednia – 2 mecze, co 4. żółta w lidze – 1 mecz.
+- **Stałe fragmenty**: rzut wolny do 32 m na wprost to strzał bezpośredni albo dośrodkowanie, z boku pola – dośrodkowanie, dalej – rozegranie. Rzut rożny jest dośrodkowaniem albo (16%) krótkim rozegraniem. Karne wykonuje najlepszy egzekutor (Stałe fragmenty, Wykończenie, Opanowanie), skuteczność 55–92% zależnie od pojedynku z Refleksem bramkarza.
+- **Zmęczenie**: kondycja spada z biegiem i sprintem, wolniej przy wysokiej Wytrzymałości. Zmęczony zawodnik ma niższe atrybuty (do −15%) i wolniej biega. Po meczu kondycja wraca dzień po dniu, szybciej przy wysokiej Wytrzymałości, wolniej po 28. roku życia. Przy meczu co 3 dni zawodnik wychodzi na boisko z ok. 80–85% kondycji.
+- **Kontuzje**: kontaktowe (po faulu, częstsze przy zmęczeniu i u podatnych na urazy) i bezkontaktowe (sprint przy kondycji poniżej 75%). Długość: ok. 55% do 10 dni, 30% do 5 tygodni, 12% do 3 miesięcy, 3% dłużej. Dochodzą urazy treningowe, częstsze przy wysokiej intensywności.
+- **Czas efektywny**: auty, rzuty od bramki, rożne, faule, gole, kontuzje i zmiany zatrzymują grę, więc piłka jest w grze ok. 55–60 minut.
 
 ### Orientacja ekranu
 

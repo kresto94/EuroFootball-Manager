@@ -1,7 +1,10 @@
 package efm.sim
 
 import efm.model.Attr
+import efm.model.Hidden
+import efm.model.Player
 import efm.model.Position
+import efm.model.PositionRating
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -13,7 +16,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 data class EngineConfig(
-    /** Premia gospodarzy do pojedynków (0,04 = 4%). */
+    /** Premia gospodarzy do atrybutów (0,10 = 10%). */
     val homeAdvantage: Double = 0.10,
     /** Zakres prędkości maksymalnej w m/s dla Szybkości 1 i 20 (GDD: balans szybkości). */
     val minTopSpeed: Double = 7.0,
@@ -24,6 +27,9 @@ data class EngineConfig(
      * pada podobnie dużo goli co w Ekstraklasie (jak w prawdziwej piłce). 1.0 = pełna, 0.0 = wyłączona.
      */
     val levelNormalization: Double = 1.0,
+    /** Zmiany: 5 zawodników w 3 okienkach; przerwa nie liczy się jako okienko (przepisy IFAB). */
+    val maxSubstitutions: Int = 5,
+    val substitutionWindows: Int = 3,
 )
 
 /** Średnie atrybutów 22 zawodników w meczu Ekstraklasy (kolejność jak [Attr]); punkt odniesienia normalizacji. */
@@ -37,16 +43,51 @@ internal val REFERENCE_ATTRS = doubleArrayOf(
  * Gospodarze atakują w stronę x = 105, goście w stronę x = 0.
  */
 class MatchEngine(private val config: EngineConfig = EngineConfig()) {
+    /** Cały mecz naraz (mecze nieoglądane). */
     fun play(
         home: TeamSheet,
         away: TeamSheet,
         seed: Long,
         mode: SimMode = SimMode.FULL,
         observer: MatchObserver? = null,
-    ): MatchResult = Sim(config, home, away, Random(seed), mode, observer).run()
+    ): MatchResult = start(home, away, seed, mode, observer).also { it.runToEnd() }.result()
+
+    /** Mecz krok po kroku, ze zmianami na żywo (mecz oglądany przez gracza). */
+    fun start(
+        home: TeamSheet,
+        away: TeamSheet,
+        seed: Long,
+        mode: SimMode = SimMode.FULL,
+        observer: MatchObserver? = null,
+    ): LiveMatch = LiveMatch(Sim(config, home, away, Random(seed), mode, observer))
 }
 
-private class Sim(
+/**
+ * Mecz na żywo. Widok 2D przesuwa symulację o kolejne sekundy i może w każdej chwili zlecić zmianę
+ * zawodnika (wykona się przy najbliższej przerwie w grze, jak w prawdziwym meczu) albo zmienić instrukcje
+ * (działają od razu).
+ */
+class LiveMatch internal constructor(private val sim: Sim) {
+    val second: Double get() = sim.clock
+    val finished: Boolean get() = sim.finished
+    val score: Pair<Int, Int> get() = sim.score()
+
+    /** Przesuwa mecz o [seconds] sekund czasu gry. */
+    fun advance(seconds: Double) = sim.advance(seconds)
+    fun runToEnd() = sim.advance(Double.MAX_VALUE)
+    fun result(): MatchResult { check(finished) { "Mecz trwa" }; return sim.result() }
+
+    fun onPitch(team: Int): List<Player> = sim.onPitch(team)
+    fun bench(team: Int): List<Player> = sim.benchOf(team)
+    fun substitutionsLeft(team: Int): Int = sim.subsLeft(team)
+
+    /** Zleca zmianę; false, gdy zawodników nie ma na boisku / ławce albo limit zmian jest wyczerpany. */
+    fun substitute(team: Int, outPlayerId: Int, inPlayerId: Int): Boolean = sim.queueSub(team, outPlayerId, inPlayerId)
+
+    fun setInstructions(team: Int, instructions: TeamInstructions) = sim.setInstructions(team, instructions, live = true)
+}
+
+internal class Sim(
     private val cfg: EngineConfig,
     home: TeamSheet,
     away: TeamSheet,
@@ -55,14 +96,24 @@ private class Sim(
     private val observer: MatchObserver?,
 ) {
     private val sheets = arrayOf(home, away)
-    private val people = home.players + away.players
     private val n = 22
+    private val people: Array<Player> = (home.players + away.players).toTypedArray()
+    private val benches = arrayOf(home.bench.toMutableList(), away.bench.toMutableList())
+    private val instr = arrayOf(home.instructions, away.instructions)
+    private val pendingOrders = arrayOf(home.orders.toMutableList(), away.orders.toMutableList())
+    private val liveSubs = arrayOf(mutableListOf<Pair<Int, Int>>(), mutableListOf())
+    private val subsUsed = IntArray(2)
+    private val windowsUsed = IntArray(2)
+    private val aiFlags = arrayOf(HashSet<String>(), HashSet())
 
-    // Atrybuty jako Double z premią gospodarzy.
+    // Atrybuty jako Double z normalizacją poziomu, premią gospodarzy i formą.
     private val a = Array(Attr.entries.size) { DoubleArray(n) }
+    private val shift = DoubleArray(Attr.entries.size)
     private val topSpeed = DoubleArray(n)
     private val accel = DoubleArray(n)
     private val condition = DoubleArray(n)
+    private val active = BooleanArray(n) { true }
+    private val injuredOnPitch = BooleanArray(n)
 
     private val x = DoubleArray(n)
     private val y = DoubleArray(n)
@@ -72,6 +123,8 @@ private class Sim(
     private val ty = DoubleArray(n)
     private val runOffset = DoubleArray(n)
     private val runTimer = DoubleArray(n)
+    /** Jak daleko za linię spalonego zawodnik wybiega, mylnie oceniając pozycję (słabe Ustawianie się = więcej). */
+    private val offsideOvershoot = DoubleArray(n)
     private val tackleCooldown = DoubleArray(n)
 
     // Piłka
@@ -98,67 +151,103 @@ private class Sim(
     private var shotOutcome = EventType.MISS
     private var shooter = -1
     private var time = 0.0
+    private var tick = 0
+    private var halfTimeDone = false
+    var finished = false
+        private set
+
     /** Sekundy, przez które piłka jest poza grą (czas efektywny ok. 55–60 min, jak w prawdziwych meczach). */
     private var deadTime = 0.0
+    private var stoppagePending = false
     /** Rzut od bramki: bramkarz zagrywa krótko tylko do wolnego obrońcy, inaczej długo. */
     private var goalKickPending = false
+    /** Przy aucie, rzucie od bramki i rożnym nie ma spalonego przy pierwszym podaniu. */
+    private var noOffsideNextPass = false
 
     private val stats = arrayOf(TeamStats(), TeamStats())
     private val events = mutableListOf<MatchEvent>()
-    private val ratingAcc = DoubleArray(n)
-    private val goals = IntArray(n)
-    private val assists = IntArray(n)
     private val tmp = DoubleArray(2)
 
+    /** Statystyki występu: jedna linia na zawodnika, także zmiennika. */
+    private class Line(val player: Player, val team: Int, val fromSecond: Double) {
+        var rating = 0.0
+        var goals = 0
+        var assists = 0
+        var yellow = 0
+        var red = false
+        var injuryDays = 0
+        var toSecond = -1.0
+        var endCondition = 1.0
+    }
+    private val lines = ArrayList<Line>()
+    private val slotLine = arrayOfNulls<Line>(n)
+    private fun acc(i: Int): Line = slotLine[i]!!
+
     init {
-        val shift = DoubleArray(Attr.entries.size) { k ->
-            cfg.levelNormalization * (REFERENCE_ATTRS[k] - people.sumOf { it.attrs[k] }.toDouble() / n)
+        for (k in Attr.entries.indices) {
+            shift[k] = cfg.levelNormalization * (REFERENCE_ATTRS[k] - people.sumOf { it.attrs[k] }.toDouble() / n)
         }
         for (i in 0 until n) {
-            val p = people[i]
-            val boost = if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0
-            for (attr in Attr.entries) a[attr.ordinal][i] = (p[attr] + shift[attr.ordinal]).coerceIn(1.0, 25.0) * boost
-            val formFactor = 0.85 + 0.023 * p.form // forma 1..10 -> 0,87..1,08
-            for (attr in Attr.entries) a[attr.ordinal][i] *= formFactor
-            topSpeed[i] = cfg.minTopSpeed + (cfg.maxTopSpeed - cfg.minTopSpeed) * (p[Attr.PACE] - 1) / 19.0
-            accel[i] = 4.0 + 0.06 * p[Attr.AGILITY]
-            condition[i] = p.condition
+            loadPlayer(i, people[i])
+            slotLine[i] = Line(people[i], team(i), 0.0).also { lines += it }
         }
     }
 
-    fun run(): MatchResult {
-        kickoff(0)
+    private fun loadPlayer(i: Int, p: Player) {
+        people[i] = p
+        val boost = if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0
+        val formFactor = 0.85 + 0.023 * p.form // forma 1..10 -> 0,87..1,08
+        for (attr in Attr.entries) a[attr.ordinal][i] = (p[attr] + shift[attr.ordinal]).coerceIn(1.0, 25.0) * boost * formFactor
+        topSpeed[i] = cfg.minTopSpeed + (cfg.maxTopSpeed - cfg.minTopSpeed) * (p[Attr.PACE] - 1) / 19.0
+        accel[i] = 4.0 + 0.06 * p[Attr.AGILITY]
+        condition[i] = p.condition
+        injuredOnPitch[i] = false
+        offsideOvershoot[i] = 0.0
+    }
+
+    val clock: Double get() = time
+    fun score() = stats[0].goals to stats[1].goals
+
+    fun advance(seconds: Double) {
+        if (finished) return
+        if (tick == 0 && time == 0.0) kickoff(0)
+        val end = if (seconds == Double.MAX_VALUE) Double.MAX_VALUE else time + seconds
+        while (time < 90 * 60.0 && time < end) step()
+        if (time >= 90 * 60.0 && !finished) {
+            finished = true
+            for (i in 0 until n) if (active[i]) closeLine(i)
+            emit(EventType.FULL_TIME, -1, null, "Koniec meczu. ${sheets[0].name} ${stats[0].goals}:${stats[1].goals} ${sheets[1].name}")
+        }
+    }
+
+    private fun step() {
         val dt = DT
-        var tick = 0
-        while (time < 90 * 60.0) {
-            if (time >= 45 * 60.0 && time - dt < 45 * 60.0) halfTime()
-            if (tick % mode.targetEveryTicks == 0) computeTargets()
-            if (deadTime > 0) {
-                // Piłka poza grą (aut, rzut od bramki, rożny, gol): zegar biegnie, zawodnicy wracają na pozycje.
-                deadTime -= dt
-                if (tick % mode.targetEveryTicks == 0) movePlayers(dt * mode.targetEveryTicks)
-                observer?.onFrame(time, x, y, bx, by, bz)
-                time += dt
-                tick++
-                continue
-            }
+        if (!halfTimeDone && time >= 45 * 60.0) { halfTimeDone = true; halfTime() }
+        if (stoppagePending) { stoppagePending = false; handleStoppage(halfTime = false) }
+        if (tick % mode.targetEveryTicks == 0) computeTargets()
+        if (deadTime > 0) {
+            // Piłka poza grą: zegar biegnie, zawodnicy wracają na pozycje.
+            deadTime -= dt
+            if (tick % mode.targetEveryTicks == 0) movePlayers(dt * mode.targetEveryTicks)
+        } else {
             movePlayers(dt)
             updateBall(dt)
             val possTeam = if (owner >= 0) team(owner) else if (lastTouch >= 0) team(lastTouch) else -1
             if (possTeam >= 0) stats[possTeam].possessionSeconds += dt
-            observer?.onFrame(time, x, y, bx, by, bz)
-            time += dt
-            tick++
         }
-        emit(EventType.FULL_TIME, -1, null, "Koniec meczu. ${sheets[0].name} ${stats[0].goals}:${stats[1].goals} ${sheets[1].name}")
-        return MatchResult(sheets[0].name, sheets[1].name, stats[0], stats[1], events, ratings())
+        observer?.onFrame(time, x, y, bx, by, bz)
+        time += dt
+        tick++
     }
+
+    fun result(): MatchResult = MatchResult(sheets[0].name, sheets[1].name, stats[0], stats[1], events, ratings())
 
     // ---------- Pomocnicze ----------
 
     private fun team(i: Int) = i / 11
     private fun slot(i: Int) = i % 11
-    private fun attr(at: Attr, i: Int) = a[at.ordinal][i]
+    /** Atrybut z uwzględnieniem zmęczenia (kondycja 100% = pełna wartość, 50% = −7,5%) i kontuzji. */
+    private fun attr(at: Attr, i: Int) = a[at.ordinal][i] * (0.85 + 0.15 * condition[i]) * (if (injuredOnPitch[i]) 0.75 else 1.0)
     private fun dir(t: Int) = if (t == 0) 1.0 else -1.0
     private fun goalX(t: Int) = if (t == 0) L else 0.0 // bramka, którą atakuje drużyna t
     private fun relX(t: Int, ax: Double) = if (t == 0) ax / L else 1.0 - ax / L
@@ -169,11 +258,15 @@ private class Sim(
     /** Szybsza od kotlin.math.hypot (która w JVM liczy z pełną dokładnością StrictMath). */
     private fun hypot(dx: Double, dy: Double) = sqrt(dx * dx + dy * dy)
     private fun gk(t: Int) = t * 11
+    private fun minute() = (time / 60).toInt()
+    private fun members(t: Int) = (t * 11 until t * 11 + 11).filter { active[it] }
+    private fun outfield(t: Int) = (t * 11 + 1 until t * 11 + 11).filter { active[it] }
+    private fun inPenaltyArea(t: Int, px: Double, py: Double) = relX(t, px) > 88.5 / L && abs(py - W / 2) < 20.16
 
     private fun nearestOpponentDist(i: Int): Double {
         val o = 1 - team(i)
         var best = Double.MAX_VALUE
-        for (j in o * 11 until o * 11 + 11) best = min(best, hypot(x[j] - x[i], y[j] - y[i]))
+        for (j in o * 11 until o * 11 + 11) if (active[j]) best = min(best, hypot(x[j] - x[i], y[j] - y[i]))
         return best
     }
 
@@ -191,10 +284,16 @@ private class Sim(
         observer?.onEvent(e)
     }
 
+    private fun setDead(seconds: Double) {
+        deadTime = seconds
+        stoppagePending = true
+    }
+
     // ---------- Restarty ----------
 
     private fun kickoff(kickingTeam: Int) {
         for (i in 0 until n) {
+            if (!active[i]) continue
             val t = team(i)
             val s = sheets[t].formation.slots[slot(i)]
             val rx = min(s.x * 0.6, 0.47)
@@ -204,7 +303,7 @@ private class Sim(
             vy[i] = 0.0
         }
         // Wykonawca: najbardziej wysunięty zawodnik drużyny rozpoczynającej.
-        val taker = (kickingTeam * 11 until kickingTeam * 11 + 11).maxBy { relX(kickingTeam, x[it]) }
+        val taker = members(kickingTeam).maxBy { relX(kickingTeam, x[it]) }
         x[taker] = L / 2 - dir(kickingTeam) * 0.5
         y[taker] = W / 2
         giveBall(taker)
@@ -215,6 +314,7 @@ private class Sim(
     private fun halfTime() {
         emit(EventType.HALF_TIME, -1, null, "Przerwa. ${stats[0].goals}:${stats[1].goals}")
         for (i in 0 until n) condition[i] = min(1.0, condition[i] + 0.05)
+        handleStoppage(halfTime = true)
         kickoff(1)
     }
 
@@ -233,7 +333,7 @@ private class Sim(
         var best = -1
         var bd = Double.MAX_VALUE
         for (j in t * 11 until t * 11 + 11) {
-            if (!includeGk && j == gk(t)) continue
+            if (!active[j] || (!includeGk && j == gk(t))) continue
             val d = hypot(x[j] - px, y[j] - py)
             if (d < bd) { bd = d; best = j }
         }
@@ -250,7 +350,8 @@ private class Sim(
             val taker = nearestOf(other, px, py, includeGk = false)
             x[taker] = px; y[taker] = py.coerceIn(0.5, W - 0.5)
             giveBall(taker)
-            deadTime = 7.0 + rng.nextDouble(6.0)
+            noOffsideNextPass = true
+            setDead(7.0 + rng.nextDouble(6.0))
             return
         }
         // Linia końcowa
@@ -268,22 +369,40 @@ private class Sim(
         y[g] = W / 2
         giveBall(g)
         decisionTimer = 1.0
-        deadTime = 14.0 + rng.nextDouble(10.0)
+        setDead(14.0 + rng.nextDouble(10.0))
         goalKickPending = true
+        noOffsideNextPass = true
     }
+
+    private fun setPieceTaker(t: Int, score: (Int) -> Double): Int = outfield(t).maxBy(score)
 
     private fun corner(t: Int, cy: Double) {
         stats[t].corners++
         emit(EventType.CORNER, t, null, "Rzut rożny dla ${sheets[t].name}.")
         val cx = if (t == 0) L - 0.5 else 0.5
-        val taker = (t * 11 until t * 11 + 11).filter { it != gk(t) }.maxBy { attr(Attr.SET_PIECES, it) + attr(Attr.CROSSING, it) * 0.5 }
+        val taker = setPieceTaker(t) { attr(Attr.SET_PIECES, it) + attr(Attr.CROSSING, it) * 0.5 }
         x[taker] = cx; y[taker] = cy
         giveBall(taker)
-        deadTime = 20.0 + rng.nextDouble(12.0)
-        launchCross(taker, isSetPiece = true)
+        setDead(20.0 + rng.nextDouble(12.0))
+        noOffsideNextPass = true
+        // Co szósty rożny rozegrany krótko.
+        if (rng.nextDouble() < 0.16) decisionTimer = 0.3 else launchCross(taker, isSetPiece = true)
     }
 
     // ---------- Cele ruchu ----------
+
+    /** Względna pozycja przedostatniego zawodnika drużyny [def] (linia spalonego) z perspektywy atakujących. */
+    private fun offsideLine(def: Int): Double {
+        val att = 1 - def
+        var first = 0.0
+        var second = 0.0
+        for (j in def * 11 until def * 11 + 11) {
+            if (!active[j]) continue
+            val r = relX(att, x[j])
+            if (r > first) { second = first; first = r } else if (r > second) second = r
+        }
+        return max(second, 0.5)
+    }
 
     private fun computeTargets() {
         val possTeam = if (owner >= 0) team(owner) else if (lastTouch >= 0) team(lastTouch) else 0
@@ -292,9 +411,11 @@ private class Sim(
             val brx = relX(t, bx).coerceIn(0.0, 1.0)
             val bry = relY(t, by).coerceIn(0.0, 1.0)
             val attacking = t == possTeam
-            val mentalityShift = (sheet.instructions.mentality - 3) * 0.02
+            val mentalityShift = (instr[t].mentality - 3) * 0.02
+            val line = if (attacking) offsideLine(1 - t) else 1.0
             for (s in 0 until 11) {
                 val i = t * 11 + s
+                if (!active[i]) continue
                 sheet.map.target(brx, bry, s, tmp)
                 var rx = tmp[0] + mentalityShift
                 var ry = tmp[1]
@@ -302,6 +423,8 @@ private class Sim(
                     if (attacking) {
                         rx += 0.04 + runOffset[i]
                         ry = 0.5 + (ry - 0.5) * 1.12
+                        // Napastnicy pilnują linii spalonego; słabo ustawiający się wybiegają za nią.
+                        if (rx > line) rx = max(line - 0.006 + offsideOvershoot[i], relX(t, bx).coerceAtMost(line))
                     } else {
                         rx -= 0.03
                     }
@@ -321,12 +444,12 @@ private class Sim(
         val defTeam = 1 - possTeam
         if (state == BallState.OWNED || state == BallState.PASS) {
             // Pressing: 1–2 najbliżsi obrońcy idą do piłki.
-            val pressers = if (sheets[defTeam].instructions.pressing > 0.6) 2 else 1
-            val cand = (defTeam * 11 + 1 until defTeam * 11 + 11).sortedBy { hypot(x[it] - bx, y[it] - by) }
+            val pressers = if (instr[defTeam].pressing > 0.6) 2 else 1
+            val cand = outfield(defTeam).sortedBy { hypot(x[it] - bx, y[it] - by) }
             val pressZone = relX(defTeam, bx) // jak daleko od własnej bramki jest piłka
-            for (k in 0 until pressers) {
+            for (k in 0 until min(pressers, cand.size)) {
                 val j = cand[k]
-                if (k == 1 && pressZone < 0.4 - sheets[defTeam].instructions.pressing * 0.3) continue
+                if (k == 1 && pressZone < 0.4 - instr[defTeam].pressing * 0.3) continue
                 // Stań między piłką a własną bramką.
                 val gx = goalX(possTeam)
                 val ang = atan2(W / 2 - by, gx - bx)
@@ -334,11 +457,11 @@ private class Sim(
                 ty[j] = by + sin(ang) * 1.0
             }
             // Krycie: pozostali przesuwają się w stronę najbliższego rywala.
-            for (j in defTeam * 11 + 1 until defTeam * 11 + 11) {
-                if (j in cand.subList(0, pressers)) continue
+            for (j in cand.drop(pressers)) {
                 var best = -1
                 var bd = 10.0
                 for (k in possTeam * 11 + 1 until possTeam * 11 + 11) {
+                    if (!active[k]) continue
                     val d = hypot(x[k] - tx[j], y[k] - ty[j])
                     if (d < bd) { bd = d; best = k }
                 }
@@ -356,7 +479,7 @@ private class Sim(
             val py = if (state == BallState.CROSS) crossY else by + bvy * 0.5
             for (t in 0..1) {
                 val j = nearestOf(t, px, py, includeGk = state == BallState.CROSS)
-                tx[j] = px; ty[j] = py
+                if (j >= 0) { tx[j] = px; ty[j] = py }
             }
             if (state == BallState.CROSS) pullIntoBox(possTeam, px, py)
         }
@@ -372,9 +495,9 @@ private class Sim(
 
     /** Przy dośrodkowaniu napastnicy wbiegają w pole karne, obrońcy kryją. */
     private fun pullIntoBox(att: Int, px: Double, py: Double) {
-        for (i in att * 11 + 1 until att * 11 + 11) {
+        for (i in outfield(att)) {
             val p = people[i].mainPosition
-            if (p == Position.ST || p == Position.AMC || (p == Position.CB && sheets[att].instructions.mentality >= 3)) {
+            if (p == Position.ST || p == Position.AMC || (p == Position.CB && instr[att].mentality >= 3)) {
                 tx[i] = px - dir(att) * rng.nextDouble(0.0, 6.0); ty[i] = py + rng.nextDouble(-6.0, 6.0)
             }
         }
@@ -382,12 +505,15 @@ private class Sim(
 
     private fun movePlayers(dt: Double) {
         for (i in 0 until n) {
+            if (!active[i]) continue
             if (tackleCooldown[i] > 0) tackleCooldown[i] -= dt
             runTimer[i] -= dt
             if (runTimer[i] <= 0) {
                 val p = people[i].mainPosition
                 val runner = p == Position.ST || p == Position.RW || p == Position.LW || p == Position.AMC
                 runOffset[i] = if (runner) rng.nextDouble(-0.02, 0.09) * (0.5 + attr(Attr.WORK_RATE, i) / 20.0) else rng.nextDouble(-0.02, 0.04)
+                // Błąd w ocenie linii spalonego: ok. ±1,5 m przy słabym Ustawianiu się, ±0,5 m przy dobrym.
+                offsideOvershoot[i] = gaussian() * (0.02 - attr(Attr.POSITIONING, i) * 0.0007).coerceAtLeast(0.005)
                 runTimer[i] = 3.0 + rng.nextDouble() * 5.0
             }
             val goalX: Double
@@ -402,7 +528,7 @@ private class Sim(
             val dy = goalY - y[i]
             val d = hypot(dx, dy)
             val fatigue = 0.80 + 0.20 * condition[i]
-            val maxV = topSpeed[i] * fatigue * speedFactor
+            val maxV = topSpeed[i] * fatigue * speedFactor * (if (injuredOnPitch[i]) 0.7 else 1.0)
             val desired = when {
                 d < 0.25 -> 0.0
                 d < 4.0 -> maxV * (d / 4.0) * 0.8
@@ -422,6 +548,12 @@ private class Sim(
             val staminaFactor = 1.45 - attr(Attr.STAMINA, i) * 0.035
             val drain = dt * (0.000035 + 0.00030 * (speed / 9.0) * (speed / 9.0)) * staminaFactor
             condition[i] = max(0.3, condition[i] - drain)
+
+            // Kontuzja bez kontaktu: sprint przy dużym zmęczeniu.
+            if (speed > 6.5 && condition[i] < 0.75 && !injuredOnPitch[i] && deadTime <= 0) {
+                val p = NONCONTACT_INJURY_PER_SEC * dt * proneness(i) * (0.75 / condition[i]).let { it * it }
+                if (rng.nextDouble() < p) injure(i, contact = false)
+            }
         }
     }
 
@@ -447,7 +579,7 @@ private class Sim(
         val keeperSafe = o == gk(t) && relX(t, x[o]) < 0.16
         for (j in opp * 11 until opp * 11 + 11) {
             if (keeperSafe) break
-            if (tackleCooldown[j] > 0) continue
+            if (!active[j] || tackleCooldown[j] > 0) continue
             val d = hypot(x[j] - x[o], y[j] - y[o])
             if (d > 1.6) continue
             val attemptP = 0.10 * (0.6 + attr(Attr.WORK_RATE, j) / 25.0)
@@ -457,13 +589,14 @@ private class Sim(
             val p = sig((def - att) * 0.12 - 0.3)
             if (rng.nextDouble() < p) {
                 stats[opp].tacklesWon++
-                ratingAcc[j] += 0.15
-                ratingAcc[o] -= 0.05
+                acc(j).rating += 0.15
+                acc(o).rating -= 0.05
+                if (rng.nextDouble() < CONTACT_INJURY) injureMaybe(o)
                 if (rng.nextDouble() < 0.6) giveBall(j) else looseBall(x[j], y[j], rng.nextDouble(2.0, 6.0))
                 return
             } else {
                 tackleCooldown[j] = 1.8
-                if (rng.nextDouble() < 0.10) { foul(o); return }
+                if (rng.nextDouble() < foulChance(j, o)) { foul(j, o); return }
             }
         }
         decisionTimer -= dt
@@ -471,21 +604,313 @@ private class Sim(
         if (decisionTimer <= 0 || (pressured && rng.nextDouble() < 0.06)) decide(o)
     }
 
-    private fun foul(fouled: Int) {
+    /** Szansa faulu przy nieudanym odbiorze: słabszy Odbiór i groźny atak rywala = więcej fauli. */
+    private fun foulChance(def: Int, att: Int): Double {
+        val base = 0.16 + (11.0 - attr(Attr.TACKLING, def)) * 0.012
+        val danger = if (relX(team(att), x[att]) > 0.6) 0.06 else 0.0
+        val box = if (inPenaltyArea(team(att), x[att], y[att])) 0.55 else 1.0
+        // Zawodnik z żółtą kartką odpuszcza ryzykowne wejścia.
+        val booked = if (acc(def).yellow > 0) 0.35 else 1.0
+        return ((base + danger) * box * booked).coerceIn(0.01, 0.35)
+    }
+
+    // ---------- Faule, kartki, rzuty karne i wolne ----------
+
+    private fun foul(fouler: Int, fouled: Int) {
         val t = team(fouled)
-        val dist = hypot(goalX(t) - x[fouled], W / 2 - y[fouled])
-        giveBall(fouled)
-        deadTime = 8.0 + rng.nextDouble(12.0)
-        if (dist < 30 && rng.nextDouble() < 0.4) {
-            val taker = (t * 11 + 1 until t * 11 + 11).maxBy { attr(Attr.SET_PIECES, it) }
-            x[taker] = x[fouled]; y[taker] = y[fouled]
-            giveBall(taker)
-            val xg = xgModel(taker) * 0.55 * (0.7 + attr(Attr.SET_PIECES, taker) / 30.0)
-            shoot(taker, xg, freeKick = true)
-        } else {
-            decisionTimer = 0.8
+        val ft = team(fouler)
+        stats[ft].fouls++
+        acc(fouler).rating -= 0.05
+        val name = people[fouler].shortName
+        val px = x[fouled]
+        val py = y[fouled]
+        if (rng.nextDouble() < CONTACT_INJURY * 2.5) injureMaybe(fouled)
+
+        // Pozbawienie realnej szansy na gola: zawodnik blisko bramki, centralnie, przed nim tylko bramkarz.
+        val rxA = relX(t, px)
+        val lastMan = outfield(ft).none { it != fouler && relX(t, x[it]) > rxA }
+        val dogso = rxA > 0.75 && abs(py - W / 2) < 18 && lastMan
+        when {
+            dogso && rng.nextDouble() < 0.3 -> sendOff(fouler, "czerwona kartka za faul taktyczny ($name)")
+            rng.nextDouble() < VIOLENT_RED -> sendOff(fouler, "czerwona kartka za brutalny faul ($name)")
+            rng.nextDouble() < yellowChance(fouler, fouled, dogso) -> book(fouler)
+        }
+
+        if (inPenaltyArea(t, px, py)) {
+            penalty(t)
+            return
+        }
+        // Rzut wolny dla poszkodowanych.
+        if (!active[fouled]) { giveBall(nearestOf(t, px, py, includeGk = false)) } else giveBall(fouled)
+        setDead(8.0 + rng.nextDouble(12.0))
+        val dist = hypot(goalX(t) - px, W / 2 - py)
+        when {
+            dist < 32 && abs(py - W / 2) < 18 && rng.nextDouble() < 0.55 -> {
+                val taker = setPieceTaker(t) { attr(Attr.SET_PIECES, it) * 2 + attr(Attr.FINISHING, it) }
+                x[taker] = px; y[taker] = py
+                giveBall(taker)
+                emit(EventType.FREE_KICK, t, people[taker].shortName, "Rzut wolny: ${people[taker].shortName} uderza.")
+                val xg = xgModel(taker) * 0.55 * (0.7 + attr(Attr.SET_PIECES, taker) / 30.0)
+                shoot(taker, xg, freeKick = true)
+            }
+            rxA > 0.68 -> {
+                // Wolny z boku: dośrodkowanie w pole karne.
+                val taker = setPieceTaker(t) { attr(Attr.SET_PIECES, it) + attr(Attr.CROSSING, it) * 0.5 }
+                x[taker] = px; y[taker] = py
+                giveBall(taker)
+                launchCross(taker, isSetPiece = true)
+            }
+            else -> decisionTimer = 0.8
         }
     }
+
+    private fun yellowChance(fouler: Int, fouled: Int, dogso: Boolean): Double {
+        var p = 0.16
+        if (relX(team(fouled), x[fouled]) > 0.55) p += 0.06 // faul przerywający atak
+        if (dogso) p += 0.4
+        p += (10.0 - attr(Attr.TACKLING, fouler)) * 0.006
+        // Zawodnik z żółtą kartką gra ostrożniej.
+        if (acc(fouler).yellow > 0) p *= 0.45
+        return p.coerceIn(0.03, 0.9)
+    }
+
+    private fun book(i: Int) {
+        val line = acc(i)
+        val t = team(i)
+        if (line.yellow >= 1) {
+            line.yellow = 2
+            stats[t].yellowCards++
+            sendOff(i, "druga żółta, czerwona kartka (${people[i].shortName})")
+            return
+        }
+        line.yellow = 1
+        line.rating -= 0.3
+        stats[t].yellowCards++
+        emit(EventType.YELLOW_CARD, t, people[i].shortName, "Żółta kartka: ${people[i].shortName} (${sheets[t].name}).")
+    }
+
+    private fun sendOff(i: Int, text: String) {
+        val t = team(i)
+        val line = acc(i)
+        line.red = true
+        line.rating -= 1.5
+        stats[t].redCards++
+        emit(EventType.RED_CARD, t, people[i].shortName, "Czerwona kartka! ${text.replaceFirstChar { it.uppercase() }}.")
+        closeLine(i)
+        removeFromPitch(i)
+        if (i == gk(t)) replaceKeeper(t)
+    }
+
+    /** Bramkarz wyrzucony z boiska: zmiana na rezerwowego bramkarza albo zawodnik z pola staje w bramce. */
+    private fun replaceKeeper(t: Int) {
+        val g = gk(t)
+        val spare = benches[t].firstOrNull { it.mainPosition == Position.GK }
+        val victim = outfield(t).minByOrNull { relX(t, x[it]) * -1 } // najbardziej wysunięty schodzi
+        if (spare != null && subsUsed[t] < cfg.maxSubstitutions && victim != null) {
+            subsUsed[t]++
+            stats[t].substitutions++
+            closeLine(victim)
+            removeFromPitch(victim)
+            benches[t].remove(spare)
+            bringOn(g, spare)
+            emit(EventType.SUBSTITUTION, t, spare.shortName, "Zmiana w ${sheets[t].name}: ${spare.shortName} za ${people[victim].shortName} (bramkarz).")
+        } else if (victim != null) {
+            // Zawodnik z pola przechodzi do bramki (zamiana slotów).
+            swapSlots(g, victim)
+            removeFromPitch(victim)
+        }
+    }
+
+    private fun swapSlots(i: Int, j: Int) {
+        val p = people[i]; people[i] = people[j]; people[j] = p
+        val l = slotLine[i]; slotLine[i] = slotLine[j]; slotLine[j] = l
+        for (k in a.indices) { val v = a[k][i]; a[k][i] = a[k][j]; a[k][j] = v }
+        fun swap(arr: DoubleArray) { val v = arr[i]; arr[i] = arr[j]; arr[j] = v }
+        swap(topSpeed); swap(accel); swap(condition); swap(x); swap(y); swap(vx); swap(vy)
+        val inj = injuredOnPitch[i]; injuredOnPitch[i] = injuredOnPitch[j]; injuredOnPitch[j] = inj
+        val act = active[i]; active[i] = active[j]; active[j] = act
+        if (owner == j) owner = i else if (owner == i) owner = j
+    }
+
+    private fun removeFromPitch(i: Int) {
+        active[i] = false
+        x[i] = -50.0; y[i] = -50.0; vx[i] = 0.0; vy[i] = 0.0
+        if (owner == i) looseBall(bx, by, 1.0)
+        if (receiver == i) receiver = -1
+    }
+
+    private fun penalty(t: Int) {
+        stats[t].penalties++
+        val taker = setPieceTaker(t) { attr(Attr.SET_PIECES, it) * 0.5 + attr(Attr.FINISHING, it) * 0.3 + attr(Attr.COMPOSURE, it) * 0.2 }
+        x[taker] = goalX(t) - dir(t) * 11.0
+        y[taker] = W / 2
+        giveBall(taker)
+        setDead(40.0 + rng.nextDouble(30.0))
+        emit(EventType.PENALTY, t, people[taker].shortName, "Rzut karny dla ${sheets[t].name}! Do piłki podchodzi ${people[taker].shortName}.")
+        val keeper = gk(1 - t)
+        val skill = (attr(Attr.FINISHING, taker) + attr(Attr.COMPOSURE, taker) + attr(Attr.SET_PIECES, taker)) / 3
+        val pGoal = (0.76 + (skill - 10) * 0.012 - (attr(Attr.REFLEXES, keeper) - 10) * 0.012).coerceIn(0.55, 0.92)
+        shoot(taker, 0.76, freeKick = true, forcedGoalChance = pGoal)
+    }
+
+    // ---------- Kontuzje ----------
+
+    private fun proneness(i: Int) = 0.5 + people[i].hidden[Hidden.INJURY_PRONENESS.ordinal] / 20.0
+
+    /** Kontakt przy odbiorze albo faulu: szansa na uraz rośnie z podatnością i zmęczeniem. */
+    private fun injureMaybe(i: Int) {
+        if (!active[i] || injuredOnPitch[i]) return
+        if (rng.nextDouble() < proneness(i) * (1.6 - condition[i])) injure(i, contact = true)
+    }
+
+    private fun injure(i: Int, contact: Boolean) {
+        val t = team(i)
+        injuredOnPitch[i] = true
+        stats[t].injuries++
+        val days = injuryDays(i)
+        acc(i).injuryDays = max(acc(i).injuryDays, days)
+        emit(EventType.INJURY, t, people[i].shortName,
+            "${people[i].shortName} (${sheets[t].name}) doznaje kontuzji" + if (contact) " po starciu." else ".")
+        // Poważny uraz przerywa grę.
+        if (contact || days > 14) {
+            if (owner >= 0) giveBall(owner)
+            setDead(30.0 + rng.nextDouble(40.0))
+        }
+    }
+
+    private fun injuryDays(i: Int): Int = Injuries.days(rng, people[i].hidden[Hidden.INJURY_PRONENESS.ordinal])
+
+    // ---------- Zmiany i polecenia ----------
+
+    fun onPitch(t: Int): List<Player> = members(t).map { people[it] }
+    fun benchOf(t: Int): List<Player> = benches[t].toList()
+    fun subsLeft(t: Int) = if (windowsUsed[t] >= cfg.substitutionWindows) 0 else cfg.maxSubstitutions - subsUsed[t]
+
+    fun queueSub(t: Int, outId: Int, inId: Int): Boolean {
+        if (subsLeft(t) - liveSubs[t].size <= 0) return false
+        if (members(t).none { people[it].id == outId } || benches[t].none { it.id == inId }) return false
+        liveSubs[t] += outId to inId
+        return true
+    }
+
+    fun setInstructions(t: Int, i: TeamInstructions, live: Boolean, reason: String = if (live) "" else " (polecenie przedmeczowe)") {
+        instr[t] = i
+        emit(EventType.TACTICS, t, null, "${sheets[t].name} zmienia nastawienie na ${MENTALITY[i.mentality - 1]}$reason.")
+    }
+
+    /**
+     * Przerwa w grze: kolejno zmiany wymuszone kontuzją, zmiany zlecone na żywo, polecenia przedmeczowe
+     * i decyzje asystenta. Okienko zmian liczy się raz na przerwę (oprócz przerwy między połowami).
+     */
+    private fun handleStoppage(halfTime: Boolean) {
+        for (t in 0..1) {
+            var windowCounted = halfTime
+            fun trySub(outSlot: Int, incoming: Player, reason: String): Boolean {
+                if (subsUsed[t] >= cfg.maxSubstitutions) return false
+                if (!windowCounted) {
+                    if (windowsUsed[t] >= cfg.substitutionWindows) return false
+                    windowsUsed[t]++
+                    windowCounted = true
+                }
+                val outgoing = people[outSlot]
+                subsUsed[t]++
+                stats[t].substitutions++
+                closeLine(outSlot)
+                benches[t].remove(incoming)
+                val px = x[outSlot]; val py = y[outSlot]
+                bringOn(outSlot, incoming)
+                x[outSlot] = px; y[outSlot] = py
+                emit(EventType.SUBSTITUTION, t, incoming.shortName,
+                    "Zmiana w ${sheets[t].name}: ${incoming.shortName} za ${outgoing.shortName}$reason.")
+                return true
+            }
+
+            // 1. Kontuzje.
+            for (i in members(t)) {
+                if (!injuredOnPitch[i]) continue
+                val pos = sheets[t].formation.slots[slot(i)].position
+                val sub = bestFor(t, pos) ?: continue
+                trySub(i, sub, " (kontuzja)")
+            }
+            // 2. Zmiany na żywo.
+            for ((outId, inId) in liveSubs[t].toList()) {
+                val slotIdx = members(t).firstOrNull { people[it].id == outId }
+                val incoming = benches[t].firstOrNull { it.id == inId }
+                if (slotIdx != null && incoming != null) trySub(slotIdx, incoming, "")
+            }
+            liveSubs[t].clear()
+            // 3. Polecenia przedmeczowe.
+            val own = stats[t].goals
+            val other = stats[1 - t].goals
+            val m = minute()
+            for (order in pendingOrders[t].toList()) {
+                if (m < order.fromMinute || m > order.toMinute || !order.score.matches(own, other)) continue
+                when (order) {
+                    is InstructionOrder -> { setInstructions(t, order.instructions, live = false); pendingOrders[t].remove(order) }
+                    is SubstitutionOrder -> {
+                        val slotIdx = members(t).firstOrNull { people[it].id == order.outPlayerId } ?: run { pendingOrders[t].remove(order); null }
+                        val incoming = benches[t].firstOrNull { it.id == order.inPlayerId }
+                        if (slotIdx == null || incoming == null) { pendingOrders[t].remove(order); continue }
+                        if (order.conditionBelow != null && condition[slotIdx] >= order.conditionBelow) continue
+                        if (order.ifBooked && acc(slotIdx).yellow == 0) continue
+                        if (trySub(slotIdx, incoming, "")) pendingOrders[t].remove(order)
+                    }
+                }
+            }
+            // 4. Asystent.
+            if (sheets[t].autoManage) assistant(t, m, own, other, ::trySub)
+        }
+    }
+
+    private fun assistant(t: Int, m: Int, own: Int, other: Int, trySub: (Int, Player, String) -> Boolean) {
+        val flags = aiFlags[t]
+        // Zmęczeni zawodnicy od 58. minuty (najwyżej 2 zmiany na raz).
+        if (m >= 58) {
+            var made = 0
+            for (i in outfield(t).sortedBy { condition[it] }) {
+                if (made >= 2 || condition[i] > 0.66) break
+                val pos = sheets[t].formation.slots[slot(i)].position
+                val sub = bestFor(t, pos) ?: continue
+                if (PositionRating.rating(sub, pos) < 0.8 * PositionRating.rating(people[i], pos)) continue
+                if (trySub(i, sub, " (zmęczenie)")) made++
+            }
+        }
+        // Przegrywamy po 70. minucie: bardziej ofensywnie i dodatkowy napastnik.
+        if (m >= 70 && own < other && "attack" !in flags) {
+            flags += "attack"
+            setInstructions(t, instr[t].copy(mentality = min(5, instr[t].mentality + 1)), live = false, reason = " (decyzja asystenta)")
+            val striker = benches[t].filter { it.mainPosition in ATTACKERS }.maxByOrNull { it.ca }
+            val victim = outfield(t).filter { people[it].mainPosition in setOf(Position.DM, Position.CB) }.minByOrNull { condition[it] }
+            if (striker != null && victim != null && outfield(t).count { people[it].mainPosition == Position.CB } > 2) {
+                trySub(victim, striker, " (więcej ataku)")
+            }
+        }
+        // Prowadzimy po 80. minucie: bronimy wyniku.
+        if (m >= 80 && own > other && "defend" !in flags) {
+            flags += "defend"
+            setInstructions(t, instr[t].copy(mentality = max(1, instr[t].mentality - 1)), live = false, reason = " (decyzja asystenta)")
+        }
+    }
+
+    private fun bestFor(t: Int, pos: Position): Player? =
+        benches[t].filter { (pos == Position.GK) == (it.mainPosition == Position.GK) }
+            .maxByOrNull { PositionRating.rating(it, pos) * (0.85 + 0.15 * it.condition) }
+
+    private fun bringOn(i: Int, p: Player) {
+        loadPlayer(i, p)
+        active[i] = true
+        slotLine[i] = Line(p, team(i), time).also { lines += it }
+    }
+
+    private fun closeLine(i: Int) {
+        val l = slotLine[i] ?: return
+        if (l.toSecond < 0) {
+            l.toSecond = time
+            l.endCondition = condition[i]
+        }
+    }
+
+    // ---------- Lot piłki ----------
 
     private fun looseBall(px: Double, py: Double, speed: Double) {
         owner = -1
@@ -519,6 +944,7 @@ private class Sim(
         var bestTake = -1
         var bestScore = 0.0
         for (i in 0 until n) {
+            if (!active[i]) continue
             val reach = (if (state == BallState.PASS && i == receiver) 1.5 else 1.0) + attr(Attr.AGILITY, i) * 0.006 + 0.14
             val d = hypot(x[i] - bx, y[i] - by)
             if (d > reach) continue
@@ -539,7 +965,7 @@ private class Sim(
                 val score = pTake - roll
                 if (score > bestScore) { bestScore = score; bestTake = i }
             } else if (state == BallState.PASS && i == receiver) {
-                ratingAcc[i] -= 0.05
+                acc(i).rating -= 0.05
                 looseBall(bx, by, ballSpeed * 0.3)
                 return
             }
@@ -550,11 +976,11 @@ private class Sim(
             if (fromPass) {
                 if (completed) {
                     stats[team(passer)].passesCompleted++
-                    ratingAcc[passer] += 0.008
+                    acc(passer).rating += 0.008
                     lastPasser = passer; lastPassTime = time
                 } else {
-                    ratingAcc[passer] -= 0.03
-                    ratingAcc[bestTake] += 0.1
+                    acc(passer).rating -= 0.03
+                    acc(bestTake).rating += 0.1
                 }
             }
             giveBall(bestTake)
@@ -564,6 +990,12 @@ private class Sim(
     }
 
     // ---------- Decyzje zawodnika z piłką ----------
+
+    private fun isOffsidePosition(k: Int): Boolean {
+        val t = team(k)
+        val rk = relX(t, x[k])
+        return rk > 0.5 && rk > relX(t, bx) + 0.003 && rk > offsideLine(1 - t) + 0.004
+    }
 
     private fun decide(o: Int) {
         val t = team(o)
@@ -582,7 +1014,7 @@ private class Sim(
         var xg = 0.0
         if (!isGk && distGoal < 35) {
             xg = xgModel(o)
-            shotScore = xg * 12.0 + (if (distGoal < 12) 0.4 else 0.0) + rng.nextDouble(-0.4, 0.4) * noise + 0.15
+            shotScore = xg * 12.0 + (if (distGoal < 12) 0.4 else 0.0) + rng.nextDouble(-0.4, 0.4) * noise + 0.25
         }
 
         // 2. Podania
@@ -590,8 +1022,9 @@ private class Sim(
         var bestPassScore = -9.0
         var bestLx = 0.0
         var bestLy = 0.0
+        val opp = 1 - t
         for (k in t * 11 until t * 11 + 11) {
-            if (k == o) continue
+            if (k == o || !active[k]) continue
             if (k == gk(t) && rx > 0.3) continue
             val lx = x[k] + vx[k] * 0.7
             val ly = y[k] + vy[k] * 0.7
@@ -602,8 +1035,8 @@ private class Sim(
             val progress = (relX(t, lx) - rx) * L
             var open = Double.MAX_VALUE
             var space = Double.MAX_VALUE
-            val opp = 1 - t
             for (j in opp * 11 until opp * 11 + 11) {
+                if (!active[j]) continue
                 if (!lofted) open = min(open, distToSegment(x[j], y[j], x[o], y[o], lx, ly))
                 space = min(space, hypot(x[j] - lx, y[j] - ly))
             }
@@ -615,14 +1048,16 @@ private class Sim(
             if (lofted) score -= 0.4 - attr(Attr.PASSING, o) * 0.01
             val inBox = relX(t, lx) > 0.84 && abs(relY(t, ly) - 0.5) < 0.3
             if (inBox) score += 0.35 + attr(Attr.VISION, o) * 0.015
+            // Podający widzi spalonego tym lepiej, im lepsze ma Decyzje i Wizję.
+            if (!noOffsideNextPass && isOffsidePosition(k)) score -= 0.2 + (attr(Attr.DECISIONS, o) + attr(Attr.VISION, o)) * 0.08
             score += rng.nextDouble(-0.5, 0.5) * noise
             if (score > bestPassScore) { bestPassScore = score; bestPass = k; bestLx = lx; bestLy = ly }
         }
 
         // 3. Prowadzenie piłki
         var spaceAhead = 12.0
-        val opp = 1 - t
         for (j in opp * 11 until opp * 11 + 11) {
+            if (!active[j]) continue
             val ahead = (x[j] - x[o]) * dir(t)
             if (ahead > 0 && ahead < 12 && abs(y[j] - y[o]) < 6) spaceAhead = min(spaceAhead, hypot(x[j] - x[o], y[j] - y[o]))
         }
@@ -663,6 +1098,20 @@ private class Sim(
     private fun pass(o: Int, k: Int, lx: Double, ly: Double) {
         val t = team(o)
         stats[t].passes++
+        // Spalony: odbiorca przed przedostatnim obrońcą w chwili podania.
+        val checkOffside = !noOffsideNextPass
+        noOffsideNextPass = false
+        if (checkOffside && isOffsidePosition(k)) {
+            stats[t].offsides++
+            emit(EventType.OFFSIDE, t, people[k].shortName, "Spalony: ${people[k].shortName}.")
+            val opp = 1 - t
+            val px = x[k]; val py = y[k]
+            val taker = nearestOf(opp, px, py, includeGk = true)
+            x[taker] = px; y[taker] = py
+            giveBall(taker)
+            setDead(8.0 + rng.nextDouble(6.0))
+            return
+        }
         val d = hypot(lx - x[o], ly - y[o])
         val lofted = d > 28
         val pressure = if (nearestOpponentDist(o) < 2.0) 1.0 else 0.0
@@ -693,6 +1142,7 @@ private class Sim(
         lastTouch = o
         owner = -1
         state = BallState.LOOSE
+        noOffsideNextPass = false
         val ang = atan2(rng.nextDouble(-15.0, 15.0), dir(t) * 30.0)
         bx = x[o]; by = y[o]; bz = 0.0
         bvx = cos(ang) * 22.0; bvy = sin(ang) * 22.0; bvz = 7.0
@@ -705,6 +1155,7 @@ private class Sim(
         lastTouch = o
         owner = -1
         state = BallState.CROSS
+        noOffsideNextPass = false
         val skill = if (isSetPiece) (attr(Attr.SET_PIECES, o) + attr(Attr.CROSSING, o)) / 2 else attr(Attr.CROSSING, o)
         val err = (2.8 - skill * 0.1).coerceAtLeast(0.8)
         crossX = goalX(t) - dir(t) * (7.0 + rng.nextDouble(0.0, 6.0)) + gaussian() * err
@@ -723,6 +1174,7 @@ private class Sim(
         var bestA = -1; var scoreA = -1.0
         var bestD = -1; var scoreD = -1.0
         for (i in 0 until n) {
+            if (!active[i]) continue
             val d = hypot(x[i] - crossX, y[i] - crossY)
             if (d > 3.5) continue
             val reachPenalty = d * 1.5
@@ -744,7 +1196,7 @@ private class Sim(
             val xg = xgModel(bestA) * 0.55
             shoot(bestA, xg, freeKick = false, header = true)
         } else if (bestD >= 0) {
-            ratingAcc[bestD] += 0.1
+            acc(bestD).rating += 0.1
             if (bestD == gk(def)) giveBall(bestD) else {
                 lastTouch = bestD
                 clearance(bestD)
@@ -762,24 +1214,26 @@ private class Sim(
         val a1 = atan2(GOAL_TOP - y[o], abs(gx - x[o]).coerceAtLeast(0.1))
         val a2 = atan2(GOAL_BOTTOM - y[o], abs(gx - x[o]).coerceAtLeast(0.1))
         val angle = abs(a1 - a2)
-        var xg = sig(-0.45 - 0.15 * d + 1.0 * angle)
+        var xg = sig(0.15 - 0.15 * d + 1.0 * angle)
         if (nearestOpponentDist(o) < 2.0) xg *= 0.7
         return xg.coerceIn(0.005, 0.95)
     }
 
-    private fun shoot(o: Int, xg: Double, freeKick: Boolean, header: Boolean = false) {
+    private fun shoot(o: Int, xg: Double, freeKick: Boolean, header: Boolean = false, forcedGoalChance: Double? = null) {
         val t = team(o)
         val st = stats[t]
         st.shots++
         st.xg += xg
         shooter = o
         lastTouch = o
+        noOffsideNextPass = false
         val opp = 1 - t
         // Blok przez obrońcę na linii strzału
         if (!freeKick && !header) {
             val gx = goalX(t)
             var blockers = 0
             for (j in opp * 11 + 1 until opp * 11 + 11) {
+                if (!active[j]) continue
                 if (distToSegment(x[j], y[j], x[o], y[o], gx, W / 2) < 1.0 && (x[j] - x[o]) * dir(t) > 0) blockers++
             }
             if (blockers > 0 && rng.nextDouble() < 0.18 * blockers) {
@@ -790,9 +1244,11 @@ private class Sim(
         }
         val fin = if (header) attr(Attr.HEADING, o) else attr(Attr.FINISHING, o)
         val keeper = gk(opp)
-        val pGoal = (xg * (1 + (fin - 10) * 0.035 + (attr(Attr.COMPOSURE, o) - 10) * 0.01 - (attr(Attr.REFLEXES, keeper) - 10) * 0.035))
-            .coerceIn(0.003, 0.92)
-        val pOnTarget = max(pGoal + 0.08, 0.30 + fin * 0.012 + xg * 0.4).coerceAtMost(0.9)
+        val pGoal = forcedGoalChance
+            ?: (xg * (1 + (fin - 10) * 0.035 + (attr(Attr.COMPOSURE, o) - 10) * 0.01 - (attr(Attr.REFLEXES, keeper) - 10) * 0.035))
+                .coerceIn(0.003, 0.92)
+        val pOnTarget = if (forcedGoalChance != null) min(0.96, pGoal + 0.17)
+        else max(pGoal + 0.08, 0.30 + fin * 0.012 + xg * 0.4).coerceAtMost(0.9)
         val r = rng.nextDouble()
         shotOutcome = when {
             r < pGoal -> EventType.GOAL
@@ -825,25 +1281,25 @@ private class Sim(
         when (shotOutcome) {
             EventType.GOAL -> {
                 stats[t].goals++
-                goals[shooter]++
-                ratingAcc[shooter] += 1.1
-                ratingAcc[gk(opp)] -= 0.35
-                val assist = if (lastPasser >= 0 && team(lastPasser) == t && lastPasser != shooter && time - lastPassTime < 10) lastPasser else -1
-                if (assist >= 0) { assists[assist]++; ratingAcc[assist] += 0.6 }
+                acc(shooter).goals++
+                acc(shooter).rating += 1.1
+                acc(gk(opp)).rating -= 0.35
+                val assist = if (lastPasser >= 0 && active[lastPasser] && team(lastPasser) == t && lastPasser != shooter && time - lastPassTime < 10) lastPasser else -1
+                if (assist >= 0) { acc(assist).assists++; acc(assist).rating += 0.6 }
                 val assistText = if (assist >= 0) " Asysta: ${people[assist].shortName}." else ""
                 emit(EventType.GOAL, t, name, "GOL! $name (${sheets[t].name}).$assistText ${stats[0].goals}:${stats[1].goals}")
                 lastPasser = -1
                 kickoff(opp)
-                deadTime = 35.0 + rng.nextDouble(25.0)
+                setDead(35.0 + rng.nextDouble(25.0))
             }
             EventType.SAVE -> {
-                ratingAcc[gk(opp)] += 0.15
-                ratingAcc[shooter] += 0.1
+                acc(gk(opp)).rating += 0.15
+                acc(shooter).rating += 0.1
                 emit(EventType.SAVE, t, name, "$name strzela, broni ${people[gk(opp)].shortName}.")
                 if (rng.nextDouble() < 0.3) corner(t, if (by < W / 2) 0.5 else W - 0.5) else goalKick(opp)
             }
             else -> {
-                ratingAcc[shooter] -= 0.1
+                acc(shooter).rating -= 0.1
                 emit(EventType.MISS, t, name, "$name strzela obok bramki.")
                 goalKick(opp)
             }
@@ -856,9 +1312,14 @@ private class Sim(
         return sqrt(-2.0 * kotlin.math.ln(u1)) * cos(2 * Math.PI * u2)
     }
 
-    private fun ratings(): List<PlayerRating> = (0 until n).map { i ->
-        val p = people[i]
-        PlayerRating(p.id, p.shortName, team(i), (6.0 + 4.0 * kotlin.math.tanh((ratingAcc[i] - 0.8) / 4.0)).coerceIn(3.0, 10.0), goals[i], assists[i])
+    private fun ratings(): List<PlayerRating> = lines.map { l ->
+        val to = if (l.toSecond < 0) time else l.toSecond
+        val minutes = ((to - l.fromSecond) / 60).toInt().coerceIn(0, 90)
+        // Krótki występ: ocena bliżej 6,0.
+        val weight = (minutes / 60.0).coerceAtMost(1.0)
+        val rating = 6.0 + 4.0 * kotlin.math.tanh((l.rating - 0.8 * weight) / 4.0)
+        PlayerRating(l.player.id, l.player.shortName, l.team, rating.coerceIn(3.0, 10.0), l.goals, l.assists,
+            minutes, l.yellow, l.red, l.injuryDays, if (l.toSecond < 0) l.endCondition else l.endCondition)
     }
 
     companion object {
@@ -867,5 +1328,11 @@ private class Sim(
         const val DT = 0.1
         const val GOAL_BOTTOM = 30.34
         const val GOAL_TOP = 37.66
+        /** Szansa urazu przy kontakcie (przed mnożnikiem podatności i zmęczenia). */
+        const val CONTACT_INJURY = 0.005
+        const val NONCONTACT_INJURY_PER_SEC = 0.000015
+        const val VIOLENT_RED = 0.004
+        private val MENTALITY = listOf("bardzo defensywne", "defensywne", "zrównoważone", "ofensywne", "bardzo ofensywne")
+        private val ATTACKERS = setOf(Position.ST, Position.AMC, Position.RW, Position.LW)
     }
 }

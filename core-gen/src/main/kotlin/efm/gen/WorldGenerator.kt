@@ -201,10 +201,16 @@ class WorldGenerator(private val seed: Long) {
             secondaryColor = colors[1],
             stadiumCapacity = stadiumCapacity(league.level, reputation),
             leagueId = league.id,
+            trainingFacilities = facility(reputation),
+            youthFacilities = facility(reputation),
+            youthRecruitment = when { reputation < 30 -> 1; reputation < 55 -> 2; reputation < 78 -> 3; else -> 4 },
+            coaching = (reputation / 5.0 + rng.nextDouble(-2.5, 2.5)).roundToInt().coerceIn(1, 20),
         )
         world.clubs += club
         league.clubIds += club.id
     }
+
+    private fun facility(reputation: Int) = (reputation / 10.0 + rng.nextDouble(-1.5, 1.5)).roundToInt().coerceIn(1, 10)
 
     private fun stadiumCapacity(level: Int, reputation: Int): Int {
         // Pojemność rośnie z reputacją; poziom ligi tylko ją ogranicza (mały kraj = mniejsze stadiony).
@@ -234,6 +240,9 @@ class WorldGenerator(private val seed: Long) {
             addPlayer(world, club, pos, ca, seniorAge(), level, isYouth = false)
         }
 
+        // Szkółka na start: kilku juniorów 12–15 lat.
+        repeat(rng.nextInt(4, 12)) { club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng) }
+
         val youthCount = rng.nextInt(6, 13)
         repeat(youthCount) { i ->
             val pos = if (i == 0) Position.GK else Position.entries.filter { it != Position.GK }.random(rng)
@@ -245,6 +254,7 @@ class WorldGenerator(private val seed: Long) {
     private fun addPlayer(world: World, club: Club, pos: Position, ca: Double, age: Int, level: Int, isYouth: Boolean) {
         val nationality = nationalityFor(world, club, level, isYouth)
         val p = players.create(pos, ca, age, nationality, club.id, isYouth)
+        if (isYouth) p.homegrownClubId = club.id
         check(p.id == world.players.size)
         world.players += p
         club.playerIds += p.id

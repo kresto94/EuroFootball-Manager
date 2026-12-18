@@ -13,8 +13,19 @@ class Club(
     val secondaryColor: String,
     var stadiumCapacity: Int,
     var leagueId: Int = -1,
+    /** Ośrodek treningowy 1–10 (GDD: Infrastruktura). */
+    var trainingFacilities: Int = 5,
+    /** Obiekty akademii 1–10. */
+    var youthFacilities: Int = 5,
+    /** Sieć rekrutacji młodzieży: 1 lokalna, 2 regionalna, 3 krajowa, 4 międzynarodowa. */
+    var youthRecruitment: Int = 2,
+    /** Jakość trenerów 1–20 (do czasu modułu sztabu: jedna ocena dla klubu). */
+    var coaching: Int = 10,
 ) {
     val playerIds: MutableList<Int> = mutableListOf()
+    /** Szkółka (12–15 lat): juniorzy bez pełnych atrybutów, do 30 miejsc. */
+    val school: MutableList<Prospect> = mutableListOf()
+    var trainingPlan: TrainingPlan = TrainingPlan()
     override fun toString(): String = name
 }
 
@@ -66,6 +77,8 @@ class World(val seed: Long) {
     val leagues: MutableList<League> = mutableListOf()
     val clubs: MutableList<Club> = mutableListOf()
     val players: MutableList<Player> = mutableListOf()
+    /** Zawodnicy bez klubu (clubId = -1), do pozyskania za darmo. */
+    val freeAgents: MutableList<Int> = mutableListOf()
 
     fun club(id: Int): Club = clubs[id]
     fun player(id: Int): Player = players[id]
@@ -85,4 +98,20 @@ class World(val seed: Long) {
         league.countryCode == "POL" && league.level >= 4 -> SimLevel.INTERMEDIATE
         else -> SimLevel.FULL
     }
+}
+
+/**
+ * Junior w szkółce (GDD: Akademia, szczebel 1). Gracz widzi tylko ogólny poziom i pasek talentu;
+ * pozycja, osobowość i pełne atrybuty odsłaniają się w dniu naboru.
+ */
+class Prospect(
+    var age: Int,
+    /** Ogólny poziom 0–15, rośnie co [talentWeeks] tygodni. */
+    var level: Int,
+    /** Tygodnie na jeden wzrost poziomu (mniej = większy talent). */
+    val talentWeeks: Int,
+    /** Ukryty potencjał 1–200. */
+    val pa: Int,
+) {
+    var weeks: Int = 0
 }

@@ -10,7 +10,8 @@ import kotlin.random.Random
 
 /** Tworzy losowych zawodników. Każda nowa gra ma innych (GDD: Losowy świat). */
 class PlayerGenerator(private val rng: Random, private val names: NameData) {
-    private var nextId = 0
+    /** Numer kolejnego zawodnika; w trakcie gry ustawiany na wielkość listy zawodników świata. */
+    var nextId = 0
     private val usedNames = HashSet<String>()
 
     fun gaussian(): Double {
@@ -27,11 +28,13 @@ class PlayerGenerator(private val rng: Random, private val names: NameData) {
         nationality: String,
         clubId: Int,
         isYouth: Boolean,
+        /** Potencjał ustalony z góry (junior z akademii); null = losowy według wieku. */
+        fixedPa: Int? = null,
     ): Player {
         val (first, last) = pickName(nationality)
         val attrs = generateAttributes(position, targetCa / 10.0)
         val ca = PositionRating.currentAbility(attrs, position)
-        val pa = (ca + headroom(age)).coerceIn(ca, 200)
+        val pa = (fixedPa ?: (ca + headroom(age))).coerceIn(ca, 200)
         val hidden = IntArray(Hidden.entries.size) { (11 + gaussian() * 3.5).roundToInt().coerceIn(1, 20) }
         return Player(
             id = nextId++,

@@ -2,5 +2,5 @@
 dependencies {
     "implementation"(project(":core-model"))
     "implementation"(project(":core-sim"))
-    "testImplementation"(project(":core-gen"))
+    "implementation"(project(":core-gen"))
 }

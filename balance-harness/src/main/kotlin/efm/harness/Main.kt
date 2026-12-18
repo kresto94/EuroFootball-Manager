@@ -39,6 +39,7 @@ fun main(args: Array<String>) {
         "match" -> singleMatch(world)
         "calibrate" -> calibrate(world, count ?: 1500)
         "world" -> worldSeason(count ?: 52)
+        "years" -> years(count ?: 5)
         "attrmean" -> {
             val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
             println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
@@ -52,7 +53,8 @@ private val engine = MatchEngine()
 private fun sheetFor(world: World, clubId: Int, formation: Formation = Formation.F4231): TeamSheet {
     val club = world.club(clubId)
     val squad = world.squad(club).filter { !it.isYouth }
-    return TeamSheet(club.name, SquadSelector.bestEleven(squad, formation), formation)
+    val eleven = SquadSelector.bestEleven(squad, formation)
+    return TeamSheet(club.name, eleven, formation, bench = SquadSelector.bench(squad, eleven))
 }
 
 private fun singleMatch(world: World) {
@@ -62,12 +64,12 @@ private fun singleMatch(world: World) {
     lateinit var r: MatchResult
     val ms = measureTimeMillis { r = engine.play(home, away, seed = 1, mode = SimMode.FULL) }
     println(r)
-    r.events.filter { it.type.name in setOf("GOAL", "SAVE", "HALF_TIME", "FULL_TIME") }
+    r.events.filter { it.type.name in setOf("GOAL", "HALF_TIME", "FULL_TIME", "YELLOW_CARD", "RED_CARD", "PENALTY", "INJURY", "SUBSTITUTION", "TACTICS") }
         .forEach { println("${it.minute.toString().padStart(3)}'  ${it.text}") }
     printStats(r)
     println("\nOceny:")
     r.ratings.sortedByDescending { it.rating }.take(6).forEach {
-        println("  ${it.name.padEnd(20)} ${"%.1f".format(it.rating)}  gole ${it.goals}  asysty ${it.assists}")
+        println("  ${it.name.padEnd(20)} ${"%.1f".format(it.rating)}  gole ${it.goals}  asysty ${it.assists}  min. ${it.minutes}  kondycja ${"%.0f".format(it.endCondition * 100)}%")
     }
     println("\nCzas symulacji (FULL): $ms ms")
 }
@@ -83,6 +85,10 @@ private fun printStats(r: MatchResult) {
     line("Celne podania", "%.0f%%".format(100.0 * r.home.passesCompleted / r.home.passes.coerceAtLeast(1)),
         "%.0f%%".format(100.0 * r.away.passesCompleted / r.away.passes.coerceAtLeast(1)))
     line("Rożne", r.home.corners, r.away.corners)
+    line("Faule", r.home.fouls, r.away.fouls)
+    line("Żółte / czerwone", "${r.home.yellowCards}/${r.home.redCards}", "${r.away.yellowCards}/${r.away.redCards}")
+    line("Spalone", r.home.offsides, r.away.offsides)
+    line("Zmiany", r.home.substitutions, r.away.substitutions)
 }
 
 /** Sezony Ekstraklasy (każdy z każdym, mecz i rewanż) w trybie COARSE. */
@@ -99,6 +105,7 @@ private fun seasons(world: World, n: Int) {
     var xg = 0.0
     var passAcc = 0.0
     var passes = 0
+    var fouls = 0; var yellows = 0; var reds = 0; var offsides = 0; var injuries = 0; var subs = 0; var pens = 0; var secondYellow = 0
     val points = ids.associateWith { 0 }.toMutableMap()
     val ms = measureTimeMillis {
         for (s in 0 until n) for (h in ids) for (a in ids) {
@@ -109,6 +116,11 @@ private fun seasons(world: World, n: Int) {
             shots += r.home.shots + r.away.shots
             xg += r.home.xg + r.away.xg
             passes += r.home.passes + r.away.passes
+            for (st in listOf(r.home, r.away)) {
+                fouls += st.fouls; yellows += st.yellowCards; reds += st.redCards; offsides += st.offsides
+                injuries += st.injuries; subs += st.substitutions; pens += st.penalties
+            }
+            secondYellow += r.events.count { it.type.name == "RED_CARD" && "druga" in it.text.lowercase() }
             passAcc += (r.home.passesCompleted + r.away.passesCompleted).toDouble() / (r.home.passes + r.away.passes).coerceAtLeast(1)
             when {
                 r.homeGoals > r.awayGoals -> { homeW++; points.merge(h, 3, Int::plus) }
@@ -121,6 +133,8 @@ private fun seasons(world: World, n: Int) {
     println("Gole/mecz: ${"%.2f".format(goals.toDouble() / matches)}   (prawdziwe ligi: ok. 2,5–3,0)")
     println("Strzały/mecz: ${"%.1f".format(shots.toDouble() / matches)}   xG/mecz: ${"%.2f".format(xg / matches)}")
     println("Podania/mecz: ${passes / matches}   celność: ${"%.0f".format(passAcc / matches * 100)}%   (prawdziwe: ok. 900, 78–84%)")
+    fun per(v: Int) = "%.2f".format(v.toDouble() / matches / 2)
+    println("Na drużynę/mecz: faule ${per(fouls)} (prawdz. 10–13), żółte ${per(yellows)} (1,8–2,2), czerwone ${per(reds)} (0,05–0,1), spalone ${per(offsides)} (1,5–2,5), karne ${per(pens)} (0,12–0,15), kontuzje ${per(injuries)} (ok. 0,2–0,3), zmiany ${per(subs)}; czerwone z dwóch żółtych: $secondYellow z $reds")
     println("Gospodarze/remisy/goście: ${pct(homeW, matches)} / ${pct(draws, matches)} / ${pct(awayW, matches)}   (prawdziwe: ok. 45 / 27 / 28)")
     println("\nTabela (punkty na sezon) vs reputacja i średnie CA jedenastki:")
     points.entries.sortedByDescending { it.value }.forEach { (id, pts) ->
@@ -258,4 +272,46 @@ private fun worldSeason(weeks: Int) {
             println("${w.countries.getValue(code).name}: mistrz ${w.club(it.champion).name}")
         }
     }
+}
+
+/**
+ * Wieloletnia symulacja świata: stabilność kadr, rozwój i starzenie, akademie, emerytury.
+ * Kohorta: zawodnicy 17-letni na starcie z luką PA−CA ≥ 40, śledzeni rok po roku.
+ */
+private fun years(n: Int) {
+    val w = WorldGenerator(seed = 2026).generate()
+    val game = Game(w, LocalDate.of(2026, 7, 1))
+    val cohort = w.players.filter { it.age == 17 && it.pa - it.ca >= 40 }.map { it.id }
+    val veterans = w.players.filter { it.age == 30 && !it.isYouth }.map { it.id }
+    fun snapshot(label: String) {
+        val active = w.players.filter { !it.retired && it.clubId >= 0 }
+        val byAge = active.filter { !it.isYouth }.groupBy { (it.age / 3) * 3 }.toSortedMap()
+        println("== $label: zawodników w klubach ${active.size}, wolnych ${w.freeAgents.size}, na emeryturze ${w.players.count { it.retired }}")
+        println("   CA wg wieku: " + byAge.entries.joinToString { (a, l) -> "$a–${a + 2}: %.0f (%d)".format(l.map { it.ca }.average(), l.size) })
+        for (code in listOf("POL", "ENG")) {
+            for (league in w.leaguesOf(code).filter { it.level == 1 || (code == "POL" && it.level == 5) }.take(2)) {
+                val cas = league.clubIds.map { game.lifecycle.clubLevel(w.club(it)) }
+                println("   ${league.fullName}: średni poziom klubu %.0f (min %.0f, max %.0f)".format(cas.average(), cas.min(), cas.max()))
+            }
+        }
+        val c = cohort.map { w.player(it) }.filter { !it.retired }
+        if (c.isNotEmpty()) println("   kohorta talentów (${c.size}): wiek ${c.first().age}, CA %.0f, PA %.0f, realizacja %.0f%%".format(
+            c.map { it.ca }.average(), c.map { it.pa }.average(), 100.0 * c.sumOf { it.ca } / c.sumOf { it.pa }))
+        val v = veterans.map { w.player(it) }.filter { !it.retired }
+        println("   weterani z 30 l. na starcie: aktywnych ${v.size}/${veterans.size}, CA %.0f".format(if (v.isEmpty()) 0.0 else v.map { it.ca }.average()))
+        val clubs = w.clubs.map { cl -> w.squad(cl) }
+        println("   kadra: seniorzy %.1f (min %d), U19 %.1f, szkółka %.1f; kontuzjowani %d, zawieszeni %d".format(
+            clubs.map { sq -> sq.count { !it.isYouth } }.average(), clubs.minOf { sq -> sq.count { !it.isYouth } },
+            clubs.map { sq -> sq.count { it.isYouth } }.average(), w.clubs.map { it.school.size }.average(),
+            active.count { it.injuryDays > 0 }, active.count { it.suspendedMatches > 0 }))
+    }
+    snapshot("start 2026")
+    val times = ArrayList<Long>()
+    for (y in 1..n) {
+        repeat(52) { times += game.advanceWeek().millis }
+        val r = game.lastLifecycle
+        println("Przełom roku: emerytury ${r.retired}, awanse z U19 ${r.promoted}, zwolnieni ${r.released}, wolni podpisani ${r.signedFree}, regeny ${r.regens}, nabór ${r.intake}")
+        snapshot("po roku $y (${game.date})")
+    }
+    println("Tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")
 }

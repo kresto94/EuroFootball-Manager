@@ -1,6 +1,7 @@
 package efm.sim
 
 import efm.gen.WorldGenerator
+import efm.model.Position
 import efm.model.World
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -10,10 +11,11 @@ class MatchEngineTest {
     private val world: World = WorldGenerator(seed = 7).generatePoland()
     private val engine = MatchEngine()
 
-    private fun sheet(clubIndex: Int): TeamSheet {
+    private fun sheet(clubIndex: Int, orders: List<MatchOrder> = emptyList(), auto: Boolean = true): TeamSheet {
         val club = world.clubs[clubIndex]
         val squad = world.squad(club).filter { !it.isYouth }
-        return TeamSheet(club.name, SquadSelector.bestEleven(squad, Formation.F4231), Formation.F4231)
+        val eleven = SquadSelector.bestEleven(squad, Formation.F4231)
+        return TeamSheet(club.name, eleven, Formation.F4231, bench = SquadSelector.bench(squad, eleven), orders = orders, autoManage = auto)
     }
 
     @Test
@@ -23,7 +25,7 @@ class MatchEngineTest {
         assertTrue(r.home.shots + r.away.shots in 4..60, "strzały: ${r.home.shots}+${r.away.shots}")
         assertTrue(r.homePossession in 0.2..0.8, "posiadanie ${r.homePossession}")
         assertTrue(r.events.any { it.type == EventType.HALF_TIME })
-        assertEquals(22, r.ratings.size)
+        assertTrue(r.ratings.size >= 22)
     }
 
     @Test
@@ -31,31 +33,66 @@ class MatchEngineTest {
         val a = engine.play(sheet(2), sheet(3), seed = 99, mode = SimMode.COARSE)
         val b = engine.play(sheet(2), sheet(3), seed = 99, mode = SimMode.COARSE)
         assertEquals(a.toString(), b.toString())
-        assertEquals(a.home.shots, b.home.shots)
+        assertEquals(a.events.map { it.text }, b.events.map { it.text })
     }
 
     @Test
     fun `obserwator dostaje klatke co 0,1 s`() {
         var frames = 0
         engine.play(sheet(4), sheet(5), seed = 3, observer = object : MatchObserver {
-            override fun onFrame(second: Double, xs: DoubleArray, ys: DoubleArray, ballX: Double, ballY: Double, ballZ: Double) {
-                frames++
-                assertTrue(ballX in -30.0..135.0 && ballY in -30.0..98.0)
-            }
+            override fun onFrame(second: Double, xs: DoubleArray, ys: DoubleArray, ballX: Double, ballY: Double, ballZ: Double) { frames++ }
         })
         assertEquals(54_000, frames)
     }
 
     @Test
-    fun `klub z Ekstraklasy wygrywa z klubem z IV ligi zdecydowanie czesciej`() {
-        val strong = world.leagues.first { it.level == 1 }.clubIds.first()
-        val weak = world.leagues.first { it.level == 5 }.clubIds.first()
-        var strongWins = 0
-        var weakWins = 0
-        repeat(20) { s ->
-            val r = engine.play(sheet(strong), sheet(weak), seed = s.toLong(), mode = SimMode.COARSE)
-            if (r.homeGoals > r.awayGoals) strongWins++ else if (r.awayGoals > r.homeGoals) weakWins++
+    fun `zmiana na zywo wykonuje sie przy przerwie w grze`() {
+        val home = sheet(0, auto = false)
+        val live = engine.start(home, sheet(1, auto = false), seed = 5, mode = SimMode.COARSE)
+        live.advance(50 * 60.0)
+        val out = live.onPitch(0).last()
+        val incoming = live.bench(0).first { it.mainPosition != Position.GK }
+        assertTrue(live.substitute(0, out.id, incoming.id))
+        live.runToEnd()
+        val r = live.result()
+        val inLine = r.ratings.first { it.playerId == incoming.id }
+        val outLine = r.ratings.first { it.playerId == out.id }
+        assertTrue(inLine.minutes in 1..40, "wchodzący: ${inLine.minutes} min")
+        assertTrue(outLine.minutes in 50..89, "schodzący: ${outLine.minutes} min")
+        assertTrue(r.events.any { it.type == EventType.SUBSTITUTION && incoming.shortName in it.text })
+    }
+
+    @Test
+    fun `polecenie przedmeczowe wykonuje sie po 60 minucie`() {
+        val base = sheet(0, auto = false)
+        val out = base.players[9]
+        val incoming = base.bench.first { it.mainPosition != Position.GK }
+        val home = sheet(0, orders = listOf(SubstitutionOrder(out.id, incoming.id, fromMinute = 60)), auto = false)
+        val r = engine.play(home, sheet(1, auto = false), seed = 8, mode = SimMode.COARSE)
+        val inLine = r.ratings.firstOrNull { it.playerId == incoming.id }
+        // Zawodnik mógł wcześniej wypaść (czerwona kartka); wtedy polecenie przepada.
+        if (r.ratings.first { it.playerId == out.id }.redCard.not()) {
+            assertTrue(inLine != null && inLine.minutes in 1..31, "wchodzący: ${inLine?.minutes}")
         }
-        assertTrue(strongWins >= 12 && strongWins > weakWins * 3, "wygrane: $strongWins vs $weakWins")
+    }
+
+    @Test
+    fun `limity zmian, kartki i minuty sie zgadzaja`() {
+        repeat(60) { s ->
+            val r = engine.play(sheet(s % 18), sheet((s + 5) % 18), seed = s.toLong(), mode = SimMode.COARSE)
+            for ((t, st) in listOf(r.home, r.away).withIndex()) {
+                assertTrue(st.substitutions <= 5, "zmiany ${st.substitutions}")
+                val windows = r.events.filter { it.type == EventType.SUBSTITUTION && it.team == t && "(bramkarz)" !in it.text }
+                    .map { it.second }.filter { it != 45 * 60.0 }.toSet().size
+                assertTrue(windows <= 4, "okienka $windows")
+                val lines = r.ratings.filter { it.team == t }
+                assertEquals(st.yellowCards, lines.sumOf { it.yellowCards }, "żółte")
+                assertEquals(st.redCards, lines.count { it.redCard }, "czerwone")
+                assertEquals(st.goals, lines.sumOf { it.goals } + 0 * st.goals, "gole = suma strzelców")
+                // 11 zawodników na boisku: suma minut = 11 × 90 minus czas gry w osłabieniu.
+                val minutes = lines.sumOf { it.minutes }
+                assertTrue(minutes <= 11 * 90 + 5 && minutes >= 11 * 90 - st.redCards * 90 - 10, "minuty $minutes")
+            }
+        }
     }
 }

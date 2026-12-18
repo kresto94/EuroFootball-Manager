@@ -116,12 +116,26 @@ class TeamSheet(
     val formation: Formation,
     val map: TacticalMap = TacticalMap(formation),
     val instructions: TeamInstructions = TeamInstructions(),
+    /** Rezerwowi (do 9). */
+    val bench: List<Player> = emptyList(),
+    /** Polecenia warunkowe ustawione przed meczem. */
+    val orders: List<MatchOrder> = emptyList(),
+    /** Asystent sam robi zmiany (zmęczenie, wynik) i zmienia nastawienie. Kontuzje zmienia zawsze. */
+    val autoManage: Boolean = true,
 ) {
     init { require(players.size == 11) }
 }
 
 object SquadSelector {
     /** Najlepsza jedenastka pod ustawienie: zachłannie, slot po slocie. */
+    /** Najlepsi rezerwowi: bramkarz, potem najlepsi zawodnicy z pola, łącznie [size]. */
+    fun bench(squad: List<Player>, eleven: List<Player>, size: Int = 9): List<Player> {
+        val rest = squad.filter { it !in eleven }
+        val keeper = rest.filter { it.mainPosition == Position.GK }.maxByOrNull { it.ca }
+        val outfield = rest.filter { it !== keeper && it.mainPosition != Position.GK }.sortedByDescending { it.ca }
+        return (listOfNotNull(keeper) + outfield).take(size)
+    }
+
     fun bestEleven(squad: List<Player>, formation: Formation): List<Player> {
         val available = squad.toMutableList()
         val chosen = arrayOfNulls<Player>(11)

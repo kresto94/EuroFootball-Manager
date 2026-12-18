@@ -79,6 +79,20 @@ class Player(
     /** Kondycja 0.0–1.0. */
     var condition: Double = 1.0,
 ) {
+    /** Dni do końca kontuzji; 0 = zdrowy. */
+    var injuryDays: Int = 0
+    /** Liczba meczów ligowych zawieszenia za kartki. */
+    var suspendedMatches: Int = 0
+    /** Ułamkowy postęp każdego atrybutu do następnego punktu (ujemny = spadek), jak pasek w Sokkerze. */
+    val progress: DoubleArray = DoubleArray(Attr.entries.size)
+    /** Klub, którego akademię ukończył (wychowanek); -1 = brak. */
+    var homegrownClubId: Int = -1
+    var retired: Boolean = false
+    /** Tygodnie bez klubu (wolny zawodnik). */
+    var weeksFree: Int = 0
+
+    val available: Boolean get() = injuryDays == 0 && suspendedMatches == 0
+
     val name: String get() = "$firstName $lastName"
     val shortName: String get() = "${firstName.first()}. $lastName"
 

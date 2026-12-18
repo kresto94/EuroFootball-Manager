@@ -6,14 +6,14 @@ Pełny projekt gry: [`docs/GDD.md`](docs/GDD.md).
 
 ## Stan
 
-Faza 1–2 z planu: silnik i świat bez interfejsu.
+Fazy 1–3 z planu: silnik, świat, sezony, trening i akademia, bez interfejsu.
 
 | Moduł | Zawartość |
 |---|---|
 | `core-model` | Zawodnik (20 atrybutów + 6 ukrytych), pozycje, ocena na pozycji (CA), kluby, ligi, kraje, poziomy symulacji |
 | `core-gen` | Generator świata: Polska (254 kluby, 5 poziomów) i 48 krajów z `data/countries/countries.json` (razem 1726 klubów, ok. 60 tys. zawodników), kadry 23–28 + akademia U19 |
-| `core-sim` | Silnik meczu z ciągłym ruchem (krok 0,1 s, boisko 105×68 m), mapa taktyczna 7×5 stref, tryby FULL / COARSE |
-| `core-season` | Terminarze (każdy z każdym), kalendarz (jesień–wiosna / wiosna–jesień, przerwa zimowa), tabele, szybki model meczu, awanse, spadki i baraże, pętla tygodniowa liczona równolegle |
+| `core-sim` | Silnik meczu z ciągłym ruchem (krok 0,1 s, boisko 105×68 m), mapa taktyczna 7×5 stref, tryby FULL / COARSE; spalone, faule, kartki, karne, rzuty wolne i rożne, kontuzje, zmęczenie; zmiany na żywo (`LiveMatch`), polecenia warunkowe i asystent |
+| `core-season` | Terminarze (każdy z każdym), kalendarz (jesień–wiosna / wiosna–jesień, przerwa zimowa), tabele, szybki model meczu, awanse, spadki i baraże; tydzień liczony dzień po dniu (regeneracja, urazy, zawieszenia, rotacja zmęczonych), mecze danego dnia równolegle; trening i regres z wiekiem, szkółka, nabór 1 kwietnia, emerytury i uzupełnianie kadr 1 lipca |
 | `balance-harness` | Narzędzie do strojenia: sezony, wpływ atrybutów, kalibracja szybkiego modelu, symulacja całego świata |
 
 Moduł `app` (Jetpack Compose, widok 2D na żywo, orientacja pionowa i pozioma) powstanie w kolejnej fazie.
@@ -29,6 +29,7 @@ Wymagany JDK 17+.
 ./gradlew :balance-harness:run --args="match"           # jeden mecz z relacją i ocenami
 ./gradlew :balance-harness:run --args="calibrate 2000"  # dopasowanie szybkiego modelu do silnika
 ./gradlew :balance-harness:run --args="world 52"        # cały świat, 52 tygodnie, czasy tygodni
+./gradlew :balance-harness:run --args="years 5"         # cały świat przez 5 lat: rozwój, wiek, akademie, stabilność lig
 ```
 
 APK będzie budowane lokalnie w Android Studio albo przez GitHub Actions.
@@ -46,16 +47,23 @@ Silnik, sezon Ekstraklasy:
 
 | Miara | Silnik | Prawdziwe ligi |
 |---|---|---|
-| Gole/mecz | 2,9 | 2,5–3,0 |
-| Strzały/mecz | 27 | 22–26 |
-| Podania/mecz, celność | ok. 990, 76% | ok. 900, 78–84% |
-| Gospodarze / remisy / goście | 46 / 22 / 32% | 45 / 27 / 28% |
+| Gole/mecz | 2,6 | 2,5–3,0 |
+| Strzały/mecz | 24 | 22–26 |
+| Podania/mecz, celność | ok. 1100, 79% | ok. 900, 78–84% |
+| Gospodarze / remisy / goście | 45 / 29 / 26% | 45 / 27 / 28% |
+| Faule / żółte / czerwone na drużynę | 9,4 / 1,8 / 0,10 | 10–12 / 1,8–2,2 / 0,08–0,12 |
+| Spalone na drużynę | 1,2 | 1,5–2,0 |
+| Karne na mecz | 0,18 | 0,25–0,3 |
 
 Szybki model (tryb pośredni i tło) jest dopasowany do silnika na 2000 meczach między klubami z różnych poziomów.
 
-Cały świat (8 krajów aktywnych, 4 rdzenie, JVM na komputerze): najcięższy tydzień ok. 3 s, średnio 1,5 s. Cel na telefonie: do 45 s.
+Cały świat (8 krajów aktywnych, 4 rdzenie, JVM na komputerze), z treningiem i akademiami: tydzień średnio ok. 1,9 s, najcięższy ok. 4 s (tydzień z przełomem roku). Cel na telefonie: do 45 s.
+
+Rozwój (`years 5`): talent 17-letni z PA o ok. 55 wyżej dochodzi do ok. 77% potencjału w wieku 22 lat; średni poziom lig stały przez 5 lat.
 
 Znane braki:
-- Brak treningu, rozwoju i emerytur: zawodnicy tylko się starzeją. Przy kilku sezonach z rzędu kadry będą się starzeć do czasu fazy „Trening i akademia”.
-- Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz, blisko szumu pomiaru); ogólna siła drużyny działa mocno.
-- Brak pucharów krajowych i europejskich, przerw reprezentacyjnych i zmian w trakcie meczu w silniku.
+- Trener klubu to na razie jedna ocena (1–20); osobni trenerzy obszarów przyjdą z modułem sztabu.
+- W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
+- Pula wolnych zawodników rośnie (ok. 8–9 tys. po 3 latach), bo nie ma jeszcze rynku transferowego.
+- Zawodnicy na emeryturze zostają w pamięci (ok. 1,5–5 tys. na rok); przed wersją na telefon trzeba ich kompaktować.
+- Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz); ogólna siła drużyny działa mocno.
