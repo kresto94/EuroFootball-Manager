@@ -118,7 +118,7 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
 
     private fun polishReputation(level: Int): () -> Int {
         val (lo, hi) = when (level) {
-            1 -> 55 to 80
+            1 -> 58 to 76
             2 -> 40 to 60
             3 -> 30 to 48
             4 -> 18 to 35

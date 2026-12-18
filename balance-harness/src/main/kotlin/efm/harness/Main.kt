@@ -41,6 +41,7 @@ fun main(args: Array<String>) {
         "world" -> worldSeason(count ?: 52)
         "years" -> years(count ?: 5)
         "cups" -> cups(count ?: 1)
+        "drift" -> drift(count ?: 3)
         "attrmean" -> {
             val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
             println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
@@ -389,4 +390,63 @@ private fun cups(n: Int) {
     val goals = played.sumOf { it.homeGoals + it.awayGoals }.toDouble() / played.size
     println("Mecze europejskie: ${played.size}, gole/mecz %.2f, dogrywki ${played.count { it.extraTime }}, karne ${played.count { it.penaltiesHome >= 0 }}".format(goals))
     println("Tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")
+}
+
+
+/**
+ * Skąd bierze się zmiana poziomu lig: dla najwyższej ligi wybranych krajów co rok rozkład 15 najlepszych zawodników
+ * każdego klubu według źródła (ten sam klub, inny klub z kraju, zagranica, własna młodzież, nowy/wolny) oraz
+ * rozwój zawodników, którzy zostali w klubie (ΔCA według wieku).
+ */
+private fun drift(n: Int) {
+    val w = WorldGenerator(seed = 2026).generate()
+    val game = Game(w, LocalDate.of(2026, 7, 1))
+    val codes = listOf("POL", "ENG", "GER", "NED", "POR", "CZE", "AUT", "BEL", "DEN", "TUR", "SCO")
+    class Snap(val ca: Double, val clubId: Int, val country: String?, val youth: Boolean, val age: Int)
+    fun level(code: String) = w.leaguesOf(code).first { it.level == 1 }.clubIds.map { game.lifecycle.clubLevel(w.club(it)) }.average()
+    for (y in 1..n) {
+        val before = w.players.associate { it.id to Snap(it.ca.toDouble(), it.clubId, if (it.clubId >= 0) w.club(it.clubId).countryCode else null, it.isYouth, it.age) }
+        val lvBefore = codes.associateWith { level(it) }
+        repeat(52) { game.advanceWeek() }
+        println("== rok $y")
+        for (code in codes) {
+            val league = w.leaguesOf(code).first { it.level == 1 }
+            val src = HashMap<String, MutableList<Double>>()
+            val dev = HashMap<String, MutableList<Double>>()
+            for (cid in league.clubIds) {
+                val top = w.squad(w.club(cid)).filter { !it.isYouth }.sortedByDescending { it.ca }.take(15)
+                for (p in top) {
+                    val b = before[p.id]
+                    val key = when {
+                        b == null -> "nowy"
+                        b.clubId == cid && b.youth -> "z U19"
+                        b.clubId == cid -> "został"
+                        b.clubId < 0 -> "wolny"
+                        b.country == code -> "z kraju"
+                        else -> "z zagranicy"
+                    }
+                    src.getOrPut(key) { ArrayList() }.add(p.ca.toDouble())
+                    if (key == "został") dev.getOrPut(when { b!!.age <= 21 -> "≤21"; b.age <= 25 -> "22–25"; b.age <= 29 -> "26–29"; else -> "30+" }) { ArrayList<Double>() }.add(p.ca - b.ca)
+                }
+            }
+            val gone = before.entries.count { (id, b) -> b.country == code && b.clubId in league.clubIds && !b.youth &&
+                w.playerOrNull(id)?.let { it.clubId >= 0 && w.club(it.clubId).countryCode != code } == true }
+            val goneCa = before.entries.filter { (id, b) -> b.country == code && b.clubId in league.clubIds && !b.youth &&
+                w.playerOrNull(id)?.let { it.clubId >= 0 && w.club(it.clubId).countryCode != code } == true }.map { it.value.ca }
+            println("  $code: poziom %.1f → %.1f; źródła: ".format(lvBefore.getValue(code), level(code)) +
+                listOf("został", "z U19", "z kraju", "z zagranicy", "wolny", "nowy").filter { it in src }.joinToString { "$it ${src.getValue(it).size} (CA %.0f)".format(src.getValue(it).average()) } +
+                "; odeszli za granicę $gone (CA %.0f)".format(if (goneCa.isEmpty()) 0.0 else goneCa.average()) +
+                "; rozwój: " + listOf("≤21", "22–25", "26–29", "30+").filter { it in dev }.joinToString { "$it %+.1f".format(dev.getValue(it).average()) })
+            val cl = league.clubIds.map { w.club(it) }
+            fun sum(c: efm.model.Club, i: efm.model.FinanceItem) = c.finance.lastSeason[i.ordinal].toDouble()
+            val inc = efm.model.FinanceItem.entries.filter { it.income && it != efm.model.FinanceItem.TRANSFERS_IN && it != efm.model.FinanceItem.LOAN_IN }
+            val rev = cl.sumOf { c -> inc.sumOf { sum(c, it) } }
+            println("      finanse: poziom płac %.2f, przychód/cel %.2f, saldo/przychód %.0f tyg., nagrody eur. %.0f%%, bilety+karnety %.0f%%, transfery netto %.0f%% przychodu, rep śr. %.0f, bogatych %d/%d".format(
+                cl.map { it.finance.wageLevel }.average(), rev / 52.0 / cl.sumOf { it.incomeBase }, cl.sumOf { it.balance } / (rev / 52.0),
+                cl.sumOf { sum(it, efm.model.FinanceItem.PRIZES_EUROPE) } * 100 / rev,
+                cl.sumOf { sum(it, efm.model.FinanceItem.TICKETS) + sum(it, efm.model.FinanceItem.SEASON_TICKETS) } * 100 / rev,
+                cl.sumOf { sum(it, efm.model.FinanceItem.TRANSFERS_IN) + sum(it, efm.model.FinanceItem.TRANSFERS_OUT) } * 100 / rev,
+                cl.map { it.reputation }.average(), cl.count { it.balance > game.finances.revenueEstimate(it) * 26 }, cl.size))
+        }
+    }
 }

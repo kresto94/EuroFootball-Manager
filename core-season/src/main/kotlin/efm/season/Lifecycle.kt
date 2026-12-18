@@ -112,7 +112,8 @@ class Lifecycle(private val game: Game) {
             retire(p, rng, report)
         }
 
-        for (club in world.clubs) {
+        // Losowa kolejność klubów przy uzupełnianiu kadr: równe szanse na najlepszych wolnych zawodników.
+        for (club in world.clubs.shuffled(rng)) {
             promoteYouth(club, report, today)
             if (club.id == game.userClubId) continue
             // Najpierw uzupełnienie braków na pozycjach, potem cięcie nadmiaru (z zachowaniem minimum).

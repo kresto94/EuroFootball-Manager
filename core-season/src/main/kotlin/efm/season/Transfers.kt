@@ -359,7 +359,8 @@ class TransferMarket(private val game: Game) {
             .groupBy { it.mainPosition }
             .mapValues { (_, l) -> l.sortedBy { it.ca } }
         movedToday.clear()
-        for (club in world.clubs) {
+        // Losowa kolejność: inaczej kluby utworzone jako pierwsze (Polska) codziennie wybierałyby z rynku przed resztą świata.
+        for (club in world.clubs.shuffled(rng)) {
             if (club.countryCode !in open || club.id == game.userClubId) continue
             if (rng.nextDouble() < (if (rich(club)) 0.16 else 0.08)) tryBuy(club, today, rng)
         }

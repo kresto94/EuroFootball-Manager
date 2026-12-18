@@ -654,6 +654,8 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 - **Atrakcyjność klubu dla zawodnika** to po połowie reputacja klubu i prestiż ligi (siła kraju, niżej o 14 na każdy poziom). Zawodnik przechodzący do mniej atrakcyjnego klubu żąda 4% wyższej pensji za każdy punkt różnicy, a przy dużej różnicy odmawia. Bez twardego limitu wydatków: dominator słabszej ligi może kupić gwiazdę, ale drożej, a gwiazdy z najmocniejszych lig do niego nie przyjdą.
 - **Reputacja z Europy wygasa** o 20% na sezon, więc klub utrzymuje ją tylko kolejnymi wynikami.
 - **Klauzula spadkowa**: po spadku pensje zawodników maleją o 30%. Klub ponad docelowym udziałem pensji przy przedłużeniu proponuje stawkę rynkową (do −20% obecnej pensji).
+- **Równe szanse na rynku**: kluby AI kupują i uzupełniają kadry w losowej kolejności. Przy stałej kolejności kluby utworzone jako pierwsze (polskie) codziennie wybierały z rynku przed resztą świata, przez co Ekstraklasa rosła 3 razy szybciej niż inne ligi.
+- **Wyrównana Ekstraklasa na starcie**: reputacja klubów 58–76 (rozrzut poziomu ok. 18 punktów, mniejszy niż w Premier League), więc o tytuł walczy kilka klubów.
 - **Skala ekonomii gry**: pensje i przychody to ok. 0,55 rzeczywistych, więc nagrody europejskie są kwotami UEFA × 0,55 (Liga Elity: ok. 10,2 mln € za fazę ligową).
 
 ### Kibice i szatnia

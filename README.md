@@ -31,6 +31,7 @@ Wymagany JDK 17+.
 ./gradlew :balance-harness:run --args="world 52"        # cały świat, 52 tygodnie, czasy tygodni
 ./gradlew :balance-harness:run --args="years 5"         # cały świat przez 5 lat: rozwój, wiek, akademie, rynek, finanse i frekwencja
 ./gradlew :balance-harness:run --args="cups 2"          # 2 sezony pucharów: ranking, kluby z Polski, zwycięzcy, nagrody
+./gradlew :balance-harness:run --args="drift 5"         # skąd bierze się zmiana poziomu lig: źródła zawodników, rozwój, finanse
 ```
 
 APK będzie budowane lokalnie w Android Studio albo przez GitHub Actions.
@@ -68,14 +69,16 @@ Finanse z pucharami (`years 5`, saldo średnie na klub po kolejnych latach):
 
 | Liga | Start | Rok 1 | Rok 2 | Rok 3 | Rok 4 | Rok 5 | Pensje / przychód (rok 5) | Nagrody europejskie / przychód |
 |---|---|---|---|---|---|---|---|---|
-| Ekstraklasa | 1,6 | 4,9 | 4,4 | 4,2 | 4,9 | 3,2 mln € | 72% | 11–24% |
-| I liga | 0,24 | 0,39 | 0,29 | 0,41 | 0,32 | 0,55 mln € | 73% | – |
-| Premier League | 42,7 | 72,0 | 84,6 | 80,6 | 72,5 | 84,3 mln € | 64% | 3–5% |
-| Bundesliga | 31,3 | 35,2 | 35,8 | 41,6 | 46,8 | 47,6 mln € | 61% | 3–6% |
+| Ekstraklasa | 1,2 | 2,1 | 2,3 | 2,5 | 2,3 | 3,7 mln € | 58% | 13–21% |
+| I liga | 0,25 | 0,44 | 0,48 | 0,44 | 0,37 | 0,38 mln € | 73% | – |
+| Premier League | 46,8 | 64,4 | 54,2 | 67,0 | 86,3 | 87,4 mln € | 65% | 2–5% |
+| Bundesliga | 33,9 | 47,1 | 44,3 | 51,5 | 68,0 | 64,0 mln € | 63% | 3–6% |
 
-Ekstraklasa przez 5 lat: mistrzowie Pogroń, Pogroń, Pogroń, Lecz, Lecz; najsilniejszy klub ma 131–142 (start 133), drugi traci do niego 0–6 punktów, średnia ligi 115 → 120. Premier League: średnia 144 → 146.
+Ekstraklasa przez 5 lat: mistrzowie Legla, Legla, Pogroń, Widzewek, Jagiellonka; czołowa czwórka mieści się w 6–7 punktach poziomu (start 118–124, po 5 latach 125–131), średnia ligi 114 → 116. Premier League: średnia 144 → 147.
 
-Mechanizmy równowagi: poziom płac klubu dopasowuje się do przychodu (cel 60% / 63% / 66%), atrakcyjność klubu dla zawodnika liczy się po połowie z reputacji klubu i prestiżu ligi (dopłata 4% pensji za punkt różnicy), reputacja z Europy wygasa o 20% na sezon, nagrody UEFA są w skali ekonomii gry (× 0,55), po spadku pensje maleją o 30%.
+Mechanizmy równowagi: poziom płac klubu dopasowuje się do przychodu (cel 60% / 63% / 66%), atrakcyjność klubu dla zawodnika liczy się po połowie z reputacji klubu i prestiżu ligi (dopłata 4% pensji za punkt różnicy), reputacja z Europy wygasa o 20% na sezon, nagrody UEFA są w skali ekonomii gry (× 0,55), po spadku pensje maleją o 30%, kluby AI kupują i uzupełniają kadry w losowej kolejności (wcześniej kluby polskie, utworzone jako pierwsze, miały codziennie pierwszeństwo na rynku).
+
+Dryf poziomu lig (`drift 5`, najwyższa liga, 5 lat): Polska +1,6, Anglia +2,6, Czechy +1,8, Austria +1,8, Belgia +2,6, Dania +0,8, Szkocja +0,7.
 
 Puchary (`cups 2`): w każdej fazie ligowej 36 drużyn, ok. 1800 meczów europejskich na sezon, 3,0 gola na mecz, ok. 5% meczów z dogrywką. Bogate kluby AI (saldo ponad pół roku przychodów) częściej kupują i celują w lepszych zawodników, żeby nagrody nie gromadziły się na kontach.
 
@@ -83,8 +86,8 @@ Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 5,5 s na
 
 Znane braki:
 - W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
-- Średni poziom Ekstraklasy rośnie o ok. 1 punkt na sezon (115 → 120 w 5 lat), szybciej niż Premier League (144 → 146); rozpiętość czołowej czwórki rośnie z 8 do 12 punktów.
-- W I lidze pensje dochodzą do 73% przychodu, a 2–4 kluby z 18 są na minusie.
+- Poziom najwyższych lig rośnie powoli (o ok. 1–2,5 punktu w 5 lat), bo najlepsi zawodnicy z niższych lig trafiają wyżej.
+- W I lidze pensje dochodzą do 73% przychodu, a 1–4 kluby z 18 są na minusie; salda w Premier League i Bundeslidze wahają się z roku na rok (rok 5: 87 i 64 mln €).
 - Frekwencja w Polsce jest wyższa niż w rzeczywistości (Ekstraklasa ok. 14 tys. zamiast ok. 9–10 tys.), bo asystent obniża ceny, żeby zapełnić stadion. Prawa TV w czołowych ligach są za niskie względem rzeczywistości (ok. 20% przychodu zamiast 40–55%).
 - Brak jeszcze interfejsu do próśb do zarządu i podziału budżetu transfery/pensje.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.
