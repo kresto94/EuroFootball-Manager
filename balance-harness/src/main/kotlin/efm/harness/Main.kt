@@ -284,9 +284,9 @@ private fun years(n: Int) {
     val cohort = w.players.filter { it.age == 17 && it.pa - it.ca >= 40 }.map { it.id }
     val veterans = w.players.filter { it.age == 30 && !it.isYouth }.map { it.id }
     fun snapshot(label: String) {
-        val active = w.players.filter { !it.retired && it.clubId >= 0 }
+        val active = w.players.filter { it.clubId >= 0 }
         val byAge = active.filter { !it.isYouth }.groupBy { (it.age / 3) * 3 }.toSortedMap()
-        println("== $label: zawodników w klubach ${active.size}, wolnych ${w.freeAgents.size}, na emeryturze ${w.players.count { it.retired }}")
+        println("== $label: zawodników w klubach ${active.size}, wolnych ${w.freeAgents.size}, w pamięci ${w.players.size}")
         println("   CA wg wieku: " + byAge.entries.joinToString { (a, l) -> "$a–${a + 2}: %.0f (%d)".format(l.map { it.ca }.average(), l.size) })
         for (code in listOf("POL", "ENG")) {
             for (league in w.leaguesOf(code).filter { it.level == 1 || (code == "POL" && it.level == 5) }.take(2)) {
@@ -294,11 +294,22 @@ private fun years(n: Int) {
                 println("   ${league.fullName}: średni poziom klubu %.0f (min %.0f, max %.0f)".format(cas.average(), cas.min(), cas.max()))
             }
         }
-        val c = cohort.map { w.player(it) }.filter { !it.retired }
+        val c = cohort.mapNotNull { w.playerOrNull(it) }
         if (c.isNotEmpty()) println("   kohorta talentów (${c.size}): wiek ${c.first().age}, CA %.0f, PA %.0f, realizacja %.0f%%".format(
             c.map { it.ca }.average(), c.map { it.pa }.average(), 100.0 * c.sumOf { it.ca } / c.sumOf { it.pa }))
-        val v = veterans.map { w.player(it) }.filter { !it.retired }
+        val v = veterans.mapNotNull { w.playerOrNull(it) }
         println("   weterani z 30 l. na starcie: aktywnych ${v.size}/${veterans.size}, CA %.0f".format(if (v.isEmpty()) 0.0 else v.map { it.ca }.average()))
+        val m = game.market
+        val sm = game.staffMarket
+        println("   rynek: transfery ${m.transfers}, wolni podpisani ${m.freeSignings}, przedłużenia ${m.renewals}, zwolnienia ${m.releases}; " +
+            "najdroższe: " + m.history.sortedByDescending { it.fee }.take(3).joinToString { "${it.playerName} ${efm.model.Economy.format(it.fee)} (${w.club(it.fromClub).shortName}→${w.club(it.toClub).shortName})" })
+        println("   sztab: ${w.staff.size} (bezrobotni ${sm.unemployed.size}, byli zawodnicy ${w.staff.count { it.formerPlayerId >= 0 }}); zwolnieni menedżerowie ${sm.sacked}, " +
+            "usunięci po 78 tyg. ${sm.removed}, emerytury ${sm.retired}; kluby bez menedżera ${w.clubs.count { w.manager(it) == null }}")
+        for (code in listOf("POL", "ENG")) for (league in w.leaguesOf(code).filter { it.level <= 2 }) {
+            val bal = league.clubIds.map { w.club(it).balance }
+            val wages = league.clubIds.map { game.market.wageBill(w.club(it)).toDouble() }
+            println("   ${league.fullName}: saldo śr. ${efm.model.Economy.format(bal.average().toLong())}, na minusie ${bal.count { it < 0 }}/${bal.size}, pensje śr. ${efm.model.Economy.format(wages.average().toLong())}/tydz.")
+        }
         val clubs = w.clubs.map { cl -> w.squad(cl) }
         println("   kadra: seniorzy %.1f (min %d), U19 %.1f, szkółka %.1f; kontuzjowani %d, zawieszeni %d".format(
             clubs.map { sq -> sq.count { !it.isYouth } }.average(), clubs.minOf { sq -> sq.count { !it.isYouth } },
@@ -310,7 +321,7 @@ private fun years(n: Int) {
     for (y in 1..n) {
         repeat(52) { times += game.advanceWeek().millis }
         val r = game.lastLifecycle
-        println("Przełom roku: emerytury ${r.retired}, awanse z U19 ${r.promoted}, zwolnieni ${r.released}, wolni podpisani ${r.signedFree}, regeny ${r.regens}, nabór ${r.intake}")
+        println("Przełom roku: emerytury ${r.retired} (do sztabu ${r.becameStaff}), licencje ${r.licences}, awanse z U19 ${r.promoted}, zwolnieni ${r.released}, wolni podpisani ${r.signedFree}, regeny ${r.regens}, nabór ${r.intake}")
         snapshot("po roku $y (${game.date})")
     }
     println("Tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")

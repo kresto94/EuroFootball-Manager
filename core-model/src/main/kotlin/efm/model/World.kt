@@ -19,10 +19,18 @@ class Club(
     var youthFacilities: Int = 5,
     /** Sieć rekrutacji młodzieży: 1 lokalna, 2 regionalna, 3 krajowa, 4 międzynarodowa. */
     var youthRecruitment: Int = 2,
-    /** Jakość trenerów 1–20 (do czasu modułu sztabu: jedna ocena dla klubu). */
+    /** Zastępcza ocena trenerów 1–20, gdy klub nie ma trenera danego obszaru. */
     var coaching: Int = 10,
 ) {
     val playerIds: MutableList<Int> = mutableListOf()
+    val staffIds: MutableList<Int> = mutableListOf()
+    /** Saldo w euro. */
+    var balance: Long = 0
+    /** Tygodniowy przychód przy reputacji [incomeReputation] (ustalany przy starcie: lista płac / 0,8). */
+    var incomeBase: Long = 0
+    var incomeReputation: Int = 0
+    /** Saldo na koniec poprzedniego tygodnia i bilans tygodnia (raport finansowy). */
+    var lastWeekResult: Long = 0
     /** Szkółka (12–15 lat): juniorzy bez pełnych atrybutów, do 30 miejsc. */
     val school: MutableList<Prospect> = mutableListOf()
     var trainingPlan: TrainingPlan = TrainingPlan()
@@ -76,14 +84,53 @@ class World(val seed: Long) {
     val countries: MutableMap<String, Country> = linkedMapOf()
     val leagues: MutableList<League> = mutableListOf()
     val clubs: MutableList<Club> = mutableListOf()
-    val players: MutableList<Player> = mutableListOf()
+
+    /** Zawodnicy według id. Emeryci są usuwani, więc id nie są ciągłe. */
+    private val playerMap = LinkedHashMap<Int, Player>()
+    val players: Collection<Player> get() = playerMap.values
+    var nextPlayerId: Int = 0
+        private set
     /** Zawodnicy bez klubu (clubId = -1), do pozyskania za darmo. */
     val freeAgents: MutableList<Int> = mutableListOf()
 
+    private val staffMap = LinkedHashMap<Int, Staff>()
+    val staff: Collection<Staff> get() = staffMap.values
+    var nextStaffId: Int = 0
+        private set
+    val agents: MutableList<Agent> = mutableListOf()
+
+    fun addPlayer(p: Player) {
+        require(p.id == nextPlayerId) { "Zawodnik ${p.id}, oczekiwano $nextPlayerId" }
+        playerMap[p.id] = p
+        nextPlayerId++
+    }
+
+    /** Usuwa zawodnika ze świata (emerytura); musi już nie należeć do klubu ani listy wolnych. */
+    fun removePlayer(id: Int) {
+        playerMap.remove(id)
+    }
+
+    fun playerOrNull(id: Int): Player? = playerMap[id]
+
+    fun addStaff(s: Staff) {
+        require(s.id == nextStaffId)
+        staffMap[s.id] = s
+        nextStaffId++
+    }
+
+    fun removeStaff(id: Int) {
+        staffMap.remove(id)
+    }
+
+    fun staff(id: Int): Staff = staffMap.getValue(id)
+    fun staffOf(club: Club): List<Staff> = club.staffIds.map { staffMap.getValue(it) }
+    fun manager(club: Club): Staff? = staffOf(club).firstOrNull { it.role == StaffRole.MANAGER }
+    fun league(club: Club): League = leagues[club.leagueId]
+
     fun club(id: Int): Club = clubs[id]
-    fun player(id: Int): Player = players[id]
+    fun player(id: Int): Player = playerMap.getValue(id)
     fun league(id: Int): League = leagues[id]
-    fun squad(club: Club): List<Player> = club.playerIds.map { players[it] }
+    fun squad(club: Club): List<Player> = club.playerIds.map { playerMap.getValue(it) }
     fun leaguesOf(countryCode: String): List<League> =
         countries.getValue(countryCode).leagueIds.map { leagues[it] }
 

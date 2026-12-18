@@ -3,28 +3,45 @@ package efm.season
 import efm.gen.Academy
 import efm.gen.DataFiles
 import efm.gen.PlayerGenerator
+import efm.gen.StaffGenerator
 import efm.gen.WorldGenerator
+import efm.model.Attr
 import efm.model.Club
+import efm.model.Contract
+import efm.model.Economy
+import efm.model.Hidden
+import efm.model.Licence
 import efm.model.Player
 import efm.model.Position
-import efm.model.World
+import efm.model.SquadRole
+import java.time.LocalDate
 import kotlin.random.Random
 
 /** Statystyki z jednego przełomu roku (1 lipca) i dnia naboru (1 kwietnia). */
 data class LifecycleReport(
     var retired: Int = 0,
+    /** Emeryci, którzy zostali trenerami, menedżerami lub skautami. */
+    var becameStaff: Int = 0,
     var promoted: Int = 0,
     var released: Int = 0,
     var signedFree: Int = 0,
     var regens: Int = 0,
     var intake: Int = 0,
+    /** Licencje trenerskie zdobyte przez czynnych zawodników. */
+    var licences: Int = 0,
 )
 
 /**
  * Akademia, nabór, emerytury i uzupełnianie kadr przez AI (GDD: Akademia, Cykl roczny).
+ * Emeryci znikają ze świata; część z nich (głównie ci, którzy w trakcie kariery zdobyli licencję trenerską)
+ * wraca jako trenerzy, menedżerowie albo skauci, z licencją, którą zdobyli.
  */
-class Lifecycle(private val world: World) {
-    private val generator: PlayerGenerator by lazy { PlayerGenerator(Random(world.seed xor 0x5EED), DataFiles.names()) }
+class Lifecycle(private val game: Game) {
+    private val world get() = game.world
+    private val generator: PlayerGenerator by lazy {
+        PlayerGenerator(Random(world.seed xor 0x5EED), DataFiles.names())
+    }
+    val staffGen: StaffGenerator by lazy { StaffGenerator(Random(world.seed xor 0x57AFF), generator) }
 
     // ---------- Tydzień: szkółka ----------
 
@@ -46,7 +63,7 @@ class Lifecycle(private val world: World) {
      * Juniorzy szkółki w wieku 15+ odsłaniają pełne atrybuty i stają się zawodnikami U19.
      * AI zatrzymuje najlepszych do limitu U19, resztę zwalnia (wracają do amatorskiej piłki).
      */
-    fun intakeDay(rng: Random, report: LifecycleReport) {
+    fun intakeDay(rng: Random, report: LifecycleReport, today: LocalDate) {
         for (club in world.clubs) {
             val ready = club.school.filter { it.age >= 15 }
             if (ready.isEmpty()) continue
@@ -55,40 +72,52 @@ class Lifecycle(private val world: World) {
             val room = (U19_LIMIT - youth).coerceIn(1, MAX_INTAKE)
             val hasYouthGk = world.squad(club).any { it.isYouth && it.mainPosition == Position.GK }
             val kept = ready.sortedByDescending { it.level * 10 + it.pa / 10 }.take(room)
+            val names = ArrayList<String>()
             for ((i, pr) in kept.withIndex()) {
                 val pos = if (i == 0 && !hasYouthGk) Position.GK else OUTFIELD.random(rng)
                 // Poziom szkółki 0–15 przekłada się na CA ok. 25–85 przy wejściu do U19, nie wyżej niż PA.
                 val ca = (25.0 + pr.level * 4.0 + rng.nextDouble(-5.0, 5.0)).coerceAtMost(pr.pa.toDouble())
-                val p = newPlayer(pos, ca, pr.age, nationality(club, rng), club.id, isYouth = true, pa = pr.pa)
+                val p = newPlayer(pos, ca, pr.age, nationality(club, rng), club, isYouth = true, pa = pr.pa, today = today)
                 p.homegrownClubId = club.id
+                names += "${p.name} (${p.mainPosition.label})"
                 report.intake++
             }
+            if (club.id == game.userClubId) game.inbox.post(today, MessageType.ACADEMY, "Nabór do U19: ${names.size} juniorów",
+                names.joinToString("\n"))
         }
     }
 
     // ---------- 1 lipca: przełom roku ----------
 
-    fun rollover(rng: Random, report: LifecycleReport) {
-        for (p in world.players) if (!p.retired) p.age++
+    fun rollover(rng: Random, report: LifecycleReport, today: LocalDate) {
+        for (p in world.players) p.age++
         for (club in world.clubs) for (pr in club.school) pr.age++
 
-        // Emerytury zawodników w klubach i bez klubu.
+        // Kursy trenerskie czynnych zawodników: od 25 lat, częściej u profesjonalnych liderów. W trakcie kariery najwyżej A.
         for (p in world.players) {
-            if (p.retired || p.isYouth) continue
+            if (p.age < 25 || p.isYouth || p.licence >= Licence.A) continue
+            val chance = (0.03 + 0.004 * (p[Hidden.PROFESSIONALISM] + p[Attr.LEADERSHIP] - 20)).coerceIn(0.005, 0.12)
+            if (rng.nextDouble() < chance) { p.licence = p.licence.next(); report.licences++ }
+        }
+
+        // Emerytury zawodników w klubach i bez klubu.
+        val retiring = world.players.filter { p ->
+            if (p.isYouth) return@filter false
             val free = p.clubId < 0
-            val retire = rng.nextDouble() < retireChance(p) ||
-                (free && (p.age >= 33 || (p.weeksFree > 52 && p.age >= 23) || p.weeksFree > 104))
-            if (retire) {
-                retire(p)
-                report.retired++
-            }
+            rng.nextDouble() < retireChance(p) ||
+                (free && (p.age >= 33 || (p.weeksFree > 52 && p.age >= 23) || p.weeksFree > 78))
+        }
+        for (p in retiring) {
+            if (p.clubId == game.userClubId) game.inbox.post(today, MessageType.SEASON, "${p.name} kończy karierę (${p.age} lat)")
+            retire(p, rng, report)
         }
 
         for (club in world.clubs) {
-            promoteYouth(club, report)
+            promoteYouth(club, report, today)
+            if (club.id == game.userClubId) continue
             // Najpierw uzupełnienie braków na pozycjach, potem cięcie nadmiaru (z zachowaniem minimum).
-            fillSquad(club, rng, report)
-            trimSquad(club, report)
+            fillSquad(club, rng, report, today)
+            trimSquad(club, report, today)
         }
     }
 
@@ -106,30 +135,33 @@ class Lifecycle(private val world: World) {
         }
     }
 
-    private fun retire(p: Player) {
+    /**
+     * Szansa, że emeryt zostanie w piłce jako trener, menedżer lub skaut: ok. 8% bez licencji,
+     * do ok. 70% z licencją A, więcej dla liderów i byłych gwiazd.
+     */
+    fun staffChance(p: Player): Double {
+        val licence = when (p.licence) {
+            Licence.NONE -> 0.0; Licence.C -> 0.25; Licence.B -> 0.4; Licence.A -> 0.55; Licence.PRO -> 0.6
+        }
+        return (0.06 + licence + 0.01 * (p[Attr.LEADERSHIP] - 10) + 0.002 * (p.peakCa - 100)).coerceIn(0.02, 0.75)
+    }
+
+    /** Emerytura: zawodnik znika ze świata; z szansą [staffChance] zaczyna pracę w sztabie (jako bezrobotny). */
+    fun retire(p: Player, rng: Random, report: LifecycleReport) {
         if (p.clubId >= 0) world.club(p.clubId).playerIds.remove(p.id) else world.freeAgents.remove(p.id)
         p.clubId = -1
         p.retired = true
-        p.injuryDays = 0
+        p.contract = null
+        report.retired++
+        if (rng.nextDouble() < staffChance(p)) {
+            staffGen.fromRetiredPlayer(world, p)
+            report.becameStaff++
+        }
+        world.removePlayer(p.id)
     }
 
-    private fun release(club: Club, p: Player) {
-        club.playerIds.remove(p.id)
-        p.clubId = -1
-        p.isYouth = false
-        p.weeksFree = 0
-        world.freeAgents += p.id
-    }
-
-    private fun sign(club: Club, p: Player) {
-        world.freeAgents.remove(p.id)
-        p.clubId = club.id
-        p.weeksFree = 0
-        club.playerIds += p.id
-    }
-
-    /** 19-latkowie z U19: do pierwszej drużyny, jeśli dorównują rezerwowym, inaczej zwolnienie. */
-    private fun promoteYouth(club: Club, report: LifecycleReport) {
+    /** 19-latkowie z U19: do pierwszej drużyny (pierwszy zawodowy kontrakt), jeśli dorównują rezerwowym, inaczej zwolnienie. */
+    private fun promoteYouth(club: Club, report: LifecycleReport, today: LocalDate) {
         val squad = world.squad(club)
         val seniors = squad.filter { !it.isYouth }.sortedByDescending { it.ca }
         val bar = seniors.getOrNull(22)?.ca ?: 0
@@ -137,29 +169,33 @@ class Lifecycle(private val world: World) {
             // Potencjał też się liczy: AI zostawia talenty, które dopiero dojrzewają.
             if (p.ca >= bar * 0.85 || p.pa >= bar + 20 || seniors.size < 23) {
                 p.isYouth = false
+                val d = game.market.demand(p, club)
+                p.contract = Contract.from(d.copy(years = 3, role = SquadRole.PROSPECT, releaseClause = null),
+                    Economy.expiry(today, 3, world.countries.getValue(club.countryCode).calendar))
                 report.promoted++
+                if (club.id == game.userClubId) game.inbox.post(today, MessageType.ACADEMY, "${p.name} w pierwszej drużynie")
             } else {
-                release(club, p)
+                game.market.release(p, today, compensation = false)
                 report.released++
             }
         }
     }
 
     /** Powyżej 28 seniorów AI zwalnia najsłabszych, pilnując minimum na każdej pozycji. */
-    private fun trimSquad(club: Club, report: LifecycleReport) {
+    fun trimSquad(club: Club, report: LifecycleReport?, today: LocalDate) {
         val seniors = world.squad(club).filter { !it.isYouth }.toMutableList()
         while (seniors.size > MAX_SENIORS) {
             val candidate = seniors.sortedWith(compareBy<Player> { it.ca - (if (it.age < 24) (it.pa - it.ca) / 2 else 0) })
                 .firstOrNull { p -> seniors.count { it.mainPosition == p.mainPosition } > minimum(p.mainPosition) }
                 ?: break
             seniors -= candidate
-            release(club, candidate)
-            report.released++
+            game.market.release(candidate, today)
+            report?.let { it.released++ }
         }
     }
 
     /** Braki w szablonie kadry: najpierw wolni zawodnicy na poziomie klubu, potem nowo wygenerowani (regeny). */
-    private fun fillSquad(club: Club, rng: Random, report: LifecycleReport) {
+    private fun fillSquad(club: Club, rng: Random, report: LifecycleReport, today: LocalDate) {
         val target = clubLevel(club)
         for ((pos, need) in TEMPLATE) {
             var have = world.squad(club).count { !it.isYouth && it.mainPosition == pos }
@@ -168,21 +204,21 @@ class Lifecycle(private val world: World) {
                     .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 25)..(target + 5) && it.injuryDays < 30 }
                     .maxByOrNull { it.ca }
                 if (free != null) {
-                    sign(club, free)
+                    game.market.complete(free, club, TransferOffer(0), game.market.demand(free, club), today)
                     report.signedFree++
                 } else {
                     val age = 19 + rng.nextInt(0, 10)
                     newPlayer(pos, (target - 3 + rng.nextDouble(-8.0, 8.0)).coerceIn(15.0, 190.0), age,
-                        nationality(club, rng), club.id, isYouth = false, pa = null)
+                        nationality(club, rng), club, isYouth = false, pa = null, today = today)
                     report.regens++
                 }
                 have++
             }
         }
-        // Za mało juniorów (np. po latach słabego naboru): uzupełnienie do 4, w tym bramkarz.
+        // Brak bramkarza w U19: dogenerowanie juniora.
         val youth = world.squad(club).filter { it.isYouth }
         if (youth.none { it.mainPosition == Position.GK }) {
-            newPlayer(Position.GK, target * 0.6, 17, nationality(club, rng), club.id, isYouth = true, pa = null).homegrownClubId = club.id
+            newPlayer(Position.GK, target * 0.6, 17, nationality(club, rng), club, isYouth = true, pa = null, today = today).homegrownClubId = club.id
             report.regens++
         }
     }
@@ -190,15 +226,19 @@ class Lifecycle(private val world: World) {
     /** Średni poziom klubu: CA 15 najlepszych seniorów (spójny z generatorem świata). */
     fun clubLevel(club: Club): Double {
         val cas = world.squad(club).filter { !it.isYouth }.map { it.ca }.sortedDescending().take(15)
-        return if (cas.isEmpty()) 40.0 + club.reputation * 1.1 else cas.average()
+        return if (cas.isEmpty()) Economy.referenceCa(club.reputation) else cas.average()
     }
 
-    private fun newPlayer(pos: Position, ca: Double, age: Int, nationality: String, clubId: Int, isYouth: Boolean, pa: Int?): Player {
-        generator.nextId = world.players.size
-        val p = generator.create(pos, ca, age, nationality, clubId, isYouth, fixedPa = pa)
-        check(p.id == world.players.size)
-        world.players += p
-        world.club(clubId).playerIds += p.id
+    private fun newPlayer(pos: Position, ca: Double, age: Int, nationality: String, club: Club, isYouth: Boolean, pa: Int?, today: LocalDate): Player {
+        generator.nextId = world.nextPlayerId
+        val p = generator.create(pos, ca, age, nationality, club.id, isYouth, fixedPa = pa)
+        world.addPlayer(p)
+        club.playerIds += p.id
+        val cal = world.countries.getValue(club.countryCode).calendar
+        p.contract = if (isYouth) Contract(Economy.youthWage(club), Economy.expiry(today, 2, cal), SquadRole.PROSPECT)
+        else Contract.from(game.market.demand(p, club).copy(releaseClause = null), Economy.expiry(today, 2, cal))
+        val r = Random(world.seed + p.id)
+        if (!isYouth && world.agents.isNotEmpty() && r.nextDouble() < 0.85) p.agentId = world.agents.random(r).id
         return p
     }
 

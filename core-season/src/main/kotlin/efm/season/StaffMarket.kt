@@ -1,0 +1,241 @@
+package efm.season
+
+import efm.gen.StaffGenerator
+import efm.model.Club
+import efm.model.Contract
+import efm.model.ContractTerms
+import efm.model.Economy
+import efm.model.Licence
+import efm.model.Staff
+import efm.model.StaffAttr
+import efm.model.StaffRole
+import efm.model.TrainingArea
+import java.time.LocalDate
+import kotlin.math.max
+import kotlin.random.Random
+
+/**
+ * Sztab i karuzela trenerska (GDD: Sztab, Rynek pracy, Wiek i emerytura).
+ * - Wakaty menedżerów zapełniane co tydzień z bezrobotnych (licencja, reputacja), potem z asystenta, na końcu nowa osoba.
+ * - Zwolnienia: w trakcie sezonu przy wyniku dużo poniżej oczekiwań, po sezonie według miejsca w tabeli.
+ * - Bezrobotni dłużej niż 78 tygodni (1,5 sezonu) znikają ze świata, tak jak emeryci.
+ */
+class StaffMarket(private val game: Game) {
+    private val world get() = game.world
+    val gen: StaffGenerator get() = game.lifecycle.staffGen
+    val unemployed: List<Staff> get() = world.staff.filter { it.clubId < 0 && !it.isUser }
+
+    var sacked = 0
+        private set
+    var hired = 0
+        private set
+    var removed = 0
+        private set
+    var retired = 0
+        private set
+
+    /** Zatrudnienie (gracz po negocjacjach albo AI). */
+    fun hire(s: Staff, club: Club, role: StaffRole, terms: ContractTerms, compensation: Long = 0) {
+        if (s.clubId >= 0) {
+            val old = world.club(s.clubId)
+            old.staffIds.remove(s.id)
+            old.balance += compensation
+            club.balance -= compensation
+            gen.updateCoaching(world, old)
+        }
+        if (role == StaffRole.MANAGER) world.manager(club)?.let { if (!it.isUser) dismiss(it, compensation = true) }
+        s.role = role
+        val cal = world.countries.getValue(club.countryCode).calendar
+        gen.hire(world, s, club, terms.wage, Economy.expiry(game.date, terms.years, cal))
+        gen.updateCoaching(world, club)
+        hired++
+        if (club.id == game.userClubId) game.inbox.post(game.date, MessageType.STAFF, "${s.name} dołącza do sztabu (${role.label})")
+    }
+
+    /** Zwolnienie: odprawa 50% pozostałej pensji, pracownik zostaje bezrobotny. */
+    fun dismiss(s: Staff, compensation: Boolean) {
+        if (s.clubId < 0) return
+        val club = world.club(s.clubId)
+        val c = s.contract
+        if (compensation && c != null) club.balance -= c.wage * max(0L, c.daysLeft(game.date)) / 7 / 2
+        club.staffIds.remove(s.id)
+        s.clubId = -1
+        s.contract = null
+        s.weeksUnemployed = 0
+        gen.updateCoaching(world, club)
+    }
+
+    /** Pula bezrobotnych liczona raz na obsadzanie wielu wakatów (przełom roku), żeby nie przeglądać całego sztabu świata. */
+    private var pool: MutableList<Staff>? = null
+
+    // ---------- Tydzień ----------
+
+    fun week(rng: Random) {
+        for (s in world.staff.toList()) {
+            if (s.clubId >= 0 || s.isUser) continue
+            s.weeksUnemployed++
+            if (s.weeksUnemployed > UNEMPLOYED_WEEKS) {
+                world.removeStaff(s.id)
+                removed++
+            }
+        }
+        val vacant = world.clubs.filter { it.id != game.userClubId && world.manager(it) == null }
+        if (vacant.isEmpty()) return
+        pool = world.staff.filter { it.clubId < 0 && !it.isUser }.toMutableList()
+        for (club in vacant.sortedByDescending { it.reputation }) fillRole(club, StaffRole.MANAGER, rng)
+        pool = null
+    }
+
+    /**
+     * Zwolnienie w trakcie sezonu: po co najmniej 1/3 kolejek, gdy klub jest w strefie spadkowej, a według reputacji
+     * powinien być w górnej połowie. Szansa 8% na tydzień.
+     */
+    fun midSeasonReview(rng: Random) {
+        for (ls in game.seasons.values) {
+            val played = ls.fixtures.count { it.played }
+            if (played < ls.fixtures.size / 3 || ls.finished) continue
+            val league = world.league(ls.leagueId)
+            val standings = ls.table.standings().map { it.clubId }
+            val expected = league.clubIds.sortedByDescending { world.club(it).reputation }
+            val zone = max(2, league.relegated)
+            for (id in standings.takeLast(zone)) {
+                if (id == game.userClubId) continue
+                if (expected.indexOf(id) < standings.size / 2 && rng.nextDouble() < 0.08) {
+                    world.manager(world.club(id))?.let { dismiss(it, compensation = true); sacked++ }
+                }
+            }
+        }
+    }
+
+    /** Po sezonie: miejsce dużo gorsze od oczekiwanego (o 30% tabeli) – 60% szans na zwolnienie; lepsze – reputacja w górę. */
+    fun seasonReview(leagueId: Int, standings: List<Int>, rng: Random) {
+        val league = world.league(leagueId)
+        val expected = league.clubIds.sortedByDescending { world.club(it).reputation }
+        val margin = max(3, standings.size * 3 / 10)
+        for ((pos, id) in standings.withIndex()) {
+            val m = world.manager(world.club(id)) ?: continue
+            val exp = expected.indexOf(id).let { if (it < 0) pos else it }
+            val diff = pos - exp
+            m.reputation = (m.reputation - diff / 2 + (if (pos == 0) 4 else 0)).coerceIn(1, 100)
+            if (m.isUser) continue
+            if (diff > margin && rng.nextDouble() < 0.6) { dismiss(m, compensation = true); sacked++ }
+            else if (rng.nextDouble() < 0.5) m.experience = minOf(20, m.experience + 1)
+        }
+    }
+
+    // ---------- Kontrakty i przełom roku ----------
+
+    /** Kontrakty sztabu kończące się dzisiaj: AI przedłuża 75%, menedżera tylko przy dobrych wynikach. */
+    fun processExpiries(today: LocalDate, rng: Random) {
+        for (s in world.staff.filter { it.contract?.expires == today }) {
+            val club = world.club(s.clubId)
+            if (s.isUser) {
+                game.inbox.post(today, MessageType.STAFF, "Twój kontrakt wygasł", "Zarząd ${club.name} przedłuża go o rok na tych samych warunkach.")
+                s.contract!!.expires = s.contract!!.expires.plusYears(1)
+                continue
+            }
+            if (club.id == game.userClubId) {
+                game.inbox.post(today, MessageType.STAFF, "${s.name} odchodzi: kontrakt wygasł")
+                dismiss(s, compensation = false)
+                continue
+            }
+            if (rng.nextDouble() < 0.75 && s.age < 70) {
+                val cal = world.countries.getValue(club.countryCode).calendar
+                s.contract = Contract(Economy.staffWage(s, club), Economy.expiry(today.plusDays(1), 1 + rng.nextInt(3), cal), s.contract!!.role)
+            } else dismiss(s, compensation = false)
+        }
+    }
+
+    /**
+     * 1 lipca: starzenie (od 60 lat atrybuty spadają o ok. 1 punkt na 5–8 lat, doświadczenie nie maleje),
+     * emerytury (od 65 lat; menedżer gracza dopiero po 85), uzupełnienie brakującego sztabu w klubach AI.
+     */
+    fun rollover(rng: Random) {
+        for (s in world.staff.toList()) {
+            s.age++
+            if (s.age >= 60) {
+                for (i in s.attrs.indices) if (rng.nextDouble() < 1 / 6.5) s.attrs[i] = max(1, s.attrs[i] - 1)
+                for (i in s.areas.indices) if (rng.nextDouble() < 1 / 6.5) s.areas[i] = max(1, s.areas[i] - 1)
+            }
+            if (s.isUser) continue
+            val chance = when {
+                s.age < 65 -> 0.0
+                s.age < 80 -> 0.08 + 0.04 * (s.age - 65)
+                else -> 0.9
+            }
+            if (rng.nextDouble() < chance) {
+                dismiss(s, compensation = false)
+                world.removeStaff(s.id)
+                retired++
+            }
+        }
+        pool = world.staff.filter { it.clubId < 0 && !it.isUser }.toMutableList()
+        for (club in world.clubs.sortedByDescending { it.reputation }) {
+            if (club.id == game.userClubId) continue
+            for (role in StaffRole.entries) {
+                while (world.staffOf(club).count { it.role == role } < role.target(club.reputation)) fillRole(club, role, rng)
+            }
+        }
+        pool = null
+    }
+
+    /**
+     * Obsada roli przez AI: najlepszy bezrobotny z odpowiednią licencją i reputacją pasującą do klubu
+     * (menedżer: asystent awansuje, gdy nie ma nikogo), w ostateczności nowa osoba z generatora.
+     */
+    fun fillRole(club: Club, role: StaffRole, rng: Random) {
+        val level = world.league(club).level
+        val required = if (role == StaffRole.MANAGER) Licence.requiredFor(level) else gen.licenceFor(role, level)
+        val minLicence = Licence.entries[max(0, required.ordinal - 1)]
+        val q = gen.qualityFor(club.reputation)
+        val candidates = (pool ?: world.staff.filter { it.clubId < 0 }).filter {
+            it.clubId < 0 && !it.isUser && it.licence >= minLicence && it.reputation in (club.reputation - 30)..(club.reputation + 10) &&
+                (it.role == role || (role == StaffRole.MANAGER && it.role == StaffRole.ASSISTANT && it.licence >= required) ||
+                    (role == StaffRole.ASSISTANT && it.role == StaffRole.MANAGER) || (role == StaffRole.COACH && it.role == StaffRole.YOUTH_COACH))
+        }
+        var pick = candidates.maxByOrNull { it.rating() + it.reputation / 20.0 + (if (it.licence >= required) 2 else 0) }
+        if (pick == null && role == StaffRole.MANAGER) {
+            pick = world.staffOf(club).firstOrNull { it.role == StaffRole.ASSISTANT && it.licence >= minLicence }
+            if (pick != null) dismiss(pick, compensation = false)
+        }
+        pool?.remove(pick)
+        val s = pick ?: run {
+            val nat = if (rng.nextDouble() < 0.85) club.countryCode else world.countries.keys.random(rng)
+            gen.create(world, role, q, nat, gen.licenceFor(role, level))
+        }
+        s.role = role
+        val cal = world.countries.getValue(club.countryCode).calendar
+        gen.hire(world, s, club, Economy.staffWage(s, club), Economy.expiry(game.date, 1 + rng.nextInt(3), cal))
+        gen.updateCoaching(world, club)
+        hired++
+    }
+
+    // ---------- Wpływ sztabu na trening i zdrowie ----------
+
+    /** Umiejętność trenerska klubu w każdym obszarze (najlepszy trener danego obszaru; bramkarze: trener bramkarzy). */
+    fun coachSkills(club: Club): IntArray {
+        val staff = world.staffOf(club)
+        val coaches = staff.filter { it.role == StaffRole.COACH || it.role == StaffRole.ASSISTANT || it.role == StaffRole.MANAGER }
+        return IntArray(TrainingArea.entries.size) { i ->
+            val area = TrainingArea.entries[i]
+            var best = coaches.maxOfOrNull { it.areas[i] } ?: club.coaching
+            if (area == TrainingArea.GOALKEEPING) staff.filter { it.role == StaffRole.GK_COACH }.maxOfOrNull { it[StaffAttr.GOALKEEPING] }?.let { best = max(best, it) }
+            if (area == TrainingArea.FITNESS || area == TrainingArea.PACE) staff.filter { it.role == StaffRole.FITNESS_COACH }.maxOfOrNull { it[StaffAttr.FITNESS] }?.let { best = max(best, it) }
+            best
+        }
+    }
+
+    fun youthCoaching(club: Club): Int =
+        world.staffOf(club).filter { it.role == StaffRole.YOUTH_COACH || it.role == StaffRole.YOUTH_HEAD }.maxOfOrNull { it[StaffAttr.YOUTH] } ?: 6
+
+    fun medicine(club: Club): Int =
+        world.staffOf(club).filter { it.role == StaffRole.PHYSIO || it.role == StaffRole.FITNESS_COACH }.maxOfOrNull { it[StaffAttr.MEDICINE] } ?: 4
+
+    fun fitness(club: Club): Int =
+        world.staffOf(club).filter { it.role == StaffRole.FITNESS_COACH }.maxOfOrNull { it[StaffAttr.FITNESS] } ?: 6
+
+    companion object {
+        /** Bezrobotny trener lub menedżer znika po 1,5 sezonu bez pracy. */
+        const val UNEMPLOYED_WEEKS = 78
+    }
+}

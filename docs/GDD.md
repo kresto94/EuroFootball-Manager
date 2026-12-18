@@ -251,7 +251,9 @@ Raz w sezonie (1 kwietnia) szkółka „wypuszcza” rocznik 15-latków: gracz w
 - Emerytury: od 32 lat, z rosnącą szansą (5% w wieku 32 lat, 38% w wieku 35 lat, 90% od 38 lat); bramkarze 2 lata później.
 - 19-latkowie z U19 przechodzą do pierwszej drużyny, jeśli dorównują rezerwowym albo mają wyraźny potencjał. Pozostali trafiają na listę wolnych zawodników.
 - AI uzupełnia braki na pozycjach: najpierw wolni zawodnicy na poziomie klubu, potem nowo wygenerowani zawodnicy (regeny). Kadra seniorów liczy najwyżej 28 osób.
-- Wolny zawodnik kończy karierę w wieku 33+ albo po roku bez klubu (do 23 lat po dwóch latach).
+- Wolny zawodnik kończy karierę w wieku 33+ albo po roku bez klubu (do 23 lat po 78 tygodniach).
+- **Emeryci znikają ze świata gry** (nie zajmują pamięci telefonu). Część zostaje w piłce jako bezrobotni trenerzy, asystenci, menedżerowie albo skauci. Szansa zależy od licencji zdobytej w trakcie kariery: bez licencji ok. 6%, z licencją C ok. 30%, B ok. 45%, A ok. 60%, więcej dla liderów i byłych gwiazd. Rola wynika z kariery: były bramkarz z licencją zostaje trenerem bramkarzy, lider z licencją B lub A menedżerem albo asystentem, zawodnik bez licencji skautem. Atrybuty trenerskie biorą się z jego atrybutów piłkarskich (np. taktyka z Decyzji i Ustawiania się, motywacja z Przywództwa), a reputacja z najwyższego CA w karierze. W symulacji świata do sztabu przechodzi ok. 5% emerytów.
+- **Kursy trenerskie w trakcie kariery**: od 25 lat zawodnik może co roku zdobyć kolejny poziom licencji (C, B, A; Pro dopiero po karierze). Szansa ok. 3% rocznie, do 12% u profesjonalnych liderów.
 
 ### Czynniki jakości
 
@@ -401,6 +403,19 @@ Klub AI ocenia ofertę według potrzeb kadrowych, sytuacji finansowej, wartości
 ### Okna i wolni zawodnicy
 
 Kalendarz ma dwa okna transferowe (lato: 1.07–31.08, zima: 1.01–31.01). Zawodnik z kontraktem kończącym się za mniej niż 6 miesięcy może podpisać umowę wstępną z innym klubem (zasada Bosmana). Wolni zawodnicy dostępni są przez cały rok.
+
+
+Okna w kalendarzu wiosna–jesień: 15.01–31.03 (przed sezonem) i 1.07–31.07. Kontrakty kończą się 30 czerwca albo 31 grudnia, zależnie od kalendarza kraju.
+
+### Rynek AI i pieniądze (stan implementacji)
+
+- **Cena wywoławcza** = wartość rynkowa × znaczenie w kadrze: 3 najlepszych ×1,6, podstawowi ×1,3, rotacja ×1,05, rezerwowi ×0,85, juniorzy ×1,25. Zadłużony klub schodzi z ceny o 15%. W zimowym oknie kluby nie sprzedają 3 najlepszych zawodników (chyba że ktoś zapłaci klauzulę).
+- **Ocena oferty**: raty obniżają jej wartość o 2% na każde 6 miesięcy, procent od kolejnego transferu ją podnosi. Od 97% ceny klub akceptuje, od 60% składa kontrofertę, poniżej odrzuca z podaniem powodu. Maksymalnie 3 rundy.
+- **Przepływy pieniędzy**: 25% z góry i reszta w ratach miesięcznych (do 36), procent od kolejnego transferu dla poprzedniego klubu, 5% solidarności dla klubu, który wychował zawodnika, prowizja agenta (5–15%), premia za podpis.
+- **Kluby AI** kupują na pozycji z największą potrzebą (brak minimum w kadrze albo najsłabszy podstawowy zawodnik). Płacą cenę wywoławczą, mają budżet (60% salda + miesiąc przychodów) i limit pensji (75% przychodu). Nie sprzedają, gdy zostałyby z kadrą poniżej 22 seniorów albo poniżej minimum na pozycji. Za zawodnika gracza składają ofertę do skrzynki, ważną 7 dni; gracz przyjmuje, odrzuca albo kontruje, a AI przyjmuje kontrofertę do 125% ceny.
+- **Wygasające kontrakty AI**: przydatnych zawodników klub zwykle przedłuża (80%), resztę puszcza wolno. Wychowanek U19 w wieku 19 lat dostaje pierwszy zawodowy kontrakt na 3 lata albo odchodzi.
+- **Przychody** do czasu modułu finansów to jedna kwota tygodniowa: startowa lista płac / 0,8, skalowana razem z reputacją. Awans daje +3 reputacji, spadek −3.
+- **Wartość rynkowa** zależy od CA, wieku, potencjału młodych i długości kontraktu: średnio ok. 0,6 mln € w Ekstraklasie i ok. 30 mln € w Premier League.
 
 ## Taktyka i silnik meczowy
 
@@ -655,6 +670,14 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 - **Zwolnienie:** zaufanie zarządu poniżej 20 kończy pracę z odprawą i spadkiem reputacji. Menedżer staje się bezrobotny.
 - **Bezrobocie:** czas płynie dalej. Menedżer może robić kursy licencji, obserwować ligi (zmniejsza to mgłę wojny w danym kraju), uczyć się języka i aplikować.
 
+### Karuzela trenerska AI (stan implementacji)
+
+- **W trakcie sezonu**: po co najmniej 1/3 kolejek klub w strefie spadkowej, który według reputacji powinien być w górnej połowie, zwalnia menedżera z szansą 8% na tydzień.
+- **Po sezonie**: miejsce gorsze od oczekiwanego o co najmniej 30% tabeli oznacza zwolnienie z szansą 60%. Reputacja menedżera rośnie przy wynikach ponad oczekiwania, a za mistrzostwo dodatkowo +4.
+- **Wakaty**: co tydzień kluby szukają wśród bezrobotnych menedżerów z odpowiednią licencją (dopuszczalny jeden poziom niżej, wtedy z karą tygodniową) i pasującą reputacją. Gdy nie ma kandydata, awansuje asystent, a w ostateczności pojawia się nowa osoba.
+- **Bezrobocie**: trener albo menedżer bez pracy przez 78 tygodni (1,5 sezonu) znika ze świata. Nie dotyczy menedżera gracza.
+- **Emerytury sztabu**: od 65 lat z rosnącą szansą; od 60 lat atrybuty spadają o ok. 1 punkt na 5–8 lat, a doświadczenie nie maleje. Menedżer gracza przechodzi na emeryturę dopiero po 85 latach.
+
 ### Zmiana kraju
 
 - **Język:** w kraju, którego języka menedżer nie zna, rozmowy z zawodnikami i odprawy działają ze skutecznością 80%, a klub musi zatrudnić tłumacza. Nauka języka trwa 6–18 miesięcy, zależnie od podobieństwa do znanych języków (np. czeski po polsku idzie szybciej).
@@ -668,6 +691,35 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 - **Doświadczenie (1–20):** siódmy atrybut menedżera. Rośnie z każdym sezonem pracy i szybciej w meczach o stawkę. Wzmacnia zaufanie zarządu, autorytet w szatni i spokój zespołu w końcówkach meczów. Nie maleje z wiekiem.
 - **Starzenie się:** od 60. roku życia pozostałe atrybuty spadają bardzo powoli, o ok. 1 punkt na 5–8 lat każdy, losowo. Doświadczenie częściowo to kompensuje, więc 75-latek nadal może być skuteczny.
 - **Emerytura:** na własną decyzję w dowolnym momencie albo obowiązkowo po skończeniu 85 lat, z końcem trwającego sezonu. Potem gra pokazuje podsumowanie kariery i wpis do Galerii sław. Można też rozpocząć nową karierę nowym menedżerem w tym samym świecie.
+
+## Upływ czasu
+
+Przycisk „Dalej” działa jak w FM: przewija grę dzień po dniu, aż do najbliższego zdarzenia, które wymaga decyzji gracza. Bez takich zdarzeń leci nawet kilka tygodni naraz (np. przerwa zimowa).
+
+**Zatrzymania:**
+- Dzień meczu klubu gracza, przed meczem: skład, taktyka, polecenia warunkowe, a potem oglądanie meczu albo wynik od razu. Kolejne „Dalej” rozgrywa mecz.
+- Wiadomości w skrzynce, każdy rodzaj osobno włączany w ustawieniach:
+
+| Rodzaj | Domyślnie zatrzymuje |
+| --- | --- |
+| Kontuzja (mecz i trening), zawieszenie | tak |
+| Oferta za zawodnika (ważna 7 dni) | tak |
+| Kończące się kontrakty (1 stycznia i 1 lipca), odejście po wygaśnięciu | tak |
+| Otwarcie i ostatni dzień okna transferowego | tak |
+| Nabór do akademii, awans juniora do pierwszej drużyny | tak |
+| Koniec sezonu, emerytura zawodnika | tak |
+| Podsumowanie treningu (poniedziałek: zmiany atrybutów) | tak |
+| Zakończony transfer, zmiany w sztabie, finanse | nie |
+
+**Kolejność w ciągu dnia:**
+1. Regeneracja kondycji i leczenie urazów.
+2. Daty specjalne: raty transferowe (1. dzień miesiąca), nabór (1.04), przełom roku (1.07).
+3. Transfery AI w otwartych oknach.
+4. Mecze dnia, liczone równolegle.
+5. Koniec sezonów.
+6. Wygasające kontrakty (30.06, 31.12).
+
+W niedzielę dochodzą trening tygodnia, szkółki, finanse i rynek sztabu. Długość oczekiwania na „Dalej” zależy od liczby dni meczowych po drodze. Dzień bez meczów liczy się w ułamku sekundy.
 
 ## Technologia: Android offline
 

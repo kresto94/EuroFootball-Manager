@@ -82,7 +82,7 @@ object Development {
      * (juniorzy U19 dostają umowne 70, bo grają w rozgrywkach młodzieżowych).
      * Zwraca dni kontuzji treningowej (0 = brak).
      */
-    fun week(p: Player, club: Club?, minutes: Int, rng: Random): Int {
+    fun week(p: Player, club: Club?, minutes: Int, rng: Random, coachSkills: IntArray? = null, youthCoach: Int? = null): Int {
         if (p.retired) return 0
         val plan = club?.trainingPlan
         val intensity = plan?.intensity ?: Intensity.NORMAL
@@ -91,7 +91,14 @@ object Development {
         val lineArea = plan?.lineFocus?.get(p.mainPosition.line) ?: defaultArea(p.mainPosition.line)
 
         val minutesFactor = 0.4 + 0.6 * min(100, minutes) / 100.0
-        val coach = 0.8 + 0.02 * (club?.coaching ?: 6)
+        // Trener obszaru, który zawodnik ćwiczy (GDD: wzór z Sokkera); juniorów U19 prowadzi trener juniorów.
+        val trainedArea = special ?: lineArea
+        val coachSkill = when {
+            p.isYouth && youthCoach != null -> youthCoach
+            coachSkills != null -> coachSkills[trainedArea.ordinal]
+            else -> club?.coaching ?: 6
+        }
+        val coach = 0.8 + 0.02 * coachSkill
         val facility = 0.85 + 0.3 * ((club?.trainingFacilities ?: 2) - 1) / 9.0
         val personality = 0.8 + 0.4 * ((p[Hidden.PROFESSIONALISM] + p[Hidden.AMBITION]) / 2.0 - 1) / 19.0
         val gap = (p.pa - p.ca).coerceAtLeast(0)
@@ -144,6 +151,7 @@ object Development {
         if (changed) {
             p.ca = PositionRating.currentAbility(p.attrs, p.mainPosition)
             p.pa = max(p.pa, p.ca)
+            p.peakCa = max(p.peakCa, p.ca)
         }
 
         // Uraz na treningu: bazowo ok. 1 na 300 tygodni, rośnie z intensywnością i zmęczeniem.

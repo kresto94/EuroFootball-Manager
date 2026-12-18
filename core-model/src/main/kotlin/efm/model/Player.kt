@@ -90,6 +90,20 @@ class Player(
     var retired: Boolean = false
     /** Tygodnie bez klubu (wolny zawodnik). */
     var weeksFree: Int = 0
+    var contract: Contract? = null
+    var agentId: Int = -1
+    /** Licencja trenerska zdobywana jeszcze w trakcie kariery (szansa na pracę w sztabie po emeryturze). */
+    var licence: Licence = Licence.NONE
+    /** Najwyższe CA w karierze (reputacja po zakończeniu gry). */
+    var peakCa: Int = ca
+    /** Do tego dnia (epoch day) zawodnik nie wraca do rozmów z graczem po zerwanych negocjacjach. */
+    var talksBlockedUntil: Long = 0
+    /** Umowa wstępna (Bosman): klub, do którego przejdzie po wygaśnięciu kontraktu; -1 = brak. */
+    var preContractClubId: Int = -1
+    var preContract: ContractTerms? = null
+    /** Klub z procentem od następnego transferu i ten procent. */
+    var sellOnClubId: Int = -1
+    var sellOnPercent: Int = 0
 
     val available: Boolean get() = injuryDays == 0 && suspendedMatches == 0
 

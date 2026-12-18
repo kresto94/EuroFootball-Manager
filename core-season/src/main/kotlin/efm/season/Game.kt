@@ -1,6 +1,11 @@
 package efm.season
 
 import efm.model.Attr
+import efm.model.ContractTerms
+import efm.model.Economy
+import efm.model.Licence
+import efm.model.Staff
+import efm.model.StaffRole
 import efm.model.Country
 import efm.model.Hidden
 import efm.model.Position
@@ -12,9 +17,11 @@ import efm.model.World
 import efm.sim.Formation
 import efm.sim.Injuries
 import efm.sim.MatchEngine
+import efm.sim.MatchResult
 import efm.sim.SimMode
 import efm.sim.SquadSelector
 import efm.sim.TeamSheet
+import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlin.random.Random
 
@@ -92,44 +99,151 @@ class Game(
 
     fun season(league: League): LeagueSeason = seasons.getValue(league.id)
 
-    // ---------- Tydzień ----------
+    // ---------- Stan gracza ----------
 
-    val lifecycle = Lifecycle(world)
+    val inbox = Inbox()
+    val lifecycle = Lifecycle(this)
+    val market = TransferMarket(this)
+    val staffMarket = StaffMarket(this)
+    /** Klub gracza; null = sama symulacja świata (harness, testy). */
+    var userClubId: Int? = null
+        private set
+    var userManager: Staff? = null
+        private set
+    /** Rodzaje wiadomości, na których zatrzymuje się „Dalej” (ustawienia gracza). */
+    val stopOn: MutableSet<MessageType> = MessageType.entries.filter { it.stopsByDefault }.toMutableSet()
+    /** Skład gracza na najbliższy mecz; null = asystent wybiera sam. Kasowany po meczu. */
+    var userSheet: TeamSheet? = null
+    /**
+     * Mecz gracza liczony na żywo przez interfejs (widok 2D, zmiany na żywo). Null = silnik w trybie pełnym bez podglądu.
+     * Dostaje gotowe składy i seed, zwraca wynik.
+     */
+    var userMatchHandler: ((Fixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
     /** Raport ostatniego przełomu roku i naboru (do testów i harness). */
     var lastLifecycle = LifecycleReport()
         private set
 
     /**
-     * Tydzień liczony dzień po dniu: regeneracja i leczenie, mecze danego dnia (równolegle),
-     * a na końcu trening, szkółki i forma. 1 kwietnia nabór do akademii, 1 lipca przełom roku.
+     * Gracz obejmuje klub. Bez [manager] tworzony jest nowy menedżer gracza (licencja wymagana w lidze klubu).
+     * Dotychczasowy menedżer klubu zostaje bezrobotny.
      */
-    fun advanceWeek(): WeekReport {
-        val t0 = System.nanoTime()
-        val end = date.plusDays(6)
-        val due = seasons.values.flatMap { ls -> ls.fixtures.filter { !it.played && !it.date.isAfter(end) } }
-        val byDay = due.groupBy { it.date }
-        val count = HashMap<SimLevel, Int>()
-        val weekMinutes = HashMap<Int, Int>()
-        val weekRating = HashMap<Int, Double>()
-        val weekRng = Random(world.seed * 31L + date.toEpochDay())
+    fun takeControl(clubId: Int, manager: Staff? = null): Staff {
+        val club = world.club(clubId)
+        val m = manager ?: lifecycle.staffGen.create(world, StaffRole.MANAGER, lifecycle.staffGen.qualityFor(club.reputation),
+            club.countryCode, Licence.requiredFor(world.league(club).level), age = 40)
+        m.isUser = true
+        userManager?.isUser = false
+        staffMarket.hire(m, club, StaffRole.MANAGER, ContractTerms(Economy.staffWage(m, club), 2))
+        userClubId = clubId
+        userManager = m
+        club.trainingPlan.assistant = true
+        return m
+    }
 
-        for (d in 0..6) {
-            val day = date.plusDays(d.toLong())
-            if (d > 0 || firstWeekDone) dailyRecovery()
-            if (day.month == java.time.Month.APRIL && day.dayOfMonth == 1) lifecycle.intakeDay(weekRng, lastLifecycle.also { it.intake = 0 })
-            if (day.month == java.time.Month.JULY && day.dayOfMonth == 1) {
-                lastLifecycle = LifecycleReport(intake = lastLifecycle.intake)
-                lifecycle.rollover(weekRng, lastLifecycle)
+    // ---------- Upływ czasu ----------
+
+    /** Dlaczego „Dalej” się zatrzymało. */
+    sealed class Stop {
+        /** Dzień meczu gracza, przed meczem: skład, taktyka, polecenia, oglądanie albo wynik od razu. */
+        data class MatchDay(val fixture: Fixture) : Stop()
+        data class Messages(val messages: List<Message>) : Stop()
+        /** Limit dni bez zdarzeń (zabezpieczenie). */
+        data object Limit : Stop()
+    }
+
+    private var matchDayShown: LocalDate? = null
+
+    /**
+     * „Dalej” (GDD: Upływ czasu): przewija dzień po dniu do najbliższego zdarzenia, które wymaga decyzji gracza –
+     * dnia meczu jego klubu (zatrzymanie przed meczem) albo wiadomości z rodzaju zaznaczonego w [stopOn].
+     * Bez zdarzeń leci nawet kilka tygodni (np. przerwa zimowa).
+     */
+    fun continueGame(maxDays: Int = 120): Stop {
+        repeat(maxDays) {
+            val user = userClubId
+            if (user != null && matchDayShown != date) {
+                val f = userFixtureOn(date)
+                if (f != null) {
+                    matchDayShown = date
+                    return Stop.MatchDay(f)
+                }
             }
-            val today = byDay[day]?.sortedBy { it.id } ?: continue
-            val sheets = HashMap<Int, Selection>(today.size * 2)
-            for (f in today) {
-                val level = world.simLevel(world.league(f.leagueId))
+            val before = inbox.total
+            advanceDay()
+            val stops = inbox.since(before).filter { it.type in stopOn }
+            if (stops.isNotEmpty()) return Stop.Messages(stops)
+        }
+        return Stop.Limit
+    }
+
+    fun userFixtureOn(d: LocalDate): Fixture? {
+        val user = userClubId ?: return null
+        val league = world.club(user).leagueId
+        return seasons[league]?.fixtures?.firstOrNull { !it.played && it.date == d && (it.home == user || it.away == user) }
+    }
+
+    /** Tydzień = 7 dni (harness, testy wydajności). */
+    fun advanceWeek(): WeekReport {
+        val from = date
+        val t0 = System.nanoTime()
+        val count = HashMap<SimLevel, Int>()
+        val ended = ArrayList<String>()
+        repeat(7) {
+            val r = advanceDay()
+            r.matches.forEach { (k, v) -> count.merge(k, v, Int::plus) }
+            ended += r.seasonsEnded
+        }
+        return WeekReport(from, count, (System.nanoTime() - t0) / 1_000_000, ended)
+    }
+
+    class DayReport(val date: LocalDate, val matches: Map<SimLevel, Int>, val seasonsEnded: List<String>)
+
+    private val weekMinutes = HashMap<Int, Int>()
+    private val weekRating = HashMap<Int, Double>()
+    private var daysPlayed = 0
+
+    /**
+     * Jeden dzień: regeneracja i leczenie, daty specjalne (nabór 1.04, przełom roku 1.07, okna, raty),
+     * transfery AI w oknach, mecze dnia (równolegle), koniec sezonów, wygasające kontrakty (30.06, 31.12).
+     * W niedzielę: trening tygodnia, szkółki, finanse, rynek sztabu.
+     */
+    fun advanceDay(): DayReport {
+        val today = date
+        val rng = Random(world.seed * 31L + today.toEpochDay())
+        if (daysPlayed > 0) dailyRecovery()
+        if (today.dayOfMonth == 1) market.processInstallments(today)
+        if (today.monthValue == 4 && today.dayOfMonth == 1) {
+            lastLifecycle.intake = 0
+            lifecycle.intakeDay(rng, lastLifecycle, today)
+        }
+        if (today.monthValue == 7 && today.dayOfMonth == 1) {
+            lastLifecycle = LifecycleReport(intake = lastLifecycle.intake)
+            lifecycle.rollover(rng, lastLifecycle, today)
+            staffMarket.rollover(rng)
+        }
+        if (today.dayOfMonth == 1 && (today.monthValue == 1 || today.monthValue == 7)) market.warnExpiring(today)
+        userClubId?.let { u ->
+            val c = world.countries.getValue(world.club(u).countryCode)
+            if (TransferWindows.opensToday(c, today)) inbox.post(today, MessageType.WINDOW, "Okno transferowe otwarte")
+            if (TransferWindows.closesToday(c, today)) inbox.post(today, MessageType.WINDOW, "Ostatni dzień okna transferowego")
+        }
+        market.aiDay(today, rng)
+
+        val count = HashMap<SimLevel, Int>()
+        val fixtures = seasons.values.flatMap { ls -> ls.fixtures.filter { !it.played && it.date == today } }.sortedBy { it.id }
+        if (fixtures.isNotEmpty()) {
+            val sheets = HashMap<Int, Selection>(fixtures.size * 2)
+            for (f in fixtures) {
+                val level = levelOf(world.league(f.leagueId))
                 sheets[f.home] = select(f.home, level)
                 sheets[f.away] = select(f.away, level)
             }
-            val outcomes = if (parallel) today.parallelStream().map { play(it, sheets) }.toList()
-            else today.map { play(it, sheets) }
+            val userFixture = fixtures.firstOrNull { it.home == userClubId || it.away == userClubId }
+            val others = fixtures - setOfNotNull(userFixture)
+            val outcomes = ArrayList<Outcome>()
+            userFixture?.let { outcomes += play(it, sheets) }
+            outcomes += if (parallel) others.parallelStream().map { play(it, sheets) }.toList() else others.map { play(it, sheets) }
+            userSheet = null
             for (o in outcomes) {
                 apply(o, sheets)
                 count.merge(o.level, 1, Int::plus)
@@ -139,55 +253,156 @@ class Game(
                 }
             }
         }
-        firstWeekDone = true
-
-        trainingWeek(weekMinutes, weekRating, weekRng)
-        lifecycle.academyWeek(weekRng)
 
         val ended = ArrayList<String>()
         for (country in world.countries.values) {
             val current = world.leaguesOf(country.code).map { seasons.getValue(it.id) }
-            if (current.all { it.finished } && current.maxOf { it.lastDate } <= end) {
+            if (current.all { it.finished } && current.maxOf { it.lastDate } <= today) {
                 endSeason(country)
                 ended += country.code
             }
         }
 
-        date = date.plusDays(7)
-        return WeekReport(end.minusDays(6), count, (System.nanoTime() - t0) / 1_000_000, ended)
+        if ((today.monthValue == 6 && today.dayOfMonth == 30) || (today.monthValue == 12 && today.dayOfMonth == 31)) {
+            market.processExpiries(today, rng)
+            staffMarket.processExpiries(today, rng)
+        }
+        if (today.dayOfWeek == DayOfWeek.MONDAY) staffMarket.midSeasonReview(rng)
+        if (today.dayOfWeek == DayOfWeek.SUNDAY) endOfWeek(rng)
+
+        daysPlayed++
+        date = date.plusDays(1)
+        return DayReport(today, count, ended)
     }
 
-    private var firstWeekDone = false
+    private fun endOfWeek(rng: Random) {
+        trainingWeek(weekMinutes, weekRating, rng)
+        weekMinutes.clear()
+        weekRating.clear()
+        lifecycle.academyWeek(rng)
+        finances()
+        staffMarket.week(rng)
+    }
 
-    /** Dzień: kondycja wraca (szybciej przy wysokiej wytrzymałości, wolniej z wiekiem), urazy się goją. */
-    private fun dailyRecovery() {
-        for (p in world.players) {
-            if (p.retired) continue
-            if (p.condition < 1.0) {
-                val r = 0.06 + 0.004 * p[Attr.STAMINA] - 0.002 * maxOf(0, p.age - 28)
-                p.condition = minOf(1.0, p.condition + r)
-            }
-            if (p.injuryDays > 0) p.injuryDays--
+    /** Tygodniowe finanse (tymczasowo: jeden przychód z reputacji, pensje zawodników i sztabu, kara za brak licencji). */
+    private fun finances() {
+        for (club in world.clubs) {
+            var result = Economy.weeklyIncome(club) - market.wageBill(club)
+            val m = world.manager(club)
+            val required = Licence.requiredFor(world.league(club).level)
+            if (m != null && m.licence < required) result -= (Economy.baseWage(Economy.referenceCa(club.reputation)) * 0.5 * (required.ordinal - m.licence.ordinal)).toLong()
+            club.balance += result
+            club.lastWeekResult = result
         }
     }
 
-    /** Trening tygodnia dla wszystkich zawodników w klubach; asystent odświeża grupę specjalną co 4 tygodnie. */
+    /** Dzień: kondycja wraca (szybciej przy wysokiej wytrzymałości i dobrym trenerze przygotowania), urazy się goją (fizjoterapeuta skraca leczenie). */
+    private fun dailyRecovery() {
+        val medicine = IntArray(world.clubs.size) { staffMarket.medicine(world.clubs[it]) }
+        val fitness = IntArray(world.clubs.size) { staffMarket.fitness(world.clubs[it]) }
+        val rng = Random(world.seed * 17L + date.toEpochDay())
+        for (p in world.players) {
+            val club = p.clubId
+            if (p.condition < 1.0) {
+                val r = 0.06 + 0.004 * p[Attr.STAMINA] - 0.002 * maxOf(0, p.age - 28) + (if (club >= 0) 0.002 * (fitness[club] - 10) else 0.0)
+                p.condition = minOf(1.0, p.condition + r)
+            }
+            if (p.injuryDays > 0) {
+                p.injuryDays--
+                if (club >= 0 && p.injuryDays > 0 && rng.nextDouble() < medicine[club] / 80.0) p.injuryDays--
+            }
+        }
+    }
+
+    /** Trening tygodnia; asystent odświeża grupę specjalną co 4 tygodnie. Trener obszaru z kadry szkoleniowej klubu. */
     private fun trainingWeek(minutes: Map<Int, Int>, ratings: Map<Int, Double>, rng: Random) {
         val refreshPlans = date.toEpochDay() / 7 % 4 == 0L
+        val skills = arrayOfNulls<IntArray>(world.clubs.size)
+        val youth = IntArray(world.clubs.size)
         for (club in world.clubs) {
             if (club.trainingPlan.assistant && (refreshPlans || club.trainingPlan.specialGroup.isEmpty())) {
                 Development.assistantPlan(club.trainingPlan, world.squad(club))
             }
+            skills[club.id] = staffMarket.coachSkills(club)
+            youth[club.id] = staffMarket.youthCoaching(club)
         }
+        val pops = ArrayList<String>()
+        val user = userClubId
         for (p in world.players) {
-            if (p.retired) continue
             val club = if (p.clubId >= 0) world.club(p.clubId) else null
             if (club == null) p.weeksFree++
             val m = minutes[p.id] ?: if (p.isYouth) 70 else 0
-            val injury = Development.week(p, club, m, rng)
-            if (injury > 0) p.injuryDays = maxOf(p.injuryDays, injury)
+            val before = if (club?.id == user) p.attrs.copyOf() else null
+            val injury = Development.week(p, club, m, rng, club?.let { skills[it.id] }, club?.let { youth[it.id] })
+            if (injury > 0) {
+                p.injuryDays = maxOf(p.injuryDays, injury)
+                if (club?.id == user) inbox.post(date, MessageType.INJURY, "${p.name}: uraz na treningu, ${injury} dni")
+            }
+            if (before != null) {
+                for (a in Attr.entries) {
+                    val d = p.attrs[a.ordinal] - before[a.ordinal]
+                    if (d != 0) pops += "${p.name}: ${a.label} ${if (d > 0) "+" else ""}$d"
+                }
+            }
             if (club != null) Development.updateForm(p, ratings[p.id], rng)
         }
+        if (pops.isNotEmpty()) inbox.post(date, MessageType.TRAINING, "Trening: ${pops.size} zmian atrybutów", pops.joinToString("\n"))
+    }
+
+    // ---------- Negocjacje gracza ----------
+
+    /** Wynik otwarcia rozmów: rozmowy albo powód odmowy. */
+    sealed class Opening<out T> {
+        data class Ok<T>(val talks: T) : Opening<T>()
+        data class Refused(val reason: String) : Opening<Nothing>()
+    }
+
+    /** Rozmowy z klubem o transferze zawodnika (tylko w otwartym oknie; z wolnymi zawodnikami od razu kontrakt). */
+    fun bidFor(p: Player): Opening<ClubTalks> {
+        val buyer = world.club(checkNotNull(userClubId) { "Gracz nie prowadzi klubu" })
+        if (p.clubId == buyer.id) return Opening.Refused("To zawodnik twojego klubu.")
+        if (p.clubId < 0) return Opening.Refused("Wolny zawodnik: od razu rozmowy kontraktowe.")
+        if (!TransferWindows.isOpen(world.countries.getValue(buyer.countryCode), date)) return Opening.Refused("Okno transferowe jest zamknięte.")
+        market.refusalReason(p, buyer)?.let { return Opening.Refused(it) }
+        return Opening.Ok(ClubTalks(this, p, buyer))
+    }
+
+    /**
+     * Rozmowy kontraktowe bez kwoty transferu: przedłużenie, wolny zawodnik albo umowa wstępna
+     * (Bosman: kontrakt kończy się za mniej niż 6 miesięcy).
+     */
+    fun contractTalks(p: Player): Opening<PlayerTalks> {
+        val club = world.club(checkNotNull(userClubId) { "Gracz nie prowadzi klubu" })
+        if (p.talksBlockedUntil > date.toEpochDay()) return Opening.Refused("${p.name} nie chce teraz rozmawiać.")
+        val kind = when {
+            p.clubId == club.id -> TalkKind.RENEWAL
+            p.clubId < 0 -> TalkKind.FREE_AGENT
+            (p.contract?.daysLeft(date) ?: 999) <= 183 && p.preContractClubId < 0 -> TalkKind.PRE_CONTRACT
+            else -> return Opening.Refused("${p.name} ma ważny kontrakt: najpierw porozum się z klubem.")
+        }
+        if (kind != TalkKind.RENEWAL) market.refusalReason(p, club)?.let { return Opening.Refused(it) }
+        return Opening.Ok(PlayerTalks(this, p, club, kind, null))
+    }
+
+    /** Rozmowy z kandydatem do sztabu (bezrobotnym albo zatrudnionym gdzie indziej – wtedy z odstępnym). */
+    fun staffTalks(s: Staff, role: StaffRole): Opening<StaffTalks> {
+        val club = world.club(checkNotNull(userClubId) { "Gracz nie prowadzi klubu" })
+        if (s.isUser) return Opening.Refused("To ty.")
+        if (role == StaffRole.MANAGER) return Opening.Refused("Menedżerem jesteś ty.")
+        if (s.clubId >= 0 && world.club(s.clubId).reputation > club.reputation + 10) return Opening.Refused("${s.name} nie zamieni silniejszego klubu na twój.")
+        return Opening.Ok(StaffTalks(this, s, club, role))
+    }
+
+    fun respondToBid(bidId: Int, accept: Boolean, counterFee: Long? = null): String = market.respondToBid(bidId, accept, counterFee)
+
+    fun releasePlayer(p: Player) {
+        require(p.clubId == userClubId)
+        market.release(p, date)
+    }
+
+    fun dismissStaff(s: Staff) {
+        require(s.clubId == userClubId && !s.isUser)
+        staffMarket.dismiss(s, compensation = true)
     }
 
     // ---------- Wybór składu ----------
@@ -216,6 +431,13 @@ class Game(
         return Selection(eleven, bench, suspended)
     }
 
+    /** Liga klubu gracza zawsze w pełnej symulacji (GDD: objęcie klubu w III lub IV lidze). */
+    fun levelOf(league: League): SimLevel {
+        val l = world.simLevel(league)
+        val user = userClubId ?: return l
+        return if (l == SimLevel.INTERMEDIATE && world.club(user).leagueId == league.id) SimLevel.FULL else l
+    }
+
     private fun strength(eleven: List<Player>) = eleven.sumOf { it.ca }.toDouble() / eleven.size
 
     // ---------- Pojedynczy mecz ----------
@@ -228,17 +450,23 @@ class Game(
 
     private fun play(f: Fixture, sheets: Map<Int, Selection>): Outcome {
         val league = world.league(f.leagueId)
-        val level = world.simLevel(league)
+        val level = levelOf(league)
         val seed = world.seed * 1_000_003L + f.id
         val home = sheets.getValue(f.home)
         val away = sheets.getValue(f.away)
         return when (level) {
             SimLevel.FULL -> {
-                val r = engine.play(
-                    TeamSheet(world.club(f.home).name, home.eleven, FORMATION, bench = home.bench),
-                    TeamSheet(world.club(f.away).name, away.eleven, FORMATION, bench = away.bench),
-                    seed, SimMode.COARSE,
-                )
+                val user = userClubId
+                var hs = TeamSheet(world.club(f.home).name, home.eleven, FORMATION, bench = home.bench)
+                var aws = TeamSheet(world.club(f.away).name, away.eleven, FORMATION, bench = away.bench)
+                val isUser = user != null && (f.home == user || f.away == user)
+                if (isUser) userSheet?.let { if (f.home == user) hs = it else aws = it }
+                val handler = userMatchHandler
+                val r = when {
+                    isUser && handler != null -> handler(f, hs, aws, seed)
+                    isUser -> engine.play(hs, aws, seed, SimMode.FULL)
+                    else -> engine.play(hs, aws, seed, SimMode.COARSE)
+                }
                 Outcome(f, level, r.homeGoals, r.awayGoals, r.ratings.map {
                     Entry(it.playerId, it.minutes, it.goals, it.assists, it.rating, it.yellowCards, it.redCard, it.injuryDays, it.endCondition)
                 })
@@ -332,8 +560,12 @@ class Game(
             if (!l.rating.isNaN()) { s.ratingSum += l.rating; s.rated++ }
             val p = world.player(l.playerId)
             if (!l.endCondition.isNaN()) p.condition = l.endCondition
-            if (l.injuryDays > 0) p.injuryDays = maxOf(p.injuryDays, l.injuryDays)
+            if (l.injuryDays > 0) {
+                p.injuryDays = maxOf(p.injuryDays, l.injuryDays)
+                if (p.clubId == userClubId) inbox.post(f.date, MessageType.INJURY, "${p.name}: kontuzja, ok. ${l.injuryDays} dni")
+            }
             val secondYellow = l.red && l.yellow >= 2
+            val suspendedBefore = p.suspendedMatches
             if (l.red) {
                 s.reds++
                 p.suspendedMatches += if (secondYellow) 1 else 2
@@ -342,6 +574,9 @@ class Game(
                 val before = s.yellows
                 s.yellows += l.yellow
                 if (s.yellows / 4 > before / 4) p.suspendedMatches++
+            }
+            if (p.suspendedMatches > suspendedBefore && p.clubId == userClubId) {
+                inbox.post(f.date, MessageType.SUSPENSION, "${p.name}: zawieszenie na ${p.suspendedMatches} mecz(e)")
             }
         }
     }
@@ -391,12 +626,24 @@ class Game(
             check(down.size == up.size) { "${country.name}: ${down.size} spadków z poziomu $level, ${up.size} awansów" }
             move(down, from = upper, to = lower)
             move(up, from = lower, to = upper)
+            // Awans podnosi reputację (a z nią przychody i pensje), spadek ją obniża.
+            for (id in up) world.club(id).let { it.reputation = (it.reputation + 3).coerceAtMost(100) }
+            for (id in down) world.club(id).let { it.reputation = (it.reputation - 3).coerceAtLeast(1) }
         }
         for (level in leagues.map { it.level }.distinct()) rebalance(leagues.filter { it.level == level })
 
         for (league in leagues) {
             history += SeasonOutcome(country.code, year, league.id, standings.getValue(league.id).first(),
                 promotedFrom.getValue(league.id), relegatedFrom.getValue(league.id), playoffWinner[league.id])
+        }
+
+        for (league in leagues) staffMarket.seasonReview(league.id, standings.getValue(league.id), rng)
+        userClubId?.let { u ->
+            val league = leagues.firstOrNull { standings.getValue(it.id).contains(u) }
+            if (league != null) {
+                val pos = standings.getValue(league.id).indexOf(u) + 1
+                inbox.post(date, MessageType.SEASON, "Koniec sezonu: ${world.club(u).name} na $pos. miejscu (${league.fullName})")
+            }
         }
 
         val next = year + 1

@@ -1,6 +1,9 @@
 package efm.gen
 
 import efm.model.Club
+import efm.model.Economy
+import efm.model.SquadRole
+import java.time.LocalDate
 import efm.model.Country
 import efm.model.League
 import efm.model.Position
@@ -13,10 +16,11 @@ import kotlin.random.Random
  * Generator świata (GDD: Świat gry). Polska: 5 poziomów, 254 kluby. Pozostałe 48 krajów z pliku
  * data/countries/countries.json: 1–3 poziomy. Ten sam seed daje ten sam świat.
  */
-class WorldGenerator(private val seed: Long) {
+class WorldGenerator(private val seed: Long, private val start: LocalDate = LocalDate.of(2026, 7, 1)) {
     private val rng = Random(seed)
     private val names = DataFiles.names()
     private val players = PlayerGenerator(rng, names)
+    private val staffGen = StaffGenerator(rng, players)
 
     /** Sama Polska (testy, szybkie prototypy). */
     fun generatePoland(): World {
@@ -24,6 +28,7 @@ class WorldGenerator(private val seed: Long) {
         buildPoland(world)
         world.activeCountries += "POL"
         for (club in world.clubs) generateSquad(world, club)
+        finishWorld(world)
         return world
     }
 
@@ -40,7 +45,23 @@ class WorldGenerator(private val seed: Long) {
         world.activeCountries += "POL"
         world.activeCountries += active
         for (club in world.clubs) generateSquad(world, club)
+        finishWorld(world)
         return world
+    }
+
+    /** Agenci, kontrakty, sztab i finanse startowe. */
+    private fun finishWorld(world: World) {
+        staffGen.createAgents(world, maxOf(20, world.players.size / 40))
+        for (club in world.clubs) {
+            val seniors = world.squad(club).filter { !it.isYouth }.sortedByDescending { it.ca }
+            for ((rank, p) in seniors.withIndex()) staffGen.initialContract(world, p, club, staffGen.roleFor(rank, p.age), start)
+            for (p in world.squad(club).filter { it.isYouth }) staffGen.initialContract(world, p, club, SquadRole.PROSPECT, start)
+            staffGen.staffClub(world, club, start)
+            val bill = world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
+            club.incomeBase = (bill / 0.8 * (0.97 + 0.1 * rng.nextDouble())).toLong()
+            club.incomeReputation = club.reputation
+            club.balance = (club.incomeBase * 52 * 0.2 * (0.5 + rng.nextDouble())).toLong()
+        }
     }
 
     // ---------- Polska ----------
@@ -255,8 +276,7 @@ class WorldGenerator(private val seed: Long) {
         val nationality = nationalityFor(world, club, level, isYouth)
         val p = players.create(pos, ca, age, nationality, club.id, isYouth)
         if (isYouth) p.homegrownClubId = club.id
-        check(p.id == world.players.size)
-        world.players += p
+        world.addPlayer(p)
         club.playerIds += p.id
     }
 
