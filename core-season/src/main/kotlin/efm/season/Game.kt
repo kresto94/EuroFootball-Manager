@@ -21,6 +21,7 @@ import efm.sim.MatchEngine
 import efm.sim.MatchResult
 import efm.sim.SimMode
 import efm.sim.SquadSelector
+import efm.sim.TeamInstructions
 import efm.sim.TeamSheet
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -139,11 +140,14 @@ class Game(
     val stopOn: MutableSet<MessageType> = MessageType.entries.filter { it.stopsByDefault }.toMutableSet()
     /** Skład gracza na najbliższy mecz; null = asystent wybiera sam. Kasowany po meczu. */
     var userSheet: TeamSheet? = null
+    /** Ustawienie i instrukcje gracza (ekran taktyki), zapamiętywane między meczami. */
+    var userFormation: Formation = FORMATION
+    var userInstructions: TeamInstructions = TeamInstructions()
     /**
      * Mecz gracza liczony na żywo przez interfejs (widok 2D, zmiany na żywo). Null = silnik w trybie pełnym bez podglądu.
      * Dostaje gotowe składy i seed, zwraca wynik.
      */
-    var userMatchHandler: ((Fixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
+    @Transient var userMatchHandler: ((Fixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
     /** Raport ostatniego przełomu roku i naboru (do testów i harness). */
     var lastLifecycle = LifecycleReport()
         private set
@@ -271,6 +275,15 @@ class Game(
     private var nationalDayShown: LocalDate? = null
 
     /**
+     * Po wczytaniu zapisu: dzień meczu gracza znów zatrzymuje „Dalej” przed meczem (zapis powstaje po zatrzymaniu,
+     * więc bez tego mecz po wczytaniu rozegrałby się bez ekranu przedmeczowego).
+     */
+    fun afterLoad() {
+        matchDayShown = null
+        nationalDayShown = null
+    }
+
+    /**
      * „Dalej” (GDD: Upływ czasu): przewija dzień po dniu do najbliższego zdarzenia, które wymaga decyzji gracza –
      * dnia meczu jego klubu (zatrzymanie przed meczem) albo wiadomości z rodzaju zaznaczonego w [stopOn].
      * Bez zdarzeń leci nawet kilka tygodni (np. przerwa zimowa).
@@ -366,7 +379,7 @@ class Game(
             val others = fixtures - setOfNotNull(userFixture)
             val outcomes = ArrayList<Outcome>()
             userFixture?.let { outcomes += play(it, sheets) }
-            outcomes += if (parallel) others.parallelStream().map { play(it, sheets) }.toList() else others.map { play(it, sheets) }
+            outcomes += if (parallel) others.parallelStream().map { play(it, sheets) }.collect(java.util.stream.Collectors.toList()) else others.map { play(it, sheets) }
             userSheet = null
             for (o in outcomes) {
                 apply(o, sheets)
@@ -682,6 +695,18 @@ class Game(
         }
     }
 
+    /**
+     * Proponowany skład gracza pod jego ustawienie i instrukcje: jedenastka (w kolejności slotów) i ławka.
+     * Ekran przedmeczowy pokazuje go i pozwala zamieniać zawodników; zmieniony skład trafia do [userSheet].
+     */
+    fun suggestedSheet(): TeamSheet {
+        val club = checkNotNull(userClubId) { "Gracz nie prowadzi klubu" }
+        val sel = select(club, SimLevel.FULL)
+        return TeamSheet(world.club(club).name, sel.eleven, userFormation, instructions = userInstructions, bench = sel.bench)
+    }
+
+    private fun formationOf(clubId: Int): Formation = if (clubId == userClubId) userFormation else FORMATION
+
     private class Selection(val eleven: List<Player>, val bench: List<Player>, val suspended: List<Player>)
 
     /**
@@ -701,7 +726,7 @@ class Game(
         if (pool.size < 11) pool = squad
         val fresh = pool.filter { it.condition >= 0.72 }
         val firstPick = if (fresh.size >= 11 && fresh.any { it.mainPosition == Position.GK }) fresh else pool
-        val eleven = SquadSelector.bestEleven(firstPick, FORMATION)
+        val eleven = SquadSelector.bestEleven(firstPick, formationOf(clubId))
         val bench = if (level == SimLevel.BACKGROUND) emptyList() else SquadSelector.bench(pool, eleven)
         return Selection(eleven, bench, suspended)
     }
@@ -787,8 +812,10 @@ class Game(
         return when (level) {
             SimLevel.FULL -> {
                 val user = userClubId
-                var hs = TeamSheet(world.club(f.home).name, home.eleven, FORMATION, bench = home.bench)
-                var aws = TeamSheet(world.club(f.away).name, away.eleven, FORMATION, bench = away.bench)
+                var hs = TeamSheet(world.club(f.home).name, home.eleven, formationOf(f.home), bench = home.bench,
+                    instructions = if (f.home == user) userInstructions else TeamInstructions())
+                var aws = TeamSheet(world.club(f.away).name, away.eleven, formationOf(f.away), bench = away.bench,
+                    instructions = if (f.away == user) userInstructions else TeamInstructions())
                 val isUser = user != null && (f.home == user || f.away == user)
                 if (isUser) userSheet?.let { if (f.home == user) hs = it else aws = it }
                 val handler = userMatchHandler

@@ -1,0 +1,258 @@
+package efm.app
+
+import android.util.Log
+import efm.gen.WorldGenerator
+import efm.model.World
+import efm.season.Fixture
+import efm.season.Game
+import efm.season.ManagerBackground
+import efm.season.Message
+import efm.season.NationalFixture
+import efm.season.SaveGame
+import efm.season.SaveInfo
+import efm.sim.MatchEngine
+import efm.sim.MatchResult
+import efm.sim.SimMode
+import efm.sim.TeamSheet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.time.LocalDate
+import java.util.concurrent.Executors
+
+/** Ekrany aplikacji (nawigacja stanem, bez biblioteki nawigacji). */
+sealed interface Screen {
+    data class Title(val save: SaveInfo?) : Screen
+    data class NewGame(val world: World) : Screen
+    data object Hub : Screen
+    /** Dzień meczu gracza: skład, taktyka, oglądanie albo wynik od razu. */
+    data class PreMatch(val fixture: Fixture?, val national: NationalFixture?) : Screen
+    data class Live(val session: LiveSession) : Screen
+    data class Result(val title: String, val result: MatchResult, val userTeam: Int) : Screen
+}
+
+/** Trwa praca w wątku gry (symulacja, tworzenie świata, zapis): ekran pokazuje postęp i blokuje akcje. */
+data class Busy(val text: String, val date: LocalDate? = null)
+
+/**
+ * Most między interfejsem a silnikiem. Cały stan gry ([Game]) zmienia się w jednym wątku gry, a interfejs czyta go
+ * tylko wtedy, gdy wątek gry nic nie liczy ([busy] == null) – wtedy ekrany są zasłonięte ekranem postępu.
+ * Krótkie akcje gracza (oferta, zmiana taktyki) wykonują się w wątku interfejsu, też tylko przy wolnym wątku gry.
+ */
+class GameController(private val dir: File) {
+    private val executor = Executors.newSingleThreadExecutor { r ->
+        // Duży stos: zapis gry (Kryo) schodzi rekurencyjnie po grafie obiektów.
+        Thread(null, r, "efm-game", 64L shl 20)
+    }
+    private val gameDispatcher = executor.asCoroutineDispatcher()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val engine = MatchEngine()
+
+    var game: Game? = null
+        private set
+
+    val screen = MutableStateFlow<Screen>(Screen.Title(null))
+    val busy = MutableStateFlow<Busy?>(null)
+    /** Licznik zmian stanu gry: ekrany czytające [game] odświeżają się po każdej zmianie. */
+    val version = MutableStateFlow(0)
+    val toasts = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** Wiadomości, na których zatrzymało się „Dalej” (pokazywane na pulpicie). */
+    val stopMessages = MutableStateFlow<List<Message>>(emptyList())
+
+    private val saveFile get() = File(dir, "kariera.efm")
+
+    init {
+        scope.launch {
+            val info = withContext(gameDispatcher) { runCatching { saveFile.takeIf { it.exists() }?.inputStream()?.buffered()?.use { SaveGame.readInfo(it) } }.getOrNull() }
+            if (screen.value is Screen.Title) screen.value = Screen.Title(info)
+        }
+    }
+
+    fun changed() { version.value++ }
+
+    fun toast(text: String) { toasts.tryEmit(text) }
+
+    /** Praca w wątku gry z ekranem postępu. */
+    private fun work(text: String, block: suspend () -> Unit) {
+        if (busy.value != null) return
+        busy.value = Busy(text)
+        scope.launch {
+            try {
+                withContext(gameDispatcher) { block() }
+            } catch (e: Throwable) {
+                Log.e("EFM", "Błąd w wątku gry", e)
+                toast("Błąd: ${e.message ?: e.javaClass.simpleName}")
+            } finally {
+                busy.value = null
+                changed()
+            }
+        }
+    }
+
+    private suspend fun main(block: () -> Unit) = withContext(Dispatchers.Main) { block() }
+
+    // ---------- Nowa gra, wczytanie, zapis ----------
+
+    fun newWorld() = work("Tworzenie świata: 49 krajów, ok. 1700 klubów…") {
+        val world = WorldGenerator(System.nanoTime() and 0xFFFFFFFFL).generate()
+        main { screen.value = Screen.NewGame(world) }
+    }
+
+    fun startAtClub(world: World, clubId: Int, firstName: String, lastName: String) = work("Przygotowanie sezonu…") {
+        val g = Game(world)
+        val m = g.takeControl(clubId)
+        rename(m, firstName, lastName)
+        begin(g)
+    }
+
+    fun startUnemployed(world: World, background: ManagerBackground, nationality: String, age: Int, firstName: String, lastName: String) =
+        work("Przygotowanie sezonu…") {
+            val g = Game(world)
+            val m = g.startUnemployed(background, nationality, age)
+            rename(m, firstName, lastName)
+            begin(g)
+        }
+
+    private fun rename(m: efm.model.Staff, first: String, last: String) {
+        if (first.isNotBlank()) m.firstName = first.trim()
+        if (last.isNotBlank()) m.lastName = last.trim()
+    }
+
+    private suspend fun begin(g: Game) {
+        game = g
+        save(g)
+        main {
+            stopMessages.value = emptyList()
+            screen.value = Screen.Hub
+        }
+    }
+
+    fun load() = work("Wczytywanie kariery…") {
+        val g = saveFile.inputStream().buffered(1 shl 16).use { SaveGame.read(it) }
+        g.afterLoad()
+        game = g
+        main { screen.value = Screen.Hub }
+    }
+
+    /** Zapis do pliku tymczasowego i podmiana: przerwany zapis nie niszczy poprzedniego. */
+    private fun save(g: Game) {
+        val tmp = File(dir, "kariera.efm.tmp")
+        tmp.outputStream().buffered(1 shl 16).use { SaveGame.write(g, it) }
+        if (!tmp.renameTo(saveFile)) {
+            saveFile.delete()
+            tmp.renameTo(saveFile)
+        }
+    }
+
+    fun saveNow() = work("Zapis…") { game?.let { save(it) } }
+
+    /** Zapis i powrót do menu głównego. */
+    fun exitToTitle() = work("Zapis…") {
+        game?.let { save(it) }
+        game = null
+        val info = runCatching { saveFile.inputStream().buffered().use { SaveGame.readInfo(it) } }.getOrNull()
+        main { screen.value = Screen.Title(info) }
+    }
+
+    fun toTitle() {
+        if (busy.value != null) return
+        game = null
+        scope.launch {
+            val info = withContext(gameDispatcher) { runCatching { saveFile.takeIf { it.exists() }?.inputStream()?.buffered()?.use { SaveGame.readInfo(it) } }.getOrNull() }
+            screen.value = Screen.Title(info)
+        }
+    }
+
+    // ---------- Upływ czasu ----------
+
+    /** „Dalej”: dzień po dniu do najbliższego zdarzenia (GDD: Upływ czasu), potem autozapis. */
+    fun advance() {
+        if (busy.value != null) return
+        stopMessages.value = emptyList()
+        advanceDays()
+    }
+
+    private fun advanceDays() = work("Symulacja…") {
+        val g = checkNotNull(game)
+        var stop: Game.Stop
+        var days = 0
+        while (true) {
+            stop = g.continueGame(1)
+            busy.value = Busy("Symulacja…", g.date)
+            if (stop !is Game.Stop.Limit || ++days >= 120) break
+        }
+        save(g)
+        main { handle(stop) }
+    }
+
+    private fun handle(stop: Game.Stop) {
+        when (stop) {
+            is Game.Stop.MatchDay -> screen.value = Screen.PreMatch(stop.fixture, null)
+            is Game.Stop.NationalMatchDay -> screen.value = Screen.PreMatch(null, stop.fixture)
+            is Game.Stop.Messages -> {
+                stopMessages.value = stop.messages
+                screen.value = Screen.Hub
+            }
+            Game.Stop.Limit -> screen.value = Screen.Hub
+        }
+    }
+
+    /**
+     * Mecz gracza: [watch] = widok 2D na żywo, inaczej wynik od razu (ten sam silnik w trybie pełnym).
+     * [sheet] = skład ustawiony na ekranie przedmeczowym (null = asystent).
+     * Gra liczy cały dzień meczowy (pozostałe mecze równolegle) i pokazuje wynik.
+     */
+    fun playMatch(watch: Boolean, sheet: TeamSheet?) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
+        val g = checkNotNull(game)
+        var outcome: Screen.Result? = null
+        fun handler(title: String, userIsHome: Boolean): (TeamSheet, TeamSheet, Long) -> MatchResult = { hs, aws, seed ->
+            val userTeam = if (userIsHome) 0 else 1
+            val r = if (watch) {
+                val session = LiveSession(engine, hs, aws, seed, userTeam, title, teamColor(g, hs.name, true), teamColor(g, aws.name, false))
+                session.runBlocking { scope.launch { screen.value = Screen.Live(session) } }
+            } else engine.play(hs, aws, seed, SimMode.FULL)
+            outcome = Screen.Result(title, r, userTeam)
+            r
+        }
+        g.userMatchHandler = { f, hs, aws, seed -> handler(fixtureTitle(g, f), f.home == g.userClubId)(hs, aws, seed) }
+        g.national.userMatchHandler = { f, hs, aws, seed -> handler("${f.comp.label}: ${f.stage}", f.home == g.national.userTeam)(hs, aws, seed) }
+        g.userSheet = sheet
+        val stop = try {
+            g.continueGame(1)
+        } finally {
+            g.userMatchHandler = null
+            g.national.userMatchHandler = null
+        }
+        save(g)
+        main {
+            if (stop is Game.Stop.Messages) stopMessages.value = stop.messages
+            screen.value = outcome ?: Screen.Hub
+        }
+    }
+
+    fun closeResult() {
+        screen.value = Screen.Hub
+    }
+
+    // ---------- Pomocnicze ----------
+
+    fun fixtureTitle(g: Game, f: Fixture): String =
+        if (f.isCup) "${g.cup(f.cupId).name}${if (f.stage.isNotEmpty()) ", ${f.stage}" else ""}"
+        else "${g.world.league(f.leagueId).fullName}, ${f.round}. kolejka"
+
+    private fun teamColor(g: Game, name: String, home: Boolean): Long {
+        val club = g.world.clubs.firstOrNull { it.name == name } ?: return if (home) 0xFFD32F2FL else 0xFF1565C0L
+        return parseColor(club.primaryColor, if (home) 0xFFD32F2FL else 0xFF1565C0L)
+    }
+
+    companion object {
+        fun parseColor(hex: String, fallback: Long): Long =
+            runCatching { 0xFF000000L or hex.removePrefix("#").toLong(16) }.getOrDefault(fallback)
+    }
+}

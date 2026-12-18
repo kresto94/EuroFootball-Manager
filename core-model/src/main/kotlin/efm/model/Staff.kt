@@ -42,8 +42,8 @@ enum class StaffAttr(val label: String) {
  */
 class Staff(
     val id: Int,
-    val firstName: String,
-    val lastName: String,
+    var firstName: String,
+    var lastName: String,
     val nationality: String,
     var age: Int,
     var role: StaffRole,

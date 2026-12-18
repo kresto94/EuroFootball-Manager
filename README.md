@@ -6,7 +6,7 @@ Pełny projekt gry: [`docs/GDD.md`](docs/GDD.md).
 
 ## Stan
 
-Fazy 1–7 z planu: silnik, świat, sezony, trening i akademia, transfery, kontrakty, negocjacje, sztab, finanse, stadion i zarząd, puchary krajowe i europejskie, reprezentacje oraz kariera menedżera; bez interfejsu.
+Fazy 1–8 z planu: silnik, świat, sezony, trening i akademia, transfery, kontrakty, negocjacje, sztab, finanse, stadion i zarząd, puchary krajowe i europejskie, reprezentacje, kariera menedżera oraz pierwsza grywalna wersja aplikacji na Androida.
 
 | Moduł | Zawartość |
 |---|---|
@@ -15,8 +15,7 @@ Fazy 1–7 z planu: silnik, świat, sezony, trening i akademia, transfery, kontr
 | `core-sim` | Silnik meczu z ciągłym ruchem (krok 0,1 s, boisko 105×68 m), mapa taktyczna 7×5 stref, tryby FULL / COARSE; spalone, faule, kartki, karne, rzuty wolne i rożne, kontuzje, zmęczenie; zmiany na żywo (`LiveMatch`), polecenia warunkowe i asystent |
 | `core-season` | Terminarze (każdy z każdym), kalendarz (jesień–wiosna / wiosna–jesień, przerwa zimowa), tabele, szybki model meczu, awanse, spadki i baraże; tydzień liczony dzień po dniu (regeneracja, urazy, zawieszenia, rotacja zmęczonych), mecze danego dnia równolegle; trening i regres z wiekiem, szkółka, nabór 1 kwietnia, emerytury i uzupełnianie kadr 1 lipca; „Dalej” do najbliższego zdarzenia (`continueGame`), skrzynka wiadomości; rynek transferowy AI, negocjacje z klubami, zawodnikami i sztabem, raty, klauzule, Bosman; karuzela trenerska, emeryci w sztabie; finanse (dzień meczowy, ceny, TV, sponsorzy, kredyty, budowy, licencje, kryzys, inwestycje AI) i zarząd (cel, budżety, zaufanie, zwolnienie); puchary krajowe i superpuchary, 3 puchary europejskie z eliminacjami, fazą ligową i fazą pucharową, Superpuchar Europy, ranking krajów, nagrody, dogrywki i karne; reprezentacje (`National`: ranking Elo, okna FIFA z przerwą w lidze, Liga Federacji z awansami i turniejem finałowym, eliminacje i Mistrzostwa Europy co 4 lata, powołania, selekcjonerzy AI i ich zwolnienia, progi reputacji dla gracza); kariera menedżera (`ManagerCareer`: start w klubie lub jako bezrobotny z tłem zawodniczym, reputacja w każdym kraju i w Europie, aplikacje, rozmowy kwalifikacyjne, oferty i wygasające kontrakty, odszkodowania, zmiana kraju z limitem 8 aktywnych, języki, kursy licencyjne, oszczędności, osiągnięcia, emerytura do 85 lat) |
 | `balance-harness` | Narzędzie do strojenia: sezony, wpływ atrybutów, kalibracja szybkiego modelu, symulacja całego świata |
-
-Moduł `app` (Jetpack Compose, widok 2D na żywo, orientacja pionowa i pozioma) powstanie w kolejnej fazie.
+| `app` | Aplikacja na Androida (Jetpack Compose, minSdk 26): nowa gra (klub albo start bez pracy), pulpit z „Dalej”, kadra, taktyka, akademia, trening, tabele, terminarze, puchary, reprezentacje, rynek z negocjacjami, finanse, stadion z budową sektorów, sztab, kariera i oferty pracy; ekran przedmeczowy ze zmianą składu; mecz 2D na żywo (płynna animacja, prędkość 1–30×, pauza, zmiany i nastawienie w trakcie, pominięcie do końca); wynik z ocenami; zapis automatyczny po każdym „Dalej” (`SaveGame`, Kryo + kompresja, ok. 10 MB). Każdy ekran ma układ pionowy i poziomy (w poziomie boczna nawigacja i dwa panele, mecz na całym ekranie). |
 
 ## Uruchamianie
 
@@ -34,7 +33,10 @@ Wymagany JDK 17+.
 ./gradlew :balance-harness:run --args="drift 5"         # skąd bierze się zmiana poziomu lig: źródła zawodników, rozwój, finanse
 ```
 
-APK będzie budowane lokalnie w Android Studio albo przez GitHub Actions.
+### Aplikacja
+
+- **Z GitHub Actions (bez instalowania czegokolwiek):** każdy push na `main` buduje APK (`.github/workflows/android.yml`). W repozytorium: zakładka *Actions* → ostatnie uruchomienie *Android APK* → sekcja *Artifacts* → `eurofootball-manager-apk`. Rozpakuj ZIP, skopiuj `app-debug.apk` na telefon i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł).
+- **Lokalnie:** Android Studio albo Android SDK (platforma 35) z `sdk.dir` w `local.properties` lub zmienną `ANDROID_HOME`, potem `./gradlew :app:assembleDebug`. Bez SDK moduł `app` jest pomijany, a reszta projektu buduje się normalnie.
 
 ## Dane
 

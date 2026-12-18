@@ -1,0 +1,103 @@
+package efm.app
+
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/**
+ * Przejście przez aplikację jak gracz: nowa gra, wybór klubu, wszystkie zakładki, „Dalej” do dnia meczu,
+ * mecz na żywo, wynik, zapis i wczytanie kariery.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
+class AppFlowTest {
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    private val c get() = (ApplicationProvider.getApplicationContext<EfmApp>()).controller
+
+    private fun waitFor(timeoutMs: Long = 120_000, what: String, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (!cond()) {
+            check(System.currentTimeMillis() < end) { "Nie doczekano się: $what (ekran ${c.screen.value}, busy ${c.busy.value})" }
+            rule.mainClock.advanceTimeBy(50)
+            Thread.sleep(20)
+        }
+        rule.mainClock.advanceTimeBy(100)
+    }
+
+    private fun click(text: String) {
+        rule.onAllNodesWithText(text).onFirst().performClick()
+        rule.mainClock.advanceTimeBy(100)
+    }
+
+    @Test
+    fun nowaGraMeczZapisIOdczyt() {
+        rule.mainClock.autoAdvance = false
+        waitFor(what = "ekran tytułowy") { c.screen.value is Screen.Title }
+        click("Nowa gra")
+        waitFor(what = "świat") { c.screen.value is Screen.NewGame && c.busy.value == null }
+        val world = (c.screen.value as Screen.NewGame).world
+        val league = world.leaguesOf("POL").first()
+        val club = league.clubIds.map { world.club(it) }.maxBy { it.reputation }
+        click(club.name)
+        click("Rozpocznij w ${club.name}")
+        waitFor(what = "pulpit") { c.screen.value == Screen.Hub && c.busy.value == null }
+        rule.onNodeWithText("Dalej").assertExists()
+
+        // Wszystkie zakładki i podzakładki muszą się narysować bez wyjątku.
+        for (tab in listOf("Kadra", "Rozgrywki", "Rynek", "Klub", "Pulpit")) {
+            click(tab)
+            when (tab) {
+                "Kadra" -> listOf("Taktyka", "Akademia", "Trening", "Zawodnicy").forEach { click(it) }
+                "Rozgrywki" -> listOf("Terminarz", "Puchary", "Reprezentacje", "Tabela").forEach { click(it) }
+                "Klub" -> listOf("Stadion", "Sztab", "Kariera", "Finanse").forEach { click(it) }
+            }
+        }
+
+        // „Dalej” do dnia meczu.
+        repeat(15) {
+            if (c.screen.value is Screen.PreMatch) return@repeat
+            click("Dalej")
+            waitFor(what = "zatrzymanie") { c.busy.value == null }
+        }
+        assertTrue("Brak dnia meczu: ${c.screen.value}", c.screen.value is Screen.PreMatch)
+
+        click("Oglądaj mecz")
+        waitFor(what = "mecz na żywo") { c.screen.value is Screen.Live }
+        val session = (c.screen.value as Screen.Live).session
+        waitFor(what = "pierwsze ramki") { session.current != null }
+        click("30×")
+        click("Do końca")
+        waitFor(what = "koniec meczu") { session.simFinished }
+        waitFor(what = "przycisk Zakończ") { rule.onAllNodesWithText("Zakończ").fetchSemanticsNodes().isNotEmpty() }
+        click("Zakończ")
+        waitFor(what = "wynik") { c.screen.value is Screen.Result && c.busy.value == null }
+        val result = (c.screen.value as Screen.Result).result
+        println("Mecz: $result")
+        click("Oceny")
+        click("Dalej")
+        waitFor(what = "pulpit po meczu") { c.screen.value == Screen.Hub }
+
+        // Zapis, menu główne, wczytanie.
+        val date = c.game!!.date
+        c.exitToTitle()
+        waitFor(what = "menu po zapisie") { c.screen.value is Screen.Title && (c.screen.value as Screen.Title).save != null }
+        click("Kontynuuj karierę")
+        waitFor(what = "wczytanie") { c.screen.value == Screen.Hub && c.busy.value == null }
+        assertTrue(c.game!!.date == date)
+        println("Wczytano: ${c.game!!.date}, klub ${c.game!!.userClubId}")
+    }
+}

@@ -1,0 +1,178 @@
+package efm.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import efm.season.Fixture
+import efm.season.Game
+
+@Composable
+fun CompetitionsTab(g: Game, v: Int) {
+    var sub by rememberSaveable { mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        PrimaryScrollableTabRow(selectedTabIndex = sub, edgePadding = 8.dp) {
+            listOf("Tabela", "Terminarz", "Puchary", "Reprezentacje").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
+        }
+        when (sub) {
+            0 -> TablePanel(g)
+            1 -> FixturesPanel(g)
+            2 -> CupsPanel(g)
+            3 -> NationalPanel(g)
+        }
+    }
+}
+
+@Composable
+private fun TablePanel(g: Game) {
+    val user = g.userClubId
+    val home = user?.let { g.world.club(it).countryCode } ?: g.userManager?.nationality ?: "POL"
+    var country by rememberSaveable { mutableStateOf(home) }
+    val countries = g.world.countries.values.filter { it.leagueIds.isNotEmpty() }.sortedWith(compareBy({ it.code != home }, { it.name }))
+    val leagues = g.world.leaguesOf(country)
+    val userLeague = user?.let { g.world.club(it).leagueId }
+    var leagueId by rememberSaveable(country) { mutableIntStateOf(leagues.firstOrNull { it.id == userLeague }?.id ?: leagues.first().id) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ChipRow(countries.map { it.code }, country, { g.world.countries.getValue(it).name }) { country = it }
+            ChipRow(leagues.map { it.id }, leagueId, { g.world.league(it).fullName }) { leagueId = it }
+        }
+        val league = g.world.league(leagueId)
+        val season = g.seasons[leagueId]
+        if (season == null) { Text("Brak sezonu.", color = Muted); return }
+        val rows = season.table.standings()
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Cell("#", 0.6f, color = Muted); Cell("Klub", 4f, color = Muted); Cell("M", 0.8f, color = Muted, end = true)
+                    Cell("W-R-P", 1.8f, color = Muted, end = true); Cell("Bramki", 1.5f, color = Muted, end = true); Cell("Pkt", 0.9f, color = Muted, end = true)
+                }
+                HorizontalDivider()
+            }
+            items(rows.size) { i ->
+                val r = rows[i]
+                val club = g.world.club(r.clubId)
+                val zone = when {
+                    i < league.promoted -> Good.copy(alpha = 0.18f)
+                    league.playoff?.contains(i + 1) == true -> Gold.copy(alpha = 0.12f)
+                    i >= rows.size - league.relegated -> Bad.copy(alpha = 0.18f)
+                    else -> Color.Transparent
+                }
+                Row(Modifier.fillMaxWidth().background(zone).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Cell("${i + 1}", 0.6f)
+                    Cell(club.name, 4f, bold = club.id == user, color = if (club.id == user) Gold else Color.Unspecified)
+                    Cell("${r.played}", 0.8f, end = true)
+                    Cell("${r.won}-${r.drawn}-${r.lost}", 1.8f, end = true)
+                    Cell("${r.goalsFor}:${r.goalsAgainst}", 1.5f, end = true)
+                    Cell("${r.points}", 0.9f, bold = true, end = true)
+                }
+                HorizontalDivider()
+            }
+            item {
+                Text("Zielone: awans, złote: baraże, czerwone: spadek.", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+    }
+}
+
+@Composable
+fun FixtureRow(g: Game, f: Fixture, user: Int?, title: String) {
+    val home = g.world.club(f.home); val away = g.world.club(f.away)
+    Column(Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+        Text("${f.date.short()} · $title", style = MaterialTheme.typography.bodySmall, color = Muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(home.name, Modifier.weight(1f), fontWeight = if (home.id == user) FontWeight.Bold else null, maxLines = 1)
+            Text(if (f.played) f.scoreLine() else "–", Modifier.padding(horizontal = 8.dp), fontWeight = FontWeight.Bold,
+                color = if (!f.played || user == null) Color.Unspecified else resultColor(f, user))
+            Text(away.name, Modifier.weight(1f), fontWeight = if (away.id == user) FontWeight.Bold else null, maxLines = 1,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+    }
+}
+
+private fun resultColor(f: Fixture, user: Int): Color {
+    val (own, other) = if (f.home == user) f.homeGoals to f.awayGoals else f.awayGoals to f.homeGoals
+    return when { f.winner == user || own > other -> Good; (f.winner >= 0 && f.winner != user) || own < other -> Bad; else -> Gold }
+}
+
+private fun cupTitle(g: Game, f: Fixture): String =
+    if (f.isCup) g.cup(f.cupId).name + if (f.stage.isNotEmpty()) ", ${f.stage}" else "" else "${f.round}. kolejka"
+
+@Composable
+private fun FixturesPanel(g: Game) {
+    val user = g.userClubId
+    if (user == null) { Text("Terminarz pokazuje mecze twojego klubu.", Modifier.padding(16.dp), color = Muted); return }
+    val league = g.seasons[g.world.club(user).leagueId]?.fixtures.orEmpty()
+    val all = (league + g.cups.flatMap { it.fixtures }).filter { it.involves(user) }.sortedBy { it.date }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        items(all, key = { it.id }) { f -> FixtureRow(g, f, user, cupTitle(g, f)); HorizontalDivider() }
+    }
+}
+
+@Composable
+private fun CupsPanel(g: Game) {
+    val user = g.userClubId
+    val country = user?.let { g.world.club(it).countryCode } ?: g.userManager?.nationality
+    val cups = g.cups.filter { it.countryCode == null || it.countryCode == country }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("") }
+        items(cups, key = { it.id }) { cup ->
+            SectionCard(cup.name) {
+                if (cup.winner >= 0) KeyValue("Zwycięzca", g.world.club(cup.winner).name, Gold)
+                val own = if (user != null) cup.fixtures.filter { it.involves(user) } else emptyList()
+                val shown = own.ifEmpty { cup.fixtures.filter { it.played }.sortedByDescending { it.date }.take(6) }
+                if (shown.isEmpty()) Text("Mecze jeszcze nie rozlosowane.", color = Muted)
+                if (own.isEmpty() && shown.isNotEmpty()) Text("Ostatnie wyniki", style = MaterialTheme.typography.bodySmall, color = Muted)
+                shown.forEach { FixtureRow(g, it, user, it.stage) }
+            }
+        }
+        if (g.cupHistory.isNotEmpty()) item {
+            SectionCard("Historia") {
+                g.cupHistory.filter { (it.countryCode == null || it.countryCode == country) && it.winner >= 0 && it.runnerUp >= 0 }.takeLast(12).asReversed().forEach {
+                    Text("${it.year}/${(it.year + 1) % 100} ${it.name}: ${g.world.club(it.winner).name} (finał z ${g.world.club(it.runnerUp).name})", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NationalPanel(g: Game) {
+    val nt = g.national
+    val ranking = nt.ranking()
+    val mine = g.userManager?.nationalTeam
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        item { Text("Ranking reprezentacji (Elo)", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
+        items(ranking.size) { i ->
+            val t = ranking[i]
+            val name = g.world.countries[t.code]?.name ?: t.code
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Cell("${i + 1}", 0.7f)
+                Cell(name, 4f, bold = t.code == mine, color = if (t.code == mine) Gold else Color.Unspecified)
+                Cell("${t.elo.toInt()}", 1.2f, end = true)
+            }
+            HorizontalDivider()
+        }
+    }
+}

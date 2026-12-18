@@ -85,6 +85,17 @@ class LiveMatch internal constructor(private val sim: Sim) {
     fun substitute(team: Int, outPlayerId: Int, inPlayerId: Int): Boolean = sim.queueSub(team, outPlayerId, inPlayerId)
 
     fun setInstructions(team: Int, instructions: TeamInstructions) = sim.setInstructions(team, instructions, live = true)
+    fun instructions(team: Int): TeamInstructions = sim.instructionsOf(team)
+
+    /** Zawodnik w slocie 0..21 (0–10 gospodarze, 11–21 goście, kolejność ramek [MatchObserver.onFrame]); po zmianie slot zajmuje wchodzący. */
+    fun slotPlayer(slot: Int): Player = sim.slotPlayer(slot)
+    /** Czy slot gra (false po czerwonej kartce albo zejściu z urazem bez zmiany). */
+    fun slotActive(slot: Int): Boolean = sim.slotActive(slot)
+    /** Zawodnik przy piłce (slot) albo -1. */
+    val ballOwner: Int get() = sim.ballOwner
+    fun stats(team: Int): TeamStats = sim.statsOf(team)
+    /** Kondycja zawodnika w slocie, 0..1. */
+    fun condition(slot: Int): Double = sim.conditionOf(slot)
 }
 
 internal class Sim(
@@ -783,6 +794,12 @@ internal class Sim(
     // ---------- Zmiany i polecenia ----------
 
     fun onPitch(t: Int): List<Player> = members(t).map { people[it] }
+    fun slotPlayer(i: Int): Player = people[i]
+    fun slotActive(i: Int): Boolean = active[i]
+    val ballOwner: Int get() = owner
+    fun statsOf(t: Int): TeamStats = stats[t]
+    fun conditionOf(i: Int): Double = condition[i]
+    fun instructionsOf(t: Int): TeamInstructions = instr[t]
     fun benchOf(t: Int): List<Player> = benches[t].toList()
     fun subsLeft(t: Int) = if (windowsUsed[t] >= cfg.substitutionWindows) 0 else cfg.maxSubstitutions - subsUsed[t]
 

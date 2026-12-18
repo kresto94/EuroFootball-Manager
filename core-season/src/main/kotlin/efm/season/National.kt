@@ -145,7 +145,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
     /** Powołania gracza na najbliższe okno; null = asystent wybiera sam. */
     var userCallups: List<Int>? = null
     /** Mecz reprezentacji gracza liczony na żywo przez interfejs (jak [Game.userMatchHandler]). */
-    var userMatchHandler: ((NationalFixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
+    @Transient var userMatchHandler: ((NationalFixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
 
     val userTeam: String? get() = game.userManager?.nationalTeam
 

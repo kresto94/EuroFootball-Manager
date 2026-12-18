@@ -1,0 +1,73 @@
+package efm.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import efm.app.GameController
+import efm.app.Screen
+
+@Composable
+fun AppRoot(c: GameController) {
+    val screen by c.screen.collectAsState()
+    val busy by c.busy.collectAsState()
+    val version by c.version.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { c.toasts.collect { snackbar.showSnackbar(it) } }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize()) {
+            // Mecz na żywo zajmuje cały ekran także wtedy, gdy wątek gry czeka na jego koniec.
+            val live = screen as? Screen.Live
+            when {
+                live != null -> MatchScreen(c, live.session)
+                busy != null && screen !is Screen.Title && screen !is Screen.NewGame -> Unit
+                else -> when (val s = screen) {
+                    is Screen.Title -> TitleScreen(c, s.save)
+                    is Screen.NewGame -> NewGameScreen(c, s.world)
+                    Screen.Hub -> c.game?.let { HubScreen(c, it, version) }
+                    is Screen.PreMatch -> c.game?.let { PreMatchScreen(c, it, s) }
+                    is Screen.Result -> ResultScreen(c, s)
+                    is Screen.Live -> Unit
+                }
+            }
+            if (live == null) busy?.let { BusyOverlay(it.text, it.date?.pl()) }
+            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+        }
+    }
+    BackHandler(enabled = screen is Screen.Result) { c.closeResult() }
+}
+
+@Composable
+private fun BusyOverlay(text: String, date: String?) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xE60F1A14)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            CircularProgressIndicator()
+            Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+            if (date != null) Text(date, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.secondary)
+        }
+    }
+}

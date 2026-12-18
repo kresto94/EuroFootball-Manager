@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Efm" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/efm_background</item>
+        <item name="android:statusBarColor">@color/efm_background</item>
+        <item name="android:navigationBarColor">@color/efm_background</item>
+    </style>
+    <color name="efm_background">#FF0F1A14</color>
+    <color name="efm_icon_bg">#FF1B5E20</color>
+</resources>
