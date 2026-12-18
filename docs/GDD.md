@@ -815,6 +815,15 @@ Proponowany stos: Kotlin z Jetpack Compose. Silnik gry siedzi w osobnym module c
 
 Gra zapisuje się automatycznie co tydzień, trzyma 3 rotacyjne kopie, a gracz może ręcznie wyeksportować zapis do pliku. Ziarno losowania jest w zapisie, więc wczytanie gry odtwarza ten sam przebieg (ważne przy szukaniu błędów).
 
+### Aplikacja (stan implementacji)
+
+- **Zapis gry:** jeden plik `kariera.efm` w pamięci aplikacji, zapisywany po każdym „Dalej” i po meczu (najpierw do pliku tymczasowego, potem podmiana, więc przerwany zapis nie psuje kariery). Format: binarny zrzut całego stanu (Kryo) z kompresją, ok. 10 MB przy ok. 60 tys. zawodników, zamiast planowanego SQLite. Rotacyjnych kopii i eksportu jeszcze nie ma.
+- **Wątki:** symulacja dnia biegnie na osobnym wątku gry; interfejs czyta stan tylko wtedy, gdy gra stoi. Oglądany mecz liczy się na własnym wątku w tempie wybranej prędkości (1–30×), a zmiany i nastawienie trafiają do niego przez kolejkę poleceń.
+- **Ekrany:** start (nowa gra albo kontynuacja), nowa gra (klub albo start bez pracy z tłem zawodniczym), pulpit, kadra, taktyka, akademia, trening, tabele, terminarze, puchary, ranking reprezentacji, rynek z negocjacjami (kluby, zawodnicy, sztab), finanse z kredytem, stadion z budową sektorów i obiektów, sztab, kariera (licencje, języki, wakaty, rozmowy kwalifikacyjne, oferty), ekran przedmeczowy, mecz 2D, wynik.
+- **Orientacja:** w pionie dolny pasek nawigacji, w poziomie boczna szyna i dwa panele obok siebie; mecz w poziomie zajmuje cały ekran, a sterowanie chowa się po dotknięciu boiska. Obrót telefonu nie przerywa meczu ani symulacji.
+- **Dystrybucja:** APK budowany przez GitHub Actions przy każdym pushu na `main`, instalowany z pliku.
+- **Braki:** skład reprezentacji wybiera na razie asystent; nie ma trybu samych najważniejszych akcji, powtórek, próśb do zarządu ani eksportu zapisu.
+
 ### Dane zewnętrzne
 
 Miasta i współrzędne pochodzą z otwartych zbiorów (np. GeoNames, licencja CC BY), z filtrem populacji. Listy imion i nazwisk pochodzą z otwartych zestawień częstości dla każdego kraju. Pliki danych są w JSON, więc społeczność może je podmieniać (plik nazw klubów z sekcji o klubach).
@@ -829,7 +838,8 @@ Zaczynamy od Polski: 5 poziomów lig, silnik, trening i podstawowe transfery. Ka
 2. **Polska grywalna.** Generator świata dla Polski z listą parodii, 5 poziomów lig i Puchar Polski, taktyka w trybie prostym, trening, kontrakty i transfery krajowe, komentarz tekstowy. Do tego start z klubem albo jako bezrobotny, wakaty i zwolnienia w Polsce.
 3. **Systemy długofalowe.** Stadion z licencjami, akademia ze szkółką i dniem naboru, pełne negocjacje z agentami i sztabem, zarząd i sponsorzy, licencje trenerskie i atrybuty menedżera.
 4. **Europa.** Pozostałe 48 krajów (6–7 aktywnych, reszta w tle), puchary europejskie, ranking krajów, turnieje zimowe, transfery międzynarodowe. Zmiana kraju pracy z językami i aktywacją kraju z tła.
-5. **Szlif.** Widok 2D, edytor 35 pozycji piłki, nawyki i mentoring, edycja pliku nazw w grze, samouczek, osiągnięcia kariery, prowadzenie reprezentacji.
+5. **Aplikacja (zrobione w pierwszej wersji):** wszystkie ekrany zarządzania, mecz 2D na żywo, zapis gry, oba układy ekranu.
+6. **Szlif.** Tryb najważniejszych akcji i powtórki, edytor 35 pozycji piłki, nawyki i mentoring, edycja pliku nazw w grze, samouczek, osiągnięcia kariery, prowadzenie reprezentacji.
 
 ### Decyzje do podjęcia
 
