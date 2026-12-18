@@ -152,6 +152,14 @@ class Game(
      */
     var userLineup: List<Int>? = null
     var userBench: List<Int>? = null
+
+    /** Herby zmienione przez gracza (id klubu → zakodowany herb). Null w starych zapisach. */
+    var crestOverrides: HashMap<Int, String>? = null
+
+    fun setCrest(clubId: Int, code: String?) {
+        val m = crestOverrides ?: HashMap<Int, String>().also { crestOverrides = it }
+        if (code == null) m.remove(clubId) else m[clubId] = code
+    }
     /**
      * Mecz gracza liczony na żywo przez interfejs (widok 2D, zmiany na żywo). Null = silnik w trybie pełnym bez podglądu.
      * Dostaje gotowe składy i seed, zwraca wynik.

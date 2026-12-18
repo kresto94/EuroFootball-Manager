@@ -117,7 +117,7 @@ fun NewGameScreen(c: GameController, world: World) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                ColorDot(Color(GameController.parseColor(cl.primaryColor, 0xFF888888)), 16.dp)
+                                ClubCrest(null, cl, 30.dp)
                                 Column(Modifier.weight(1f)) {
                                     Text(cl.name, fontWeight = if (cl == club) FontWeight.Bold else null, color = if (cl == club) Gold else Color.Unspecified)
                                     Text("${cl.city} · stadion ${cl.stadium.capacity} miejsc", style = MaterialTheme.typography.bodySmall, color = Muted)

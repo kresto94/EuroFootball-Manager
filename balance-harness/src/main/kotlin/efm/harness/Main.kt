@@ -32,6 +32,13 @@ fun main(args: Array<String>) {
     Locale.setDefault(Locale.forLanguageTag("pl-PL"))
     val cmd = args.getOrNull(0) ?: "season"
     val count = args.getOrNull(1)?.toIntOrNull()
+    if (cmd == "gentime") {
+        // Czas tworzenia świata (cel z GDD: 20 s na telefonie) i powtarzalność: ten sam seed, ten sam świat.
+        repeat(3) { val ms = measureTimeMillis { WorldGenerator(seed = 2026L + it).generate() }; println("generate: $ms ms") }
+        fun fp(w: efm.model.World) = w.players.sumOf { it.id.toLong() * 31 + it.ca + it.lastName.hashCode() + (it.contract?.wage ?: 0) } + w.clubs.sumOf { it.balance + it.stadium.nominalCapacity }
+        println("powtarzalność: " + (fp(WorldGenerator(7).generate()) == fp(WorldGenerator(7).generate())))
+        return
+    }
     val world = WorldGenerator(seed = 2026).generatePoland()
     when (cmd) {
         "season" -> seasons(world, count ?: 2)

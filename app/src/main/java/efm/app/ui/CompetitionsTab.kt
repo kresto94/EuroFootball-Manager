@@ -81,6 +81,7 @@ private fun TablePanel(g: Game) {
                 }
                 Row(Modifier.fillMaxWidth().background(zone).padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cell("${i + 1}", 0.6f)
+                    ClubCrest(g, club, 18.dp, Modifier.padding(end = 6.dp))
                     Cell(club.name, 4f, bold = club.id == user, color = if (club.id == user) Gold else Color.Unspecified)
                     Cell("${r.played}", 0.8f, end = true)
                     Cell("${r.won}-${r.drawn}-${r.lost}", 1.8f, end = true)

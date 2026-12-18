@@ -55,14 +55,15 @@ fun ClubTab(c: GameController, g: Game, v: Int) {
     var sub by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(selectedTabIndex = sub, edgePadding = 8.dp) {
-            listOf("Finanse", "Stadion", "Sztab", "Kariera").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
+            listOf("Finanse", "Stadion", "Sztab", "Herb", "Kariera").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
         }
         val club = g.world.club(g.userClubId!!)
         when (sub) {
             0 -> FinancePanel(c, g, club, v)
             1 -> StadiumPanel(c, g, club, v)
             2 -> StaffPanel(c, g, club, v)
-            3 -> CareerTab(c, g, v)
+            3 -> CrestEditor(c, g, club)
+            4 -> CareerTab(c, g, v)
         }
     }
 }
@@ -137,6 +138,7 @@ private fun StadiumPanel(c: GameController, g: Game, club: Club, v: Int) {
     var tick by remember { mutableIntStateOf(0) }
     androidx.compose.runtime.key(tick, v) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            StadiumView(club, tick * 1000 + v) { stand, index -> build = stand to index }
             SectionCard(st.name) {
                 KeyValue("Pojemność", "${st.capacity} (nominalnie ${st.nominalCapacity})")
                 SeatType.entries.filter { st.nominal(it) > 0 }.forEach { KeyValue(it.label, "${st.capacity(it)}") }

@@ -133,11 +133,14 @@ fun MatchScreen(c: GameController, s: LiveSession) {
             Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xCC0F1A14)).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            ColorDot(homeColor)
+            val gm = c.game
+            val homeClub = remember(s) { gm?.world?.clubs?.firstOrNull { it.name == s.home.name } }
+            val awayClub = remember(s) { gm?.world?.clubs?.firstOrNull { it.name == s.away.name } }
+            if (homeClub != null) ClubCrest(gm, homeClub, 22.dp) else ColorDot(homeColor)
             Text(s.home.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             Text("${hud.score.first} : ${hud.score.second}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, color = Gold)
             Text(s.away.name, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            ColorDot(awayColor)
+            if (awayClub != null) ClubCrest(gm, awayClub, 22.dp) else ColorDot(awayColor)
             Text(if (hud.finished) "KONIEC" else "${hud.minute}'", color = MaterialTheme.colorScheme.secondary)
         }
     }

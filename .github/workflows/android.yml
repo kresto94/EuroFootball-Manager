@@ -24,12 +24,14 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
+      # Wersja release (bez trybu debugowania): ART kompiluje ją w pełni, na emulatorze tworzenie świata
+      # szło 2,3 raza szybciej niż w wersji debug. Podpis tym samym kluczem, więc instaluje się na poprzednią.
       - name: Budowa APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: eurofootball-manager-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/release/*.apk
       # Wydanie „najnowsza” z samym plikiem APK: łatwe pobranie z telefonu, bez rozpakowywania ZIP-a.
       # Link stały: Releases → najnowsza → EuroFootball-Manager.apk
       - name: Wydanie z plikiem APK
@@ -37,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk EuroFootball-Manager.apk
+          cp app/build/outputs/apk/release/app-release.apk EuroFootball-Manager.apk
           gh release delete najnowsza --cleanup-tag --yes || true
           gh release create najnowsza EuroFootball-Manager.apk \
             --target "$GITHUB_SHA" \

@@ -115,10 +115,11 @@ class World(val seed: Long) {
         private set
     val agents: MutableList<Agent> = mutableListOf()
 
+    /** Id rosną; mogą mieć luki (emeryci, bloki id klubów przy generowaniu świata). */
     fun addPlayer(p: Player) {
-        require(p.id == nextPlayerId) { "Zawodnik ${p.id}, oczekiwano $nextPlayerId" }
+        require(p.id >= nextPlayerId) { "Zawodnik ${p.id}, oczekiwano co najmniej $nextPlayerId" }
         playerMap[p.id] = p
-        nextPlayerId++
+        nextPlayerId = p.id + 1
     }
 
     /** Usuwa zawodnika ze świata (emerytura); musi już nie należeć do klubu ani listy wolnych. */

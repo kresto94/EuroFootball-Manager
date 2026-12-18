@@ -36,6 +36,7 @@ Wymagany JDK 17+.
 ### Aplikacja
 
 - **Gotowy plik:** każdy push na `main` buduje APK (`.github/workflows/android.yml`) i wystawia go jako wydanie *Najnowsza wersja* (prawa kolumna strony repozytorium → *Releases*, albo `/releases/latest`). Na telefonie, zalogowany w przeglądarce na GitHub, pobierz `EuroFootball-Manager.apk` i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł). Kolejne wersje instalują się na poprzednią bez utraty zapisu (stały klucz testowy `app/debug.keystore`).
+- **Wersja:** CI buduje wariant *release* (bez trybu debugowania, podpisany tym samym kluczem). Na emulatorze tworzenie świata szło w nim 2,3 raza szybciej niż w wersji debug, a z równoległym generowaniem kadr ok. 3 razy szybciej (467 s → 158 s na emulatorze bez akceleracji; na komputerze ok. 0,3 s). `./gradlew :balance-harness:run --args="gentime"` mierzy czas i sprawdza, że ten sam seed daje ten sam świat.
 - **Lokalnie:** Android Studio albo Android SDK (platforma 35) z `sdk.dir` w `local.properties` lub zmienną `ANDROID_HOME`, potem `./gradlew :app:assembleDebug`. Bez SDK moduł `app` jest pomijany, a reszta projektu buduje się normalnie.
 - **Testy aplikacji:** `./gradlew :app:testDebugUnitTest` przechodzi całą ścieżkę gracza w Robolectric (nowa gra, wszystkie zakładki, „Dalej” do meczu, mecz na żywo, wynik, zapis i wczytanie). W wersji debug `adb shell am start -n pl.eurofootball.manager/efm.app.MainActivity --ez demo true` od razu otwiera mecz pokazowy na żywo z zapisanej kariery (bez zmiany jej stanu).
 

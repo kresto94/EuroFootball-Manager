@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,7 +69,11 @@ fun DashboardTab(c: GameController, g: Game, v: Int, goTo: (Tab) -> Unit) {
                             if (f == null) Text("Brak zaplanowanych meczów.", color = Muted)
                             else {
                                 val home = g.world.club(f.home); val away = g.world.club(f.away)
-                                Text("${home.name} – ${away.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ClubCrest(g, home, 28.dp)
+                                    Text("${home.name} – ${away.name}", Modifier.weight(1f, fill = false), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    ClubCrest(g, away, 28.dp)
+                                }
                                 Text("${c.fixtureTitle(g, f)} · ${f.date.pl()}", color = Muted, style = MaterialTheme.typography.bodySmall)
                                 val table = g.seasons[club.leagueId]?.table
                                 val opp = if (f.home == club.id) away else home

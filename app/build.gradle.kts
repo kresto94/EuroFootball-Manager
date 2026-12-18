@@ -19,8 +19,9 @@ android {
         applicationId = "pl.eurofootball.manager"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // Każdy build z GitHub Actions ma wyższy numer, więc instaluje się jako aktualizacja.
+        versionCode = 1 + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
+        versionName = "0.2.0"
     }
 
     // Stały klucz testowy w repozytorium: każda wersja z GitHub Actions instaluje się na poprzednią
@@ -49,7 +50,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
         // Zakładki (PrimaryTabRow) i przyciski segmentowe Material3 są oznaczone jako eksperymentalne.
-        freeCompilerArgs += listOf("-opt-in=androidx.compose.material3.ExperimentalMaterial3Api")
+        freeCompilerArgs += listOf("-opt-in=androidx.compose.material3.ExperimentalMaterial3Api", "-opt-in=androidx.compose.foundation.layout.ExperimentalLayoutApi")
     }
 
     buildFeatures { compose = true }

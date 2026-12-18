@@ -73,7 +73,7 @@ class AppFlowTest {
             when (tab) {
                 "Kadra" -> listOf("Skład", "Taktyka", "Akademia", "Trening", "Zawodnicy").forEach { click(it) }
                 "Rozgrywki" -> listOf("Terminarz", "Puchary", "Reprezentacje", "Tabela").forEach { click(it) }
-                "Klub" -> listOf("Stadion", "Sztab", "Kariera", "Finanse").forEach { click(it) }
+                "Klub" -> listOf("Stadion", "Sztab", "Herb", "Kariera", "Finanse").forEach { click(it) }
             }
         }
 

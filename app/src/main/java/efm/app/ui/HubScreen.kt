@@ -108,6 +108,7 @@ private fun TopBar(c: GameController, g: Game, v: Int) {
     val club = g.userClubId?.let { g.world.club(it) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (club != null) { ClubCrest(g, club, 32.dp); Spacer(Modifier.width(10.dp)) }
             Column(Modifier.weight(1f)) {
                 Text(club?.name ?: "Bez klubu – ${g.userManager?.name ?: ""}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(

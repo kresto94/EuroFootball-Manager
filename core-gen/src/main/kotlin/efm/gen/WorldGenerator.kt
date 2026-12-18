@@ -27,7 +27,7 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
         val world = World(seed)
         buildPoland(world)
         world.activeCountries += "POL"
-        for (club in world.clubs) generateSquad(world, club)
+        generateSquads(world)
         finishWorld(world)
         return world
     }
@@ -44,23 +44,32 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
         require(unknown.isEmpty()) { "Nieznane kraje: $unknown" }
         world.activeCountries += "POL"
         world.activeCountries += active
-        for (club in world.clubs) generateSquad(world, club)
+        generateSquads(world)
         finishWorld(world)
         return world
     }
 
-    /** Agenci, kontrakty, sztab i finanse startowe. */
+    /**
+     * Agenci, kontrakty, stadiony, sztab i finanse startowe. Kontrakty i stadiony liczą się równolegle
+     * (ziarno na klub, jak kadry); sztab i finanse po kolei, bo sztab dostaje kolejne id ze wspólnej puli.
+     */
     private fun finishWorld(world: World) {
         staffGen.createAgents(world, maxOf(20, world.players.size / 40))
-        for (club in world.clubs) {
+        val clubs = world.clubs.toList()
+        java.util.stream.IntStream.range(0, clubs.size).parallel().forEach { i ->
+            val club = clubs[i]
+            val r = Random(seed * 999_983L + club.id * 104_729L + 5)
+            val sg = StaffGenerator(r, players)
             val level = world.league(club).level
-            club.owner = StadiumBuilder.owner(club, level, rng)
-            club.stadium = StadiumBuilder.build(club, level, world.countries.getValue(club.countryCode).strength, rng)
+            club.owner = StadiumBuilder.owner(club, level, r)
+            club.stadium = StadiumBuilder.build(club, level, world.countries.getValue(club.countryCode).strength, r)
             club.stadiumCapacity = club.stadium.nominalCapacity
-            club.fans = StadiumBuilder.fans(club, rng)
+            club.fans = StadiumBuilder.fans(club, r)
             val seniors = world.squad(club).filter { !it.isYouth }.sortedByDescending { it.ca }
-            for ((rank, p) in seniors.withIndex()) staffGen.initialContract(world, p, club, staffGen.roleFor(rank, p.age), start)
-            for (p in world.squad(club).filter { it.isYouth }) staffGen.initialContract(world, p, club, SquadRole.PROSPECT, start)
+            for ((rank, p) in seniors.withIndex()) sg.initialContract(world, p, club, sg.roleFor(rank, p.age), start)
+            for (p in world.squad(club).filter { it.isYouth }) sg.initialContract(world, p, club, SquadRole.PROSPECT, start)
+        }
+        for (club in clubs) {
             staffGen.staffClub(world, club, start)
             val bill = world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
             club.incomeBase = (bill / 0.8 * (0.97 + 0.1 * rng.nextDouble())).toLong()
@@ -249,69 +258,91 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
     }
 
     /**
-     * Kadra z gwarancją pozycji (GDD: Gwarantowany skład): najpierw obowiązkowy szablon 23 zawodników,
-     * potem dodatkowi seniorzy i juniorzy U19.
+     * Kadry wszystkich klubów, liczone równolegle na wszystkich rdzeniach. Każdy klub ma własny generator
+     * z ziarnem zależnym od seeda świata i numeru klubu oraz własny blok id zawodników, więc wynik nie zależy
+     * od kolejności wątków: ten sam seed daje ten sam świat.
      */
-    private fun generateSquad(world: World, club: Club) {
-        val level = world.league(club.leagueId).level
-        val meanCa = 40.0 + club.reputation * 1.1
-        val seniorSize = when (level) { 1 -> 26; 2 -> 25; 3 -> 24; else -> 23 } + rng.nextInt(0, 3)
-        val positions = SQUAD_TEMPLATE.toMutableList()
-        while (positions.size < seniorSize) positions += EXTRA_POSITIONS.random(rng)
-
-        val depth = HashMap<Position, Int>()
-        for (pos in positions) {
-            val d = depth.getOrDefault(pos, 0)
-            depth[pos] = d + 1
-            val offset = when (d) { 0 -> 0.0; 1 -> -10.0; else -> -18.0 }
-            val ca = (meanCa + offset + players.gaussian() * 8.0).coerceIn(15.0, 190.0)
-            addPlayer(world, club, pos, ca, seniorAge(), level, isYouth = false)
+    private fun generateSquads(world: World) {
+        val clubs = world.clubs.toList()
+        val base = world.nextPlayerId
+        val results = arrayOfNulls<List<efm.model.Player>>(clubs.size)
+        java.util.stream.IntStream.range(0, clubs.size).parallel().forEach { i ->
+            val clubRng = Random(seed * 1_000_003L + clubs[i].id * 7919L + 17)
+            val gen = PlayerGenerator(clubRng, names).also { it.nextId = base + i * ID_BLOCK }
+            results[i] = SquadGen(world, clubRng, gen).generate(clubs[i])
         }
-
-        // Szkółka na start: kilku juniorów 12–15 lat.
-        repeat(rng.nextInt(4, 12)) { club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng) }
-
-        val youthCount = rng.nextInt(6, 13)
-        repeat(youthCount) { i ->
-            val pos = if (i == 0) Position.GK else Position.entries.filter { it != Position.GK }.random(rng)
-            val ca = (meanCa * 0.6 + players.gaussian() * 8.0).coerceIn(10.0, 150.0)
-            addPlayer(world, club, pos, ca, rng.nextInt(16, 19), level, isYouth = true)
+        for ((i, club) in clubs.withIndex()) for (p in results[i]!!) {
+            world.addPlayer(p)
+            club.playerIds += p.id
         }
     }
 
-    private fun addPlayer(world: World, club: Club, pos: Position, ca: Double, age: Int, level: Int, isYouth: Boolean) {
-        val nationality = nationalityFor(world, club, level, isYouth)
-        val p = players.create(pos, ca, age, nationality, club.id, isYouth)
-        if (isYouth) p.homegrownClubId = club.id
-        world.addPlayer(p)
-        club.playerIds += p.id
-    }
+    /** Generator jednej kadry (GDD: Gwarantowany skład): szablon 23 zawodników, dodatkowi seniorzy, juniorzy U19. */
+    private inner class SquadGen(val world: World, val rng: Random, val players: PlayerGenerator) {
+        val out = ArrayList<efm.model.Player>()
 
-    private fun nationalityFor(world: World, club: Club, level: Int, isYouth: Boolean): String {
-        val code = club.countryCode
-        if (code == "POL") {
-            return if (!isYouth && rng.nextDouble() < polishForeignShare(level)) POLISH_IMPORTS.random(rng) else "POL"
+        fun generate(club: Club): List<efm.model.Player> {
+            val level = world.league(club.leagueId).level
+            val meanCa = 40.0 + club.reputation * 1.1
+            val seniorSize = when (level) { 1 -> 26; 2 -> 25; 3 -> 24; else -> 23 } + rng.nextInt(0, 3)
+            val positions = SQUAD_TEMPLATE.toMutableList()
+            while (positions.size < seniorSize) positions += EXTRA_POSITIONS.random(rng)
+
+            val depth = HashMap<Position, Int>()
+            for (pos in positions) {
+                val d = depth.getOrDefault(pos, 0)
+                depth[pos] = d + 1
+                val offset = when (d) { 0 -> 0.0; 1 -> -10.0; else -> -18.0 }
+                val ca = (meanCa + offset + players.gaussian() * 8.0).coerceIn(15.0, 190.0)
+                add(club, pos, ca, seniorAge(), level, isYouth = false)
+            }
+
+            // Szkółka na start: kilku juniorów 12–15 lat.
+            repeat(rng.nextInt(4, 12)) { club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng) }
+
+            val youthCount = rng.nextInt(6, 13)
+            repeat(youthCount) { i ->
+                val pos = if (i == 0) Position.GK else Position.entries.filter { it != Position.GK }.random(rng)
+                val ca = (meanCa * 0.6 + players.gaussian() * 8.0).coerceIn(10.0, 150.0)
+                add(club, pos, ca, rng.nextInt(16, 19), level, isYouth = true)
+            }
+            check(out.size <= ID_BLOCK) { "Kadra ${club.name} przekracza blok id" }
+            return out
         }
-        val seed = countrySeeds.getValue(code)
-        if (isYouth) return if (rng.nextDouble() < 0.9) code else weighted(seed.namePools)
-        // Bogatsze ligi sprowadzają więcej zawodników z zagranicy (poza pulami z pliku danych).
-        val country = world.countries.getValue(code)
-        val importShare = ((country.strength - 55) / 100.0).coerceAtLeast(0.0) * Math.pow(0.5, (level - 1).toDouble())
-        if (rng.nextDouble() < importShare) return weighted(GLOBAL_IMPORTS)
-        return weighted(seed.namePools)
-    }
 
-    private fun weighted(weights: Map<String, Int>): String {
-        var r = rng.nextInt(weights.values.sum())
-        for ((k, w) in weights) { r -= w; if (r < 0) return k }
-        return weights.keys.first()
-    }
+        private fun add(club: Club, pos: Position, ca: Double, age: Int, level: Int, isYouth: Boolean) {
+            val nationality = nationalityFor(club, level, isYouth)
+            val p = players.create(pos, ca, age, nationality, club.id, isYouth)
+            if (isYouth) p.homegrownClubId = club.id
+            out += p
+        }
 
-    private fun seniorAge(): Int {
-        // Rozkład trójkątny 17–35 ze szczytem ok. 25 lat.
-        val a = rng.nextInt(17, 36)
-        val b = rng.nextInt(17, 36)
-        return ((a + b) / 2.0).roundToInt()
+        private fun nationalityFor(club: Club, level: Int, isYouth: Boolean): String {
+            val code = club.countryCode
+            if (code == "POL") {
+                return if (!isYouth && rng.nextDouble() < polishForeignShare(level)) POLISH_IMPORTS.random(rng) else "POL"
+            }
+            val seed = countrySeeds.getValue(code)
+            if (isYouth) return if (rng.nextDouble() < 0.9) code else weighted(seed.namePools)
+            // Bogatsze ligi sprowadzają więcej zawodników z zagranicy (poza pulami z pliku danych).
+            val country = world.countries.getValue(code)
+            val importShare = ((country.strength - 55) / 100.0).coerceAtLeast(0.0) * Math.pow(0.5, (level - 1).toDouble())
+            if (rng.nextDouble() < importShare) return weighted(GLOBAL_IMPORTS)
+            return weighted(seed.namePools)
+        }
+
+        private fun weighted(weights: Map<String, Int>): String {
+            var r = rng.nextInt(weights.values.sum())
+            for ((k, w) in weights) { r -= w; if (r < 0) return k }
+            return weights.keys.first()
+        }
+
+        private fun seniorAge(): Int {
+            // Rozkład trójkątny 17–35 ze szczytem ok. 25 lat.
+            val a = rng.nextInt(17, 36)
+            val b = rng.nextInt(17, 36)
+            return ((a + b) / 2.0).roundToInt()
+        }
     }
 
     private fun polishForeignShare(level: Int): Double = when (level) {
@@ -320,6 +351,8 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
 
     companion object {
         const val MAX_ACTIVE = 8
+        /** Blok id zawodników na klub przy generowaniu świata (kadra ma najwyżej ok. 40 osób). */
+        const val ID_BLOCK = 48
         /** Domyślnie: Polska i 7 krajów z najsilniejszymi ligami. */
         val DEFAULT_ACTIVE = setOf("POL", "ENG", "ESP", "ITA", "GER", "FRA", "POR", "NED")
 
