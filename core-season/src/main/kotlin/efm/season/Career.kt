@@ -21,6 +21,71 @@ enum class ManagerBackground(val label: String, val reputation: Int, val quality
     INTERNATIONAL("Były reprezentant", 40, 9.5),
 }
 
+/**
+ * Menedżer z kreatora (GDD: Start gry). Pula punktów zależy od przeszłości piłkarskiej: im wyższa przeszłość
+ * (więcej reputacji na start), tym mniej punktów. Z puli płaci się za atrybuty, licencję i języki obce.
+ */
+data class ManagerSetup(
+    val firstName: String,
+    val lastName: String,
+    val birthDate: LocalDate,
+    val birthCity: String,
+    val birthRegion: String,
+    val nationality: String,
+    val extraLanguages: Set<String>,
+    val licence: Licence,
+    val background: ManagerBackground,
+    val attrs: Map<StaffAttr, Int>,
+) {
+    val spent: Int get() = ATTRS.sumOf { attrs[it] ?: MIN_ATTR } + licenceCost(licence) + extraLanguages.size * LANGUAGE_COST
+    val remaining: Int get() = points(background) - spent
+
+    fun ageOn(d: LocalDate): Int = java.time.Period.between(birthDate, d).years
+
+    /** Błąd do pokazania w kreatorze albo null, gdy wszystko się zgadza. */
+    fun problem(today: LocalDate): String? = when {
+        firstName.isBlank() || lastName.isBlank() -> "Podaj imię i nazwisko."
+        ageOn(today) !in MIN_AGE..MAX_AGE -> "Wiek menedżera: $MIN_AGE–$MAX_AGE lat."
+        extraLanguages.size > MAX_LANGUAGES -> "Najwyżej $MAX_LANGUAGES języki obce."
+        ATTRS.any { (attrs[it] ?: MIN_ATTR) !in MIN_ATTR..MAX_ATTR } -> "Atrybuty: $MIN_ATTR–$MAX_ATTR."
+        remaining < 0 -> "Za dużo wydanych punktów (${-remaining} ponad pulę)."
+        else -> null
+    }
+
+    companion object {
+        /** Atrybuty menedżera rozdzielane w kreatorze. */
+        val ATTRS = listOf(
+            StaffAttr.TACTICS, StaffAttr.MOTIVATION, StaffAttr.JUDGING_ABILITY, StaffAttr.JUDGING_POTENTIAL,
+            StaffAttr.YOUTH, StaffAttr.NEGOTIATION, StaffAttr.DISCIPLINE,
+        )
+        const val MIN_ATTR = 3
+        const val MAX_ATTR = 18
+        const val MIN_AGE = 28
+        const val MAX_AGE = 65
+        const val MAX_LANGUAGES = 2
+        const val LANGUAGE_COST = 4
+
+        fun points(b: ManagerBackground): Int = when (b) {
+            ManagerBackground.NONE -> 84
+            ManagerBackground.AMATEUR -> 80
+            ManagerBackground.PRO -> 76
+            ManagerBackground.INTERNATIONAL -> 72
+        }
+
+        fun licenceCost(l: Licence): Int = when (l) {
+            Licence.NONE -> 0; Licence.C -> 3; Licence.B -> 7; Licence.A -> 12; Licence.PRO -> 18
+        }
+
+        /** Równy podział: tyle, ile zostaje z puli po licencji, po równo na atrybuty. */
+        fun balanced(b: ManagerBackground, licence: Licence, languages: Int): Map<StaffAttr, Int> {
+            val pool = points(b) - licenceCost(licence) - languages * LANGUAGE_COST
+            val base = (pool / ATTRS.size).coerceIn(MIN_ATTR, MAX_ATTR)
+            var rest = (pool - base * ATTRS.size).coerceAtLeast(0)
+            return ATTRS.associateWith { a -> if (rest > 0 && base < MAX_ATTR) { rest--; base + 1 } else base }
+        }
+    }
+}
+
 /** Okres pracy w klubie albo reprezentacji (historia kariery). */
 class CareerSpell(val clubId: Int, val nationalTeam: String?, val name: String, val countryCode: String, val from: LocalDate) {
     var to: LocalDate? = null
@@ -209,8 +274,19 @@ class ManagerCareer(private val game: Game) {
         s += if (knowsLanguageOf(club.countryCode)) 2.0 else -4.0
         s += spells.sumOf { it.trophies.size } * 1.5
         s += (m.experience - 8) * 0.4
+        s += homeBonus(club)
         if (spells.lastOrNull()?.endReason?.startsWith("zwolniony") == true && spells.last().to?.isAfter(game.date.minusMonths(6)) == true) s -= 5
         return s
+    }
+
+    /** Klub z rodzinnego miasta chętniej zatrudnia swojego (+6), z rodzinnego regionu w kraju urodzenia +3. */
+    fun homeBonus(club: Club): Double {
+        val m = manager ?: return 0.0
+        return when {
+            m.birthCity != null && club.city == m.birthCity && club.countryCode == m.nationality -> 6.0
+            m.birthRegion != null && club.region == m.birthRegion && club.countryCode == m.nationality -> 3.0
+            else -> 0.0
+        }
     }
 
     fun apply(clubId: Int): ApplyResult {

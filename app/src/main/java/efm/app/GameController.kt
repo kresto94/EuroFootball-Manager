@@ -5,7 +5,7 @@ import efm.gen.WorldGenerator
 import efm.model.World
 import efm.season.Fixture
 import efm.season.Game
-import efm.season.ManagerBackground
+import efm.season.ManagerSetup
 import efm.season.Message
 import efm.season.NationalFixture
 import efm.season.SaveGame
@@ -38,7 +38,8 @@ sealed interface Screen {
 }
 
 /** Trwa praca w wątku gry (symulacja, tworzenie świata, zapis): ekran pokazuje postęp i blokuje akcje. */
-data class Busy(val text: String, val date: LocalDate? = null)
+/** [canStop]: symulację dni można zatrzymać przyciskiem (po bieżącym dniu); [stopping]: prośba już wysłana. */
+data class Busy(val text: String, val date: LocalDate? = null, val canStop: Boolean = false, val stopping: Boolean = false)
 
 /**
  * Most między interfejsem a silnikiem. Cały stan gry ([Game]) zmienia się w jednym wątku gry, a interfejs czyta go
@@ -104,24 +105,11 @@ class GameController(private val dir: File) {
         main { screen.value = Screen.NewGame(world) }
     }
 
-    fun startAtClub(world: World, clubId: Int, firstName: String, lastName: String) = work("Przygotowanie sezonu…") {
+    /** Start nowej kariery z menedżerem z kreatora: w klubie [clubId] albo bez pracy (null). */
+    fun start(world: World, setup: ManagerSetup, clubId: Int?) = work("Przygotowanie sezonu…") {
         val g = Game(world)
-        val m = g.takeControl(clubId)
-        rename(m, firstName, lastName)
+        g.startWithManager(setup, clubId)
         begin(g)
-    }
-
-    fun startUnemployed(world: World, background: ManagerBackground, nationality: String, age: Int, firstName: String, lastName: String) =
-        work("Przygotowanie sezonu…") {
-            val g = Game(world)
-            val m = g.startUnemployed(background, nationality, age)
-            rename(m, firstName, lastName)
-            begin(g)
-        }
-
-    private fun rename(m: efm.model.Staff, first: String, last: String) {
-        if (first.isNotBlank()) m.firstName = first.trim()
-        if (last.isNotBlank()) m.lastName = last.trim()
     }
 
     private suspend fun begin(g: Game) {
@@ -172,6 +160,16 @@ class GameController(private val dir: File) {
     // ---------- Upływ czasu ----------
 
     /** „Dalej”: dzień po dniu do najbliższego zdarzenia (GDD: Upływ czasu), potem autozapis. */
+    @Volatile private var stopRequested = false
+
+    /** Gracz zatrzymuje „Dalej”: gra kończy bieżący dzień, zapisuje się i wraca na pulpit. */
+    fun requestStop() {
+        val b = busy.value ?: return
+        if (!b.canStop) return
+        stopRequested = true
+        busy.value = b.copy(stopping = true)
+    }
+
     fun advance() {
         if (busy.value != null) return
         stopMessages.value = emptyList()
@@ -182,11 +180,14 @@ class GameController(private val dir: File) {
         val g = checkNotNull(game)
         var stop: Game.Stop
         var days = 0
+        stopRequested = false
+        busy.value = Busy("Symulacja…", g.date, canStop = true)
         while (true) {
             stop = g.continueGame(1)
-            busy.value = Busy("Symulacja…", g.date)
-            if (stop !is Game.Stop.Limit || ++days >= 120) break
+            if (stop !is Game.Stop.Limit || ++days >= 120 || stopRequested) break
+            busy.value = Busy("Symulacja…", g.date, canStop = true)
         }
+        stopRequested = false
         save(g)
         main { handle(stop) }
     }

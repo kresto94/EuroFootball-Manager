@@ -6,6 +6,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
@@ -54,6 +55,11 @@ class AppFlowTest {
         click("Nowa gra")
         waitFor(what = "świat") { c.screen.value is Screen.NewGame && c.busy.value == null }
         val world = (c.screen.value as Screen.NewGame).world
+        // Kreator menedżera: imię i nazwisko są wymagane, reszta ma wartości domyślne.
+        rule.onNodeWithText("Imię").performTextInput("Jan")
+        rule.onNodeWithText("Nazwisko").performTextInput("Testowy")
+        rule.mainClock.advanceTimeBy(100)
+        click("Dalej: wybór klubu")
         val league = world.leaguesOf("POL").first()
         val club = league.clubIds.map { world.club(it) }.maxBy { it.reputation }
         click(club.name)
@@ -65,7 +71,7 @@ class AppFlowTest {
         for (tab in listOf("Kadra", "Rozgrywki", "Rynek", "Klub", "Pulpit")) {
             click(tab)
             when (tab) {
-                "Kadra" -> listOf("Taktyka", "Akademia", "Trening", "Zawodnicy").forEach { click(it) }
+                "Kadra" -> listOf("Skład", "Taktyka", "Akademia", "Trening", "Zawodnicy").forEach { click(it) }
                 "Rozgrywki" -> listOf("Terminarz", "Puchary", "Reprezentacje", "Tabela").forEach { click(it) }
                 "Klub" -> listOf("Stadion", "Sztab", "Kariera", "Finanse").forEach { click(it) }
             }

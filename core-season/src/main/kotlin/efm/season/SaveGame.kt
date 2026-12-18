@@ -31,7 +31,13 @@ data class SaveInfo(
  * Format: "EFMS", wersja, nagłówek ([SaveInfo]), dane Kryo po kompresji Deflate.
  */
 object SaveGame {
-    const val VERSION = 1
+    /**
+     * 2: pola zapisywane po nazwach (CompatibleFieldSerializer), więc nowe pola w kolejnych wersjach gry
+     * nie psują starych zapisów. Uwaga: obiekty powstają bez konstruktora (Objenesis), więc pole dodane później
+     * ma po odczycie starego zapisu wartość null/0, a nie domyślną z Kotlina: nowe pola muszą być nullable
+     * albo uzupełniane w [Game.afterLoad]. Zapisy wersji 1 nie są wczytywane.
+     */
+    const val VERSION = 2
     private const val MAGIC = 0x45464D53 // "EFMS"
 
     private fun kryo(): Kryo = Kryo().apply {
@@ -39,6 +45,7 @@ object SaveGame {
         references = true
         // Klasy bez konstruktora bezargumentowego (klasy Kotlina) tworzone przez Objenesis.
         instantiatorStrategy = DefaultInstantiatorStrategy(StdInstantiatorStrategy())
+        setDefaultSerializer(com.esotericsoftware.kryo.serializers.CompatibleFieldSerializer::class.java)
         addDefaultSerializer(java.util.Random::class.java, JdkRandomSerializer())
     }
 

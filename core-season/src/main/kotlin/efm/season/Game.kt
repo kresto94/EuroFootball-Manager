@@ -6,10 +6,12 @@ import efm.model.Economy
 import efm.model.Licence
 import efm.model.SponsorDeal
 import efm.model.Staff
+import efm.model.StaffAttr
 import efm.model.StaffRole
 import efm.model.Country
 import efm.model.Hidden
 import efm.model.Position
+import efm.model.PositionRating
 import efm.model.League
 import efm.model.Player
 import efm.model.SeasonCalendar
@@ -144,6 +146,13 @@ class Game(
     var userFormation: Formation = FORMATION
     var userInstructions: TeamInstructions = TeamInstructions()
     /**
+     * Skład gracza zapamiętany między meczami: id zawodników w kolejności slotów ustawienia i ławka.
+     * Null = asystent wybiera sam. Niedostępni (kontuzja, zawieszenie, odejście) są przed meczem
+     * zastępowani najlepszym wolnym zawodnikiem na tę pozycję.
+     */
+    var userLineup: List<Int>? = null
+    var userBench: List<Int>? = null
+    /**
      * Mecz gracza liczony na żywo przez interfejs (widok 2D, zmiany na żywo). Null = silnik w trybie pełnym bez podglądu.
      * Dostaje gotowe składy i seed, zwraca wynik.
      */
@@ -169,6 +178,8 @@ class Game(
         if (m.clubId >= 0) staffMarket.dismiss(m, compensation = false)
         userClubId = null
         userSheet = null
+        userLineup = null
+        userBench = null
         board.reset()
     }
 
@@ -185,6 +196,36 @@ class Game(
         userManager?.isUser = false
         userManager = m
         career.startUnemployed(background, nationality, languages)
+        return m
+    }
+
+    /**
+     * Start z menedżerem z kreatora: w klubie ([clubId]) albo bez pracy (null). Atrybuty, licencja, języki,
+     * data i miejsce urodzenia pochodzą z [setup]; reszta (trening, medycyna) jest słaba, jak u menedżera.
+     */
+    fun startWithManager(setup: ManagerSetup, clubId: Int?): Staff {
+        setup.problem(date)?.let { throw IllegalArgumentException(it) }
+        val age = setup.ageOn(date)
+        val m = lifecycle.staffGen.create(world, StaffRole.MANAGER, setup.background.quality, setup.nationality, setup.licence, age)
+        m.firstName = setup.firstName.trim()
+        m.lastName = setup.lastName.trim()
+        m.birthDate = setup.birthDate
+        m.birthCity = setup.birthCity
+        m.birthRegion = setup.birthRegion
+        for (a in StaffAttr.entries) m.attrs[a.ordinal] = setup.attrs[a] ?: minOf(m.attrs[a.ordinal], 6)
+        val base = when (setup.background) { ManagerBackground.NONE -> 1; ManagerBackground.AMATEUR -> 3; ManagerBackground.PRO -> 6; ManagerBackground.INTERNATIONAL -> 8 }
+        m.experience = (base + (age - 35).coerceAtLeast(0) / 5).coerceIn(1, 20)
+        if (clubId == null) {
+            m.isUser = true
+            m.reputation = setup.background.reputation
+            userManager?.isUser = false
+            userManager = m
+            career.startUnemployed(setup.background, setup.nationality, setup.extraLanguages)
+        } else {
+            takeControl(clubId, m)
+            career.startAtClub(world.club(clubId), setup.extraLanguages)
+            if (setup.background == ManagerBackground.INTERNATIONAL) career.achievements += "Były reprezentant kraju"
+        }
         return m
     }
 
@@ -705,6 +746,35 @@ class Game(
         return TeamSheet(world.club(club).name, sel.eleven, userFormation, instructions = userInstructions, bench = sel.bench)
     }
 
+    /**
+     * Skład gracza z [userLineup]: zawodnik zostaje w swoim slocie, jeśli może grać; puste sloty uzupełnia
+     * najlepszy wolny na tę pozycję. Ławka z [userBench], dopełniona do 9 przez asystenta.
+     */
+    private fun userSelection(squad: List<Player>, pool: List<Player>, suspended: List<Player>): Selection {
+        val formation = userFormation
+        val byId = squad.associateBy { it.id }
+        val ok = { p: Player? -> p != null && p.available && p.clubId == userClubId }
+        val chosen = arrayOfNulls<Player>(11)
+        val used = HashSet<Int>()
+        userLineup!!.take(11).forEachIndexed { i, id -> val p = byId[id]; if (ok(p) && used.add(id)) chosen[i] = p }
+        for (i in 0 until 11) if (chosen[i] == null) {
+            val pos = formation.slots[i].position
+            val best = pool.filter { it.id !in used }.maxByOrNull { PositionRating.rating(it, pos) * (0.85 + 0.15 * it.condition) }
+                ?: squad.first { it.id !in used }
+            chosen[i] = best; used += best.id
+        }
+        val eleven = chosen.map { it!! }
+        val bench = (userBench ?: emptyList()).mapNotNull { byId[it] }.filter { ok(it) && it.id !in used }.distinct().take(9).toMutableList()
+        if (bench.size < 9) bench += SquadSelector.bench(pool.filter { it !in bench }, eleven, 9 - bench.size)
+        return Selection(eleven, bench, suspended)
+    }
+
+    /** Ustawia skład gracza (null = wraca asystent). */
+    fun setUserLineup(eleven: List<Player>?, bench: List<Player>?) {
+        userLineup = eleven?.map { it.id }
+        userBench = bench?.map { it.id }
+    }
+
     /** Skład wybrany przez asystenta dla dowolnego klubu (mecze pokazowe, podgląd rywala). */
     fun sheetFor(clubId: Int): TeamSheet {
         val sel = select(clubId, SimLevel.FULL)
@@ -732,6 +802,7 @@ class Game(
         if (pool.size < 11) pool = squad
         val fresh = pool.filter { it.condition >= 0.72 }
         val firstPick = if (fresh.size >= 11 && fresh.any { it.mainPosition == Position.GK }) fresh else pool
+        if (clubId == userClubId && userLineup != null) return userSelection(squad, pool, suspended)
         val eleven = SquadSelector.bestEleven(firstPick, formationOf(clubId))
         val bench = if (level == SimLevel.BACKGROUND) emptyList() else SquadSelector.bench(pool, eleven)
         return Selection(eleven, bench, suspended)

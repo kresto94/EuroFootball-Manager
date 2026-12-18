@@ -65,6 +65,10 @@ class Staff(
     var isUser: Boolean = false
     /** Reprezentacja prowadzona przez tego menedżera (kod kraju); null = żadna. */
     var nationalTeam: String? = null
+    /** Data i miejsce urodzenia (menedżer gracza z kreatora; u AI puste). */
+    var birthDate: java.time.LocalDate? = null
+    var birthCity: String? = null
+    var birthRegion: String? = null
 
     val name: String get() = "$firstName $lastName"
     operator fun get(a: StaffAttr): Int = attrs[a.ordinal]

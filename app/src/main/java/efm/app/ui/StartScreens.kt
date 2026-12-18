@@ -1,6 +1,8 @@
 package efm.app.ui
 
 import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import efm.model.Licence
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,28 +78,32 @@ fun TitleScreen(c: GameController, save: SaveInfo?) {
 
 @Composable
 fun NewGameScreen(c: GameController, world: World) {
+    val creator = remember(world) { CreatorState(world, java.time.LocalDate.of(2026, 7, 1)) }
+    var step by remember { mutableIntStateOf(0) }
     var unemployed by remember { mutableStateOf(false) }
-    var first by remember { mutableStateOf("") }
-    var last by remember { mutableStateOf("") }
     val active = world.activeCountries.toList()
     var country by remember { mutableStateOf("POL") }
     val leagues = world.leaguesOf(country)
     var leagueIdx by remember(country) { mutableIntStateOf(0) }
     var club by remember { mutableStateOf<Club?>(null) }
-    var background by remember { mutableStateOf(ManagerBackground.PRO) }
-    var nationality by remember { mutableStateOf("POL") }
-    var age by remember { mutableFloatStateOf(40f) }
+    BackHandler(step == 1) { step = 0 }
 
     Adaptive { wide ->
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Nowa gra", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(if (step == 0) "Nowa gra: menedżer" else "Nowa gra: gdzie zaczynasz", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            if (step == 0) {
+                ManagerCreator(world, creator, Modifier.weight(1f).verticalScroll(rememberScrollState()))
+                val problem = creator.setup().problem(creator.today)
+                Button({ step = 1 }, Modifier.fillMaxWidth(), enabled = problem == null) { Text("Dalej: wybór klubu") }
+                OutlinedButton({ c.toTitle() }, Modifier.fillMaxWidth()) { Text("Wróć") }
+                return@Column
+            }
+            val setup = creator.setup()
+            Text("${setup.firstName} ${setup.lastName} · ${setup.ageOn(creator.today)} lat · ${setup.licence.label} · ${setup.background.label}",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(!unemployed, { unemployed = false }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Prowadź klub") }
                 SegmentedButton(unemployed, { unemployed = true }, SegmentedButtonDefaults.itemShape(1, 2)) { Text("Bez klubu") }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(first, { first = it }, Modifier.weight(1f), label = { Text("Imię") }, singleLine = true)
-                OutlinedTextField(last, { last = it }, Modifier.weight(1f), label = { Text("Nazwisko") }, singleLine = true)
             }
             if (!unemployed) {
                 ChipRow(active, country, { world.countries.getValue(it).name }) { country = it; club = null }
@@ -136,7 +142,10 @@ fun NewGameScreen(c: GameController, world: World) {
                                 KeyValue("Właściciel", cl.owner.label)
                                 KeyValue("Kadra", "${cl.playerIds.size} zawodników")
                             }
-                            Button({ c.startAtClub(world, cl.id, first, last) }, Modifier.fillMaxWidth()) { Text("Rozpocznij w ${cl.name}") }
+                            val req = Licence.requiredFor(world.league(cl).level)
+                            if (setup.licence < req) Text("Liga wymaga licencji ${req.label}: klub będzie płacił karę, dopóki nie zrobisz kursu.", color = Bad,
+                                style = MaterialTheme.typography.bodySmall)
+                            Button({ c.start(world, setup, cl.id) }, Modifier.fillMaxWidth()) { Text("Rozpocznij w ${cl.name}") }
                         }
                     }
                 }
@@ -148,18 +157,12 @@ fun NewGameScreen(c: GameController, world: World) {
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Przeszłość piłkarska", style = MaterialTheme.typography.titleSmall)
-                    ChipRow(ManagerBackground.entries, background, { it.label }) { background = it }
-                    Text("Startowa reputacja ${background.reputation}. Oferty przychodzą, gdy kluby zwalniają trenerów; możesz też aplikować na wakaty.",
-                        style = MaterialTheme.typography.bodySmall, color = Muted)
-                    Text("Narodowość", style = MaterialTheme.typography.titleSmall)
-                    ChipRow(world.countries.keys.sortedBy { world.countries.getValue(it).name }, nationality, { world.countries.getValue(it).name }) { nationality = it }
-                    Text("Wiek: ${age.toInt()}", style = MaterialTheme.typography.titleSmall)
-                    Slider(age, { age = it }, valueRange = 30f..55f, steps = 24)
+                    Text("Zaczynasz bez pracy 1 lipca 2026 z reputacją ${setup.background.reputation} w kraju (${world.countries[setup.nationality]?.name}). " +
+                        "Oferty przychodzą, gdy kluby zwalniają trenerów; możesz też aplikować na wakaty w zakładce Kariera.", color = Muted)
                 }
-                Button({ c.startUnemployed(world, background, nationality, age.toInt(), first, last) }, Modifier.fillMaxWidth()) { Text("Rozpocznij bez klubu") }
+                Button({ c.start(world, setup, null) }, Modifier.fillMaxWidth()) { Text("Rozpocznij bez klubu") }
             }
-            OutlinedButton({ c.toTitle() }, Modifier.fillMaxWidth()) { Text("Wróć") }
+            OutlinedButton({ step = 0 }, Modifier.fillMaxWidth()) { Text("Wróć do menedżera") }
         }
     }
 }

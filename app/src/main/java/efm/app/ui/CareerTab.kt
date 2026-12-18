@@ -50,8 +50,11 @@ fun CareerTab(c: GameController, g: Game, v: Int) {
         item { Text("") }
         item {
             SectionCard("${m.name}, ${m.age} lat") {
+                m.birthDate?.let { b -> KeyValue("Urodzony", b.plLong() + (m.birthCity?.let { ", $it" } ?: "")) }
+                KeyValue("Narodowość", g.world.countries[m.nationality]?.name ?: m.nationality)
                 KeyValue("Licencja", m.licence.label)
                 KeyValue("Doświadczenie", "${m.experience}")
+                for (a in efm.season.ManagerSetup.ATTRS) KeyValue(a.label, "${m[a]}", attrColor(m[a]))
                 KeyValue("Reputacja w kraju (${g.world.countries[home]?.name})", "${career.rep(home).roundToInt()}")
                 KeyValue("Reputacja europejska", "${career.repEurope.roundToInt()}")
                 KeyValue("Oszczędności", money(career.savings))

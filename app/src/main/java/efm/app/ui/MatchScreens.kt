@@ -24,9 +24,9 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,33 +62,16 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
     }
     val editable = f != null && g.userClubId != null
     var formation by remember { mutableStateOf(g.userFormation) }
-    val eleven = remember { mutableStateListOf<Player>() }
-    val bench = remember { mutableStateListOf<Player>() }
-    val reserves = remember { mutableStateListOf<Player>() }
-    var selected by remember { mutableStateOf<Player?>(null) }
-    var loadedFor by remember { mutableStateOf<String?>(null) }
-    if (editable && loadedFor != formation.name) {
-        g.userFormation = formation
-        val sheet = g.suggestedSheet()
-        eleven.clear(); eleven.addAll(sheet.players)
-        bench.clear(); bench.addAll(sheet.bench)
-        reserves.clear(); reserves.addAll(g.world.squad(g.world.club(g.userClubId!!)).filter { it !in sheet.players && it !in sheet.bench })
-        loadedFor = formation.name
+    var reload by remember { mutableIntStateOf(0) }
+    var manual by remember { mutableStateOf(g.userLineup != null) }
+    val state = if (editable) remember(formation.name, reload) { g.userFormation = formation; LineupState.load(g) } else null
+    if (state != null) LaunchedEffect(state, state.changes) {
+        // Zmiany z ekranu przedmeczowego też zostają zapamiętane na kolejne mecze.
+        if (state.changes > 0) { g.setUserLineup(state.eleven.toList(), state.bench.toList()); manual = true }
     }
 
-    fun tap(p: Player) {
-        val sel = selected
-        if (sel == null) { if (p.available) selected = p; return }
-        if (sel == p || !p.available) { selected = null; return }
-        val lists = listOf(eleven, bench, reserves)
-        val a = lists.first { sel in it }; val ai = a.indexOf(sel)
-        val b = lists.first { p in it }; val bi = b.indexOf(p)
-        a[ai] = p; b[bi] = sel
-        selected = null
-    }
-
-    fun sheet(): TeamSheet? = if (!editable) null else
-        TeamSheet(g.world.club(g.userClubId!!).name, eleven.toList(), formation, instructions = g.userInstructions, bench = bench.toList())
+    fun sheet(): TeamSheet? = if (state == null) null else
+        TeamSheet(g.world.club(g.userClubId!!).name, state.eleven.toList(), formation, instructions = g.userInstructions, bench = state.bench.toList())
 
     Adaptive { wide ->
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,31 +85,7 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
             }
             if (editable) {
                 ChipRow(Formation.ALL, Formation.ALL.firstOrNull { it.name == formation.name } ?: formation, { it.name }) { formation = it }
-                Text("Dotknij dwóch zawodników, żeby ich zamienić (skład, ławka, rezerwa).", style = MaterialTheme.typography.bodySmall, color = Muted)
-                val lineup: @Composable (Modifier) -> Unit = { m ->
-                    LazyColumn(m) {
-                        item { Text("Jedenastka", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
-                        items(eleven.size) { i ->
-                            val p = eleven[i]
-                            val pos = formation.slots[i].position
-                            LineupRow(p, pos.label, PositionRating.rating(p, pos).toInt(), p == selected) { tap(p) }
-                        }
-                    }
-                }
-                val subs: @Composable (Modifier) -> Unit = { m ->
-                    LazyColumn(m) {
-                        item { Text("Ławka (${bench.size})", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
-                        items(bench.size) { i -> val p = bench[i]; LineupRow(p, p.mainPosition.label, p.ca, p == selected) { tap(p) } }
-                        item { Text("Poza kadrą meczową", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
-                        items(reserves.size) { i -> val p = reserves[i]; LineupRow(p, p.mainPosition.label, p.ca, p == selected) { tap(p) } }
-                    }
-                }
-                if (wide) Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp)) { lineup(Modifier.weight(1f)); subs(Modifier.weight(1f)) }
-                else {
-                    var sub by remember { mutableIntStateOf(0) }
-                    PrimaryTabRow(sub) { listOf("Jedenastka", "Ławka i rezerwa").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) } }
-                    if (sub == 0) lineup(Modifier.weight(1f)) else subs(Modifier.weight(1f))
-                }
+                LineupEditor(state!!, formation, manual, onReset = { g.setUserLineup(null, null); manual = false; reload++ }, Modifier.weight(1f))
             } else Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ c.playMatch(true, sheet()) }, Modifier.weight(1f)) { Text("Oglądaj mecz") }
@@ -134,24 +93,6 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
             }
         }
     }
-}
-
-@Composable
-private fun LineupRow(p: Player, label: String, rating: Int, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(if (selected) Gold.copy(alpha = 0.2f) else Color.Transparent).clickable(onClick = onClick).padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.width(44.dp), color = MaterialTheme.colorScheme.secondary)
-        Column(Modifier.weight(1f)) {
-            Text(p.name, maxLines = 1, color = if (p.available) Color.Unspecified else Muted)
-            val st = p.status()
-            Text(if (st.isNotEmpty()) st else "kondycja ${percent(p.condition)} · forma ${p.form}", style = MaterialTheme.typography.bodySmall,
-                color = if (st.isNotEmpty() || p.condition < 0.75) Bad else Muted)
-        }
-        Text("$rating", fontWeight = FontWeight.Bold)
-    }
-    HorizontalDivider()
 }
 
 /** Wynik meczu gracza: statystyki, gole i kartki, oceny zawodników. */

@@ -14,6 +14,8 @@ private val shortFmt = DateTimeFormatter.ofPattern("d.MM", PL)
 
 fun LocalDate.pl(): String = format(dateFmt)
 fun LocalDate.short(): String = format(shortFmt)
+private val longFmt = DateTimeFormatter.ofPattern("d MMMM yyyy", PL)
+fun LocalDate.plLong(): String = format(longFmt)
 fun money(v: Long): String = if (v < 0) "−" + Economy.format(-v) else Economy.format(v)
 fun weekly(v: Int): String = money(v.toLong()) + "/tydz."
 fun percent(v: Double): String = "${(v * 100).toInt()}%"

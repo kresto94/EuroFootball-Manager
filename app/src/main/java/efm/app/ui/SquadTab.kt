@@ -20,6 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,13 +51,14 @@ fun SquadTab(c: GameController, g: Game, v: Int) {
     var selected by remember { mutableStateOf<Player?>(null) }
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(selectedTabIndex = sub, edgePadding = 8.dp) {
-            listOf("Zawodnicy", "Taktyka", "Akademia", "Trening").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
+            listOf("Zawodnicy", "Skład", "Taktyka", "Akademia", "Trening").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
         }
         when (sub) {
             0 -> PlayerList(g, g.world.squad(g.world.club(g.userClubId!!)).filter { !it.isYouth }, v) { selected = it }
-            1 -> TacticsPanel(c, g, v)
-            2 -> AcademyPanel(g, v) { selected = it }
-            3 -> TrainingPanel(c, g, v)
+            1 -> LineupPanel(g, v)
+            2 -> TacticsPanel(c, g, v)
+            3 -> AcademyPanel(g, v) { selected = it }
+            4 -> TrainingPanel(c, g, v)
         }
     }
     selected?.let { p -> PlayerDialog(c, g, p) { selected = null } }
@@ -119,29 +121,29 @@ private fun TacticsPanel(c: GameController, g: Game, v: Int) {
                 }
             }
         }
-        val lineup: @Composable (Modifier) -> Unit = { m ->
-            val sheet = remember(v, formation.name) { runCatching { g.suggestedSheet() }.getOrNull() }
-            Column(m.padding(12.dp)) {
-                SectionCard("Proponowana jedenastka (asystent)") {
-                    if (sheet == null) Text("Za mało zdrowych zawodników.", color = Bad)
-                    else sheet.players.forEachIndexed { i, p ->
-                        val pos = sheet.formation.slots[i].position
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Cell(pos.label, 1f, color = MaterialTheme.colorScheme.secondary)
-                            Cell(p.name, 4f)
-                            Cell("${PositionRating.rating(p, pos).toInt()}", 1f, bold = true, end = true)
-                        }
-                    }
-                    Text("Skład na konkretny mecz zmienisz na ekranie przedmeczowym.", style = MaterialTheme.typography.bodySmall, color = Muted)
-                }
-            }
-        }
         if (wide) Row(Modifier.fillMaxSize()) {
             settings(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
-            lineup(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+            Column(Modifier.weight(1f).padding(12.dp)) {
+                Text("Skład ustawisz w zakładce „Skład”: zapamiętuje się do kolejnych meczów, a na ekranie przedmeczowym możesz go jeszcze poprawić.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
         }
-        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { settings(Modifier); lineup(Modifier) }
+        else Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { settings(Modifier) }
     }
+}
+
+/** Skład zapamiętywany między meczami (boisko, ławka, rezerwa). */
+@Composable
+private fun LineupPanel(g: Game, v: Int) {
+    var reload by remember { mutableIntStateOf(0) }
+    var manual by remember(v) { mutableStateOf(g.userLineup != null) }
+    val state = remember(v, reload, g.userFormation.name) { runCatching { LineupState.load(g) }.getOrNull() }
+    if (state == null) { Text("Za mało zdrowych zawodników do składu.", Modifier.padding(16.dp), color = Bad); return }
+    LaunchedEffect(state, state.changes) {
+        if (state.changes > 0) { g.setUserLineup(state.eleven.toList(), state.bench.toList()); manual = true }
+    }
+    LineupEditor(state, g.userFormation, manual, onReset = { g.setUserLineup(null, null); manual = false; reload++ },
+        Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 6.dp))
 }
 
 @Composable

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -51,7 +52,7 @@ fun AppRoot(c: GameController) {
                     is Screen.Live -> Unit
                 }
             }
-            if (live == null) busy?.let { BusyOverlay(it.text, it.date?.pl()) }
+            if (live == null) busy?.let { BusyOverlay(it.text, it.date?.pl(), if (it.canStop) ({ c.requestStop() }) else null, it.stopping) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
         }
     }
@@ -59,7 +60,7 @@ fun AppRoot(c: GameController) {
 }
 
 @Composable
-private fun BusyOverlay(text: String, date: String?) {
+private fun BusyOverlay(text: String, date: String?, onStop: (() -> Unit)?, stopping: Boolean) {
     Box(
         Modifier.fillMaxSize().background(Color(0xE60F1A14)),
         contentAlignment = Alignment.Center,
@@ -68,6 +69,10 @@ private fun BusyOverlay(text: String, date: String?) {
             CircularProgressIndicator()
             Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
             if (date != null) Text(date, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.secondary)
+            if (onStop != null) {
+                if (stopping) Text("Zatrzymuję po bieżącym dniu…", color = Muted)
+                else OutlinedButton(onStop) { Text("Zatrzymaj") }
+            }
         }
     }
 }
