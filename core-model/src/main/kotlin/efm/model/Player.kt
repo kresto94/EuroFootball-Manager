@@ -98,6 +98,8 @@ class Player(
     var peakCa: Int = ca
     /** Do tego dnia (epoch day) zawodnik nie wraca do rozmów z graczem po zerwanych negocjacjach. */
     var talksBlockedUntil: Long = 0
+    /** Dzień (epoch day) przejścia do obecnego klubu; nowy nabytek nie jest na sprzedaż przez rok. */
+    var joinedDay: Long = Long.MIN_VALUE / 2
     /** Umowa wstępna (Bosman): klub, do którego przejdzie po wygaśnięciu kontraktu; -1 = brak. */
     var preContractClubId: Int = -1
     var preContract: ContractTerms? = null

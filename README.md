@@ -65,18 +65,21 @@ Rozwój (`years 5`): talent 17-letni z PA o ok. 55 wyżej dochodzi do ok. 77% po
 
 Rynek i sztab (`years 3`): ok. 1,7–3 tys. transferów i 1,6–3,5 tys. wolnych podpisań rocznie na całym świecie, żadna liga z top-2 Polski i Anglii nie wpada w długi; ok. 200 zwolnień menedżerów rocznie; ok. 5% emerytów zostaje w sztabie, reszta znika z pamięci.
 
-Finanse z pucharami (`years 5`, saldo średnie na klub po kolejnych latach):
+Finanse z realnymi prawami TV (`years 4`, saldo średnie na klub po kolejnych latach):
 
-| Liga | Start | Rok 1 | Rok 2 | Rok 3 | Rok 4 | Rok 5 | Pensje / przychód (rok 5) | Nagrody europejskie / przychód |
-|---|---|---|---|---|---|---|---|---|
-| Ekstraklasa | 1,2 | 2,1 | 2,3 | 2,5 | 2,3 | 3,7 mln € | 58% | 13–21% |
-| I liga | 0,25 | 0,44 | 0,48 | 0,44 | 0,37 | 0,38 mln € | 73% | – |
-| Premier League | 46,8 | 64,4 | 54,2 | 67,0 | 86,3 | 87,4 mln € | 65% | 2–5% |
-| Bundesliga | 33,9 | 47,1 | 44,3 | 51,5 | 68,0 | 64,0 mln € | 63% | 3–6% |
+| Liga | Start | Rok 1 | Rok 2 | Rok 3 | Rok 4 | Pensje / przychód (rok 4) | Struktura przychodu (rok 4) |
+|---|---|---|---|---|---|---|---|
+| Ekstraklasa | 2,2 | 4,7 | 3,3 | 6,4 | 4,2 mln € | 73% | TV 34%, sponsorzy 24%, bilety i karnety 28%, Europa 8% |
+| I liga | 0,31 | 0,57 | 0,52 | 0,63 | 0,75 mln € | 72% | TV 34%, sponsorzy 30%, bilety i karnety 28% |
+| Premier League | 96 | 149 | 212 | 269 | 286 mln € | 67% | TV 38%, sponsorzy 31%, bilety i karnety 24%, Europa 3% |
+| Bundesliga | 50 | 41 | 73 | 86 | 107 mln € | 68% | TV 32%, sponsorzy 31%, bilety i karnety 27%, Europa 6% |
+| LaLiga | 48 | 78 | 100 | 109 | 173 mln € | 65% | TV 30%, sponsorzy 33%, bilety i karnety 28% |
 
-Ekstraklasa przez 5 lat: mistrzowie Legla, Legla, Pogroń, Widzewek, Jagiellonka; czołowa czwórka mieści się w 6–7 punktach poziomu (start 118–124, po 5 latach 125–131), średnia ligi 114 → 116. Premier League: średnia 144 → 147.
+Pensje w tabeli to tylko zawodnicy; sztab dokłada ok. 11–17% przychodu. Frekwencja: Ekstraklasa ok. 13–14,5 tys. (rzeczywistość 2024/25 ok. 12,7 tys., 2025/26 ok. 13,6 tys.), Premier League ok. 46–54 tys., Bundesliga ok. 44–47 tys.
 
-Mechanizmy równowagi: poziom płac klubu dopasowuje się do przychodu (cel 60% / 63% / 66%), atrakcyjność klubu dla zawodnika liczy się po połowie z reputacji klubu i prestiżu ligi (dopłata 4% pensji za punkt różnicy), reputacja z Europy wygasa o 20% na sezon, nagrody UEFA są w skali ekonomii gry (× 0,55), po spadku pensje maleją o 30%, kluby AI kupują i uzupełniają kadry w losowej kolejności (wcześniej kluby polskie, utworzone jako pierwsze, miały codziennie pierwszeństwo na rynku).
+Ekstraklasa przez 4 lata (z realnymi nagrodami UEFA): mistrzowie Wisełka, Śląsg, Stalka, Widzef, czołowa czwórka mieści się w 5–9 punktach poziomu (start 119–124, po 4 latach 121–129).
+
+Mechanizmy równowagi: poziom płac klubu dopasowuje się do przychodu (cel 60% / 63% / 66%), atrakcyjność klubu dla zawodnika liczy się po połowie z reputacji klubu i prestiżu ligi (dopłata 4% pensji za punkt różnicy), reputacja z Europy wygasa o 20% na sezon, prawa TV, sponsorzy i nagrody UEFA są w realnych kwotach, klub AI z nadwyżką gotówki płaci więcej, nowy nabytek nie jest na sprzedaż przez rok, po spadku pensje maleją o 30%, kluby AI kupują i uzupełniają kadry w losowej kolejności (wcześniej kluby polskie, utworzone jako pierwsze, miały codziennie pierwszeństwo na rynku).
 
 Dryf poziomu lig (`drift 5`, najwyższa liga, 5 lat): Polska +1,6, Anglia +2,6, Czechy +1,8, Austria +1,8, Belgia +2,6, Dania +0,8, Szkocja +0,7.
 
@@ -87,8 +90,8 @@ Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 5,5 s na
 Znane braki:
 - W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
 - Poziom najwyższych lig rośnie powoli (o ok. 1–2,5 punktu w 5 lat), bo najlepsi zawodnicy z niższych lig trafiają wyżej.
-- W I lidze pensje dochodzą do 73% przychodu, a 1–4 kluby z 18 są na minusie; salda w Premier League i Bundeslidze wahają się z roku na rok (rok 5: 87 i 64 mln €).
-- Frekwencja w Polsce jest wyższa niż w rzeczywistości (Ekstraklasa ok. 14 tys. zamiast ok. 9–10 tys.), bo asystent obniża ceny, żeby zapełnić stadion. Prawa TV w czołowych ligach są za niskie względem rzeczywistości (ok. 20% przychodu zamiast 40–55%).
+- Salda w czołowych ligach rosną przez pierwsze 3 lata (Premier League średnio 96 → 286 mln € w 4 lata, przyrost hamuje: +63, +57, +17), bo poziom płac dogania nowe przychody z opóźnieniem. W rzeczywistości kluby Premier League łącznie tracą pieniądze, a kluby Bundesligi zarabiają ok. 16 mln € na klub rocznie.
+- W I lidze pensje dochodzą do 72–76% przychodu, a 3–5 klubów z 18 jest na minusie.
 - Brak jeszcze interfejsu do próśb do zarządu i podziału budżetu transfery/pensje.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.
 - Liczba zawodników w pamięci rośnie wolno (60 → 72 tys. w 3 lata), głównie przez wolnych zawodników.

@@ -317,7 +317,7 @@ private fun years(n: Int) {
             val wages = league.clubIds.map { game.market.wageBill(w.club(it)).toDouble() }
             println("   ${league.fullName}: saldo śr. ${efm.model.Economy.format(bal.average().toLong())}, na minusie ${bal.count { it < 0 }}/${bal.size}, pensje śr. ${efm.model.Economy.format(wages.average().toLong())}/tydz.")
         }
-        for (code in listOf("POL", "ENG", "GER")) for (league in w.leaguesOf(code).filter { it.level <= (if (code == "POL") 5 else 2) }) {
+        for (code in listOf("POL", "ENG", "GER", "ESP", "ITA", "FRA")) for (league in w.leaguesOf(code).filter { it.level <= (when (code) { "POL" -> 5; "ENG", "GER" -> 2; else -> 1 }) }) {
             val cl = league.clubIds.map { w.club(it) }
             val att = cl.sumOf { it.finance.lastAverageAttendance } / cl.size
             val inc = efm.model.FinanceItem.entries.filter { it.income && it != efm.model.FinanceItem.TRANSFERS_IN && it != efm.model.FinanceItem.LOAN_IN }

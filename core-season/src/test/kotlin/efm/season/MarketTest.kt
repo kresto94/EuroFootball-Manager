@@ -81,7 +81,7 @@ class MarketTest {
         val room = game.board.wageBudget - w.squad(buyer).sumOf { (it.contract?.wage ?: 0).toLong() }
         val target = w.clubs.filter { it.id != club && it.reputation < buyer.reputation }
             .flatMap { w.squad(it) }.filter { !it.isYouth && game.market.refusalReason(it, buyer) == null && (game.market.askingPrice(it, game.date) ?: Long.MAX_VALUE) < game.board.transferLeft &&
-                efm.model.Economy.marketWage(it, buyer) * 1.3 < room }
+                game.market.demand(it, buyer).wage * 1.1 < room }
             .maxBy { it.ca }
         val seller = w.club(target.clubId)
         val sellerBefore = seller.balance

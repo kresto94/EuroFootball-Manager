@@ -107,19 +107,36 @@ class Finances(private val game: Game) {
             for (t in SeatType.entries) f.prices[t.ordinal] = referencePrice(club, t)
             if (club.fans == 0) club.fans = (club.stadium.nominalCapacity * 1.1).roundToInt()
             optimisePrices(club)
-            val payroll = game.market.wageBill(club).toDouble()
+            var payroll = game.market.wageBill(club).toDouble()
             val nonWage = upkeep(club) + facilities(club) + matchCostsEstimate(club)
+            // Pełna pula TV (75% co tydzień + 25% po sezonie według miejsca, średnio tyle samo).
+            val streams = expectedGate(club) + shop(club) + tvPerClubYear(world.league(club)) / 52.0 + subsidy(club)
+            // Przychody komercyjne rosną z marką: ok. 35% przychodu w czołowych klubach, ok. 20% w małych.
+            val minSponsor = max(scale(club.reputation) * 0.05, streams * commercialRatio(club.reputation))
+            // Gdy same TV, bilety i minimalny sponsor przekraczają potrzeby, klub płaci więcej (jak w Premier League dzięki TV).
+            val k = (streams + minSponsor - nonWage) * 0.9 / payroll.coerceAtLeast(1.0)
+            if (k > 1.0) {
+                val m = k.coerceAtMost(MAX_WAGE_LEVEL)
+                val contracts = world.squad(club).mapNotNull { it.contract } + world.staffOf(club).mapNotNull { it.contract }
+                for (c in contracts) c.wage = Economy.roundWage(c.wage * m)
+                f.wageLevel = m
+                payroll = game.market.wageBill(club).toDouble()
+            }
             val target = payroll / 0.9 + nonWage
-            val streams = expectedGate(club) + shop(club) + tvWeekly(club) + subsidy(club)
-            val sponsor = max(scale(club.reputation) * 0.05, target - streams)
+            val sponsor = max(minSponsor, target - streams)
+            val oldIncome = club.incomeBase
             f.sponsorBase = sponsor.roundToLong()
             f.sponsorReputation = club.reputation
             f.sponsorFans = club.fans
             f.sponsorVip = club.stadium.nominal(SeatType.VIP)
             f.sponsor = SponsorDeal("Sponsor generalny", SponsorKind.FIXED, f.sponsorBase, game.date.plusYears(1).withMonth(6).withDayOfMonth(30))
-            club.incomeBase = target.roundToLong()
+            club.incomeBase = max(target, streams + sponsor).roundToLong()
+            if (oldIncome > 0) club.balance = (club.balance.toDouble() * club.incomeBase / oldIncome).roundToLong()
         }
     }
+
+    /** Sponsorzy względem pozostałych przychodów: 0,25 (reputacja ≤ 40) do 0,55 (reputacja ≥ 90). */
+    fun commercialRatio(rep: Int): Double = 0.25 + 0.3 * ((rep - 40) / 50.0).coerceIn(0.0, 1.0)
 
     /** Oczekiwany tygodniowy przychód (budżety AI): średnia z ostatnich tygodni, na starcie wartość z kalibracji. */
     fun revenueEstimate(club: Club): Long =
@@ -210,13 +227,24 @@ class Finances(private val game: Game) {
 
     fun shop(club: Club): Double = club.fans * club.stadium.shop * 0.03 * priceLevel(club)
 
-    /** Prawa TV: pula ligi to część typowego przychodu (poziom 1: 35%, 2: 20%, 3: 8%, niżej 0); 75% co tydzień, 25% po sezonie. */
-    fun tvPoolWeekly(league: League): Double {
-        val share = when (league.level) { 1 -> 0.35; 2 -> 0.2; 3 -> 0.08; else -> 0.0 }
-        if (share == 0.0 || league.clubIds.isEmpty()) return 0.0
-        val avgRep = league.clubIds.map { world.club(it).reputation }.average().roundToInt()
-        return scale(avgRep) * share * league.clubIds.size
+    /**
+     * Prawa TV: realne kwoty z sezonów 2024/25–2025/26 (średnio na klub, rocznie, w €; GDD: Finanse).
+     * Ligi spoza tabeli: wzór od siły kraju (ok. 3 mln € przy sile 65). Niższe poziomy: 10% i 1,5% najwyższej ligi.
+     */
+    fun tvPerClubYear(league: League): Double {
+        val code = league.countryCode
+        val top = TV_TOP[code] ?: (3_000_000.0 * exp(0.11 * (world.countries.getValue(code).strength - 65)))
+        return when (league.level) {
+            1 -> top
+            2 -> TV_SECOND[code] ?: (top * 0.10)
+            3 -> TV_THIRD[code] ?: (top * 0.015)
+            else -> 0.0
+        }
     }
+
+    /** Tygodniowa pula TV ligi; 75% co tydzień po równo, 25% po sezonie według miejsca. */
+    fun tvPoolWeekly(league: League): Double =
+        if (league.clubIds.isEmpty()) 0.0 else tvPerClubYear(league) / 52.0 * league.clubIds.size
 
     fun tvWeekly(club: Club): Double {
         val league = world.league(club)
@@ -346,9 +374,12 @@ class Finances(private val game: Game) {
             .sumOf { f.lastSeason[it.ordinal] }
         val wages = -f.lastSeason[FinanceItem.WAGES.ordinal]
         if (revenue <= 0 || wages <= 0) return
-        val target = wageTarget(club)
-        val step = sqrt(target / (wages.toDouble() / revenue)).coerceIn(0.9, 1.2)
-        f.wageLevel = (f.wageLevel * step).coerceIn(0.75, 1.8)
+        // Klub AI z nadwyżką gotówki (ponad pół roku przychodów) płaci więcej: pieniądze z TV napędzają płace, jak w Premier League.
+        val cash = club.balance.toDouble() / revenue
+        val surplus = if (club.id != game.userClubId && cash > 0.5) (0.1 * (cash - 0.5)).coerceAtMost(0.2) else 0.0
+        val target = wageTarget(club) + surplus
+        val step = sqrt(target / (wages.toDouble() / revenue)).coerceIn(0.9, if (surplus > 0) 1.3 else 1.2)
+        f.wageLevel = (f.wageLevel * step).coerceIn(0.75, MAX_WAGE_LEVEL)
         if (club.id != game.userClubId && wages < revenue * (target - 0.04)) game.market.aiPayRises(club, revenue, target)
     }
 
@@ -612,5 +643,23 @@ class Finances(private val game: Game) {
         s.lights = max(s.lights, l.lights)
         if (l.heatedPitch && s.pitch == PitchType.NATURAL) s.pitch = PitchType.HEATED
         club.stadiumCapacity = s.nominalCapacity
+    }
+
+    companion object {
+        /** Najwyższy poziom płac względem rynku (Premier League po kalibracji TV ok. 2–3). */
+        const val MAX_WAGE_LEVEL = 4.0
+
+        /** Prawa TV najwyższej ligi, średnio na klub rocznie (€). */
+        val TV_TOP = mapOf(
+            "ENG" to 165_000_000.0, "ESP" to 75_000_000.0, "GER" to 60_000_000.0, "ITA" to 55_000_000.0,
+            "FRA" to 25_000_000.0, "POR" to 12_000_000.0, "TUR" to 10_000_000.0, "NED" to 7_000_000.0,
+            "BEL" to 6_000_000.0, "RUS" to 4_000_000.0, "POL" to 3_600_000.0,
+        )
+        /** Drugi poziom (Championship z odprawami spadkowymi, 2. Bundesliga, I liga). */
+        val TV_SECOND = mapOf(
+            "ENG" to 9_000_000.0, "GER" to 14_000_000.0, "ESP" to 6_000_000.0, "ITA" to 4_000_000.0,
+            "FRA" to 3_000_000.0, "POL" to 350_000.0,
+        )
+        val TV_THIRD = mapOf("ENG" to 1_000_000.0, "GER" to 1_000_000.0, "POL" to 50_000.0)
     }
 }

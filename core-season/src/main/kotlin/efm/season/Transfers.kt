@@ -82,6 +82,8 @@ class TransferMarket(private val game: Game) {
         if (p.clubId < 0) return 0
         val seller = world.club(p.clubId)
         val rank = squadRank(p)
+        // Nowy nabytek (mniej niż rok w klubie) nie jest na sprzedaż: koniec z przerzucaniem gwiazd między klubami.
+        if (today.toEpochDay() - p.joinedDay < 365) return null
         val midSeason = !isSummer(world.countries.getValue(seller.countryCode), today)
         if (midSeason && rank < 3 && !p.isYouth) return null
         var price = max(2_000.0, Economy.value(p, today).toDouble())
@@ -224,6 +226,7 @@ class TransferMarket(private val game: Game) {
         p.sellOnClubId = if (offer.sellOnPercent > 0 && sellerId >= 0) sellerId else -1
         p.sellOnPercent = if (p.sellOnClubId >= 0) offer.sellOnPercent else 0
         p.clubId = buyer.id
+        p.joinedDay = game.date.toEpochDay()
         p.weeksFree = 0
         p.preContractClubId = -1
         p.preContract = null

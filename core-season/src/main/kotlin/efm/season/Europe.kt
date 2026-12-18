@@ -271,10 +271,10 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
 
     companion object {
         /**
-         * Skala ekonomii gry względem rzeczywistości: pensje i przychody klubów są ok. 0,55 prawdziwych
-         * (np. klub Premier League ok. 190 mln € przychodu zamiast ok. 350 mln €), więc nagrody UEFA też.
+         * Skala nagród względem kwot UEFA. Od kalibracji praw TV przychody i pensje klubów są w realnych kwotach
+         * (klub Premier League ok. 400 mln € przychodu), więc nagrody też: 1,0.
          */
-        const val ECONOMY_SCALE = 0.55
+        const val ECONOMY_SCALE = 1.0
 
         private fun prize(vararg uefa: Long): Prize {
             val v = uefa.map { (it * ECONOMY_SCALE / 10_000).toLong() * 10_000 }
