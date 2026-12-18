@@ -529,7 +529,7 @@ Gra ma 3 fikcyjne puchary europejskie w formacie z fazą ligową, superpuchar or
 | Trofeum Federacji | 36 | 6 meczów w fazie ligowej, dalej jak wyżej | miejsca 4–6, mistrzowie najsłabszych lig, przegrani z eliminacji Pucharu Kontynentalnego |
 | Superpuchar Europy | 2 | jeden mecz w sierpniu | zwycięzcy Ligi Elity i Pucharu Kontynentalnego |
 
-Eliminacje rozgrywane są w lipcu i sierpniu: 2–4 rundy dwumeczów, zależnie od rankingu kraju. To główna droga do Europy dla klubu z Polski. Według rankingu na starcie gry Polska ma 1 miejsce w eliminacjach Ligi Elity, 1 w Pucharze Kontynentalnym i 2 w Trofeum Federacji.
+Eliminacje rozgrywane są w lipcu i sierpniu: 2–4 rundy dwumeczów, zależnie od rankingu kraju. To główna droga do Europy dla klubu z Polski. Miejsca Polski zależą od losowego rankingu startowego; przy ziarnie 2026 Polska jest 11. i ma 2 miejsca w Lidze Elity, 2 w Pucharze Kontynentalnym i 1 w Trofeum Federacji.
 
 ### Ranking krajów
 
@@ -562,6 +562,17 @@ Zaproszenie dostaje najlepszy klub z kraju, który w danym sezonie nie gra w eur
 - **Puchar Polski**: 64 drużyny w 1/32 finału, czyli wszystkie z Ekstraklasy, I i II ligi (54) plus 10 z regionalnych eliminacji w III i IV lidze. Mecz jednorazowy u niżej notowanego klubu, finał na neutralnym stadionie w maju. Zdobywca jedzie do Pucharu Kontynentalnego.
 - **Superpuchar Polski**: mistrz kontra zdobywca pucharu, w lipcu.
 - **Inne kraje**: jeden puchar krajowy i superpuchar. W ligach 3-poziomowych gra w nim pełna piramida, w 2-poziomowych obie ligi.
+
+### Puchary (stan implementacji)
+
+- **Kalendarz:** Liga Elity gra we wtorki, pozostałe puchary europejskie w czwartki. Eliminacje od 7 lipca co 2 tygodnie (dwumecze). Faza ligowa od połowy września do końca stycznia (8 kolejek, w Trofeum Federacji 6), baraż w lutym, 1/8 w marcu, ćwierćfinały w kwietniu, półfinały na przełomie kwietnia i maja, finały pod koniec maja na neutralnym stadionie. Superpuchar Europy w sierpniu.
+- **Puchary krajowe** grają we wtorki, które nie kolidują z Ligą Elity ani przerwą zimową. Najwyżej rozstawieni dostają wolny los do najbliższej potęgi dwójki, mecz u niżej notowanego, finał na neutralnym. Kolizja terminów przesuwa mecz o niższym priorytecie o dzień (europejski > krajowy puchar > liga).
+- **Rozstrzygnięcie:** dwumecz liczony sumą goli, bez reguły bramek na wyjeździe, potem dogrywka i karne. Pojedynczy mecz od razu dogrywka i karne.
+- **Faza ligowa:** losowanie wybiera z 25 prób układ z najmniejszą liczbą meczów drużyn z tego samego kraju. Miejsca 1–8 do 1/8 finału, 9–24 do barażu (gospodarzem rewanżu jest wyżej sklasyfikowany), w 1/8 czołowa ósemka gra ze zwycięzcami barażu, bez par z jednego kraju.
+- **Przepływ przegranych:** przegrani z eliminacji Ligi Elity trafiają do eliminacji Pucharu Kontynentalnego, a przegrani stamtąd do Trofeum Federacji; przegrani z ostatniej rundy eliminacji Pucharu Kontynentalnego wchodzą od razu do fazy ligowej Trofeum.
+- **Nagrody** (na wzór UEFA, w euro): Liga Elity 18,6 mln za fazę ligową, 2,1 mln za zwycięstwo, 11 / 12,5 / 15 / 18,5 mln za 1/8, ćwierćfinał, półfinał i finał, 6,5 mln za wygraną. Puchar Kontynentalny ok. 1/4, Trofeum Federacji ok. 1/6 tych kwot. Puchar krajowy: nagroda za rundę rośnie o 50% z każdą rundą, finał 3× stawka bazowa ligi. Kluby grają na wynajętym stadionie, jeśli nie spełniają wymogów (eliminacje: 3000 miejsc siedzących i oświetlenie poziomu 2; Liga Elity: 8000 zadaszonych i VIP oraz oświetlenie poziomu 3; reszta: 4500 siedzących).
+- **Ranking:** zwycięstwo 2 pkt, remis 1 (w eliminacjach połowa), bonusy za fazę ligową i każdą rundę pucharową; wartość sezonu to punkty podzielone przez liczbę klubów z kraju, ranking sumuje 5 sezonów.
+- **Uproszczenia:** zawieszenia liczą się wspólnie dla wszystkich rozgrywek (limit żółtych w pucharach 3, w lidze 4); gole w dogrywce mają wynik, ale bez strzelców; 10 drużyn z III i IV ligi do Pucharu Polski jest losowanych z wagą zamiast regionalnych eliminacji; zimowe turnieje regionalne jeszcze nie istnieją.
 
 ### Rosja i Białoruś
 

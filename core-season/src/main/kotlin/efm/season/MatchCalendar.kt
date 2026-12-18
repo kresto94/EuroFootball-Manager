@@ -28,13 +28,13 @@ object MatchCalendar {
         return (saturdays + spread(wednesdays, extra)).sorted()
     }
 
-    private fun allowed(country: Country, d: LocalDate): Boolean {
+    fun allowed(country: Country, d: LocalDate): Boolean {
         if (!country.winterBreak || country.calendar != SeasonCalendar.AUTUMN_SPRING) return true
         val md = MonthDay.from(d)
         return md.isBefore(MonthDay.of(12, 10)) && md.isAfter(MonthDay.of(2, 25))
     }
 
-    private fun days(from: LocalDate, to: LocalDate, dow: DayOfWeek): List<LocalDate> {
+    fun days(from: LocalDate, to: LocalDate, dow: DayOfWeek): List<LocalDate> {
         val out = ArrayList<LocalDate>()
         var d = from.with(TemporalAdjusters.nextOrSame(dow))
         while (!d.isAfter(to)) { out += d; d = d.plusWeeks(1) }
@@ -42,7 +42,7 @@ object MatchCalendar {
     }
 
     /** Wybiera [k] dat rozłożonych równomiernie (pierwsza i ostatnia zawsze w zestawie). */
-    private fun spread(dates: List<LocalDate>, k: Int): List<LocalDate> {
+    fun spread(dates: List<LocalDate>, k: Int): List<LocalDate> {
         if (k == 1) return listOf(dates.first())
         return (0 until k).map { i -> dates[Math.round(i * (dates.size - 1).toDouble() / (k - 1)).toInt()] }.distinct()
             .let { picked -> if (picked.size == k) picked else dates.take(k) }

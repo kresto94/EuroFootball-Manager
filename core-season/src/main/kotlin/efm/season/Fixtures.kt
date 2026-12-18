@@ -5,16 +5,45 @@ import kotlin.random.Random
 
 class Fixture(
     val id: Int,
+    /** Liga; −1 dla meczu pucharowego. */
     val leagueId: Int,
-    /** Kolejka od 1. */
+    /** Kolejka od 1 (w pucharze: numer rundy). */
     val round: Int,
-    val date: LocalDate,
+    /** Data; mecz ligowy może zostać przełożony o dzień, gdy koliduje z pucharem. */
+    var date: LocalDate,
     val home: Int,
     val away: Int,
+    /** Puchar (−1 = liga). */
+    val cupId: Int = -1,
+    /** Dwumecz albo pojedynczy mecz pucharowy, do którego należy mecz. */
+    val tieId: Int = -1,
+    /** Mecz na neutralnym stadionie (finały): bez wpływów z biletów dla klubów. */
+    val neutral: Boolean = false,
+    /** Mecz rozstrzygający (pojedynczy mecz pucharowy albo rewanż): przy remisie dogrywka i karne. */
+    val decider: Boolean = false,
+    /** Pierwszy mecz dwumeczu (dla rewanżu). */
+    val firstLeg: Fixture? = null,
+    /** Opis etapu, np. „1/8 finału, rewanż”. */
+    val stage: String = "",
 ) {
+    /** Bramki po 90 minutach i dogrywce (bez karnych). */
     var homeGoals: Int = -1
     var awayGoals: Int = -1
+    var extraTime: Boolean = false
+    var penaltiesHome: Int = -1
+    var penaltiesAway: Int = -1
+    /** Zwycięzca dwumeczu albo meczu rozstrzygającego. */
+    var winner: Int = -1
     val played: Boolean get() = homeGoals >= 0
+    val isCup: Boolean get() = cupId >= 0
+
+    fun involves(clubId: Int) = home == clubId || away == clubId
+
+    fun scoreLine(): String = buildString {
+        append("$homeGoals:$awayGoals")
+        if (extraTime) append(" po dogr.")
+        if (penaltiesHome >= 0) append(", karne $penaltiesHome:$penaltiesAway")
+    }
 }
 
 /** Terminarz „każdy z każdym, mecz i rewanż” metodą kołową (algorytm Bergera). */

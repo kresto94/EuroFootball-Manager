@@ -322,15 +322,18 @@ class TransferMarket(private val game: Game) {
         movedToday.clear()
         for (club in world.clubs) {
             if (club.countryCode !in open || club.id == game.userClubId) continue
-            if (rng.nextDouble() < 0.08) tryBuy(club, today, rng)
+            if (rng.nextDouble() < (if (rich(club)) 0.16 else 0.08)) tryBuy(club, today, rng)
         }
         expireBids(today)
     }
 
+    private fun rich(club: Club) = club.balance > game.finances.revenueEstimate(club) * 26
+
     private fun tryBuy(club: Club, today: LocalDate, rng: Random) {
         val seniors = world.squad(club).filter { !it.isYouth }
         if (seniors.size >= Lifecycle.MAX_SENIORS + 1) return
-        val level = game.lifecycle.clubLevel(club)
+        // Bogaty klub (saldo ponad pół roku przychodów, np. po pucharach) celuje wyżej: wzmacnia skład, a nie tylko łata braki.
+        val level = game.lifecycle.clubLevel(club) + (if (rich(club)) 6 else 0)
         // Pozycja z największą potrzebą: brak minimum albo słaby najlepszy zawodnik.
         var bestPos: Position? = null
         var bestNeed = 4.0

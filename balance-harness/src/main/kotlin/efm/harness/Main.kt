@@ -40,6 +40,7 @@ fun main(args: Array<String>) {
         "calibrate" -> calibrate(world, count ?: 1500)
         "world" -> worldSeason(count ?: 52)
         "years" -> years(count ?: 5)
+        "cups" -> cups(count ?: 1)
         "attrmean" -> {
             val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
             println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
@@ -345,5 +346,42 @@ private fun years(n: Int) {
         println("Przełom roku: emerytury ${r.retired} (do sztabu ${r.becameStaff}), licencje ${r.licences}, awanse z U19 ${r.promoted}, zwolnieni ${r.released}, wolni podpisani ${r.signedFree}, regeny ${r.regens}, nabór ${r.intake}")
         snapshot("po roku $y (${game.date})")
     }
+    println("Tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")
+}
+
+/** Puchary: n sezonów całego świata; uczestnicy, faza ligowa według krajów, zwycięzcy, droga klubów polskich. */
+private fun cups(n: Int) {
+    val w = efm.gen.WorldGenerator(2026).generate()
+    val game = efm.season.Game(w, java.time.LocalDate.of(2026, 7, 1))
+    val euroFixtures = ArrayList<efm.season.Fixture>()
+    val times = ArrayList<Long>()
+    for (y in 0 until n) {
+        val rank = game.europe.ranking()
+        println("== Sezon ${2026 + y}/${2027 + y}; ranking: " + rank.take(16).withIndex().joinToString { (i, c) -> "${i + 1}. $c %.1f".format(game.europe.coefficient(c)) } +
+            "; POL: ${game.europe.rank("POL")}. miejsce")
+        repeat(52) {
+            if (game.date.monthValue == 9 && game.date.dayOfMonth in 15..21) {
+                for (c in game.europe.cups) if (c.leagueTeams.isNotEmpty() && c.table != null && game.date.dayOfMonth == 15) {
+                    println("   ${c.name}: uczestników ${c.entrants.size}, faza ligowa: " + c.leagueTeams.groupingBy { w.club(it).countryCode }.eachCount()
+                        .entries.sortedByDescending { it.value }.joinToString { "${it.key} ${it.value}" })
+                    println("     z Polski: " + c.entrants.filter { w.club(it).countryCode == "POL" }.joinToString { w.club(it).name + (if (it in c.leagueTeams) " (faza ligowa)" else "") })
+                }
+            }
+            val r = game.advanceWeek()
+            times += r.millis
+            for (c in game.europe.cups) euroFixtures += c.fixtures.filter { it.played && it !in euroFixtures }
+        }
+        for (res in game.cupHistory.filter { it.year == 2026 + y || (it.kind == efm.season.CupKind.DOMESTIC && it.year == 2026 + y) }) {
+            if (res.kind.european || res.countryCode in setOf("POL", "ENG", "GER", "ESP"))
+                println("   ${res.name} ${res.year}: ${w.club(res.winner).name} (${w.club(res.winner).countryCode})" +
+                    (if (res.runnerUp >= 0) " – finał z ${w.club(res.runnerUp).name} (${w.club(res.runnerUp).countryCode})" else ""))
+        }
+        val top = efm.model.FinanceItem.PRIZES.ordinal
+        val prizes = w.clubs.map { it to (it.finance.season[top] + it.finance.lastSeason[top]) }.sortedByDescending { it.second }.take(5)
+        println("   nagrody (sezon): " + prizes.joinToString { "${it.first.shortName} ${efm.model.Economy.format(it.second)}" })
+    }
+    val played = euroFixtures.distinct()
+    val goals = played.sumOf { it.homeGoals + it.awayGoals }.toDouble() / played.size
+    println("Mecze europejskie: ${played.size}, gole/mecz %.2f, dogrywki ${played.count { it.extraTime }}, karne ${played.count { it.penaltiesHome >= 0 }}".format(goals))
     println("Tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")
 }

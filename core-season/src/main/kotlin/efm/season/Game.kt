@@ -75,6 +75,8 @@ class Game(
     private val quick: QuickSim = QuickSim(),
     /** false = liczenie w jednym wątku (pomiary, testy powtarzalności). */
     private val parallel: Boolean = true,
+    /** Kluby z Rosji i Białorusi w pucharach europejskich (przełącznik nowej gry, GDD: Rosja i Białoruś). */
+    russiaInEurope: Boolean = true,
 ) {
     var date: LocalDate = start
         private set
@@ -82,6 +84,27 @@ class Game(
     val history = mutableListOf<SeasonOutcome>()
     private val countryYear = HashMap<String, Int>()
     private var fixtureSeq = 0
+
+    // ---------- Puchary ----------
+
+    private var tieSeq = 0
+    private var cupSeq = 0
+    /** Puchary w toku (krajowe, superpuchary, europejskie). */
+    val cups = ArrayList<Cup>()
+    private val cupMap = HashMap<Int, Cup>()
+    /** Ostatnia końcowa tabela najwyższej ligi kraju (miejsca w pucharach, superpuchar). */
+    val lastTopStandings = HashMap<String, List<Int>>()
+    /** Zdobywca ostatniego rozstrzygniętego pucharu krajowego. */
+    val lastCupWinner = HashMap<String, Int>()
+    val cupHistory = ArrayList<CupResult>()
+    val europe = Europe(this, russiaInEurope)
+
+    fun nextFixtureId() = fixtureSeq++
+    fun nextTieId() = tieSeq++
+    fun nextCupId() = cupSeq++
+    fun cup(id: Int): Cup = cupMap.getValue(id)
+    fun registerCup(c: Cup) { cups += c; cupMap[c.id] = c }
+    fun unregisterCup(c: Cup) { cups.remove(c); cupMap.remove(c.id) }
 
     private fun initSeasons(start: LocalDate) {
         for (country in world.countries.values) {
@@ -192,6 +215,8 @@ class Game(
         club.trainingPlan.assistant = true
         board.reset()
         board.seasonStart()
+        // Rozlosowane już mecze pucharowe nowego klubu.
+        for (c in cups) for (t in c.ties.values) if (!t.decided && (t.a == clubId || t.b == clubId)) announceTie(c, t)
         return m
     }
 
@@ -234,7 +259,8 @@ class Game(
     fun userFixtureOn(d: LocalDate): Fixture? {
         val user = userClubId ?: return null
         val league = world.club(user).leagueId
-        return seasons[league]?.fixtures?.firstOrNull { !it.played && it.date == d && (it.home == user || it.away == user) }
+        return seasons[league]?.fixtures?.firstOrNull { !it.played && it.date == d && it.involves(user) }
+            ?: cups.firstNotNullOfOrNull { c -> c.fixtures.firstOrNull { !it.played && it.date == d && it.involves(user) } }
     }
 
     /** Tydzień = 7 dni (harness, testy wydajności). */
@@ -283,13 +309,14 @@ class Game(
             if (TransferWindows.closesToday(c, today)) inbox.post(today, MessageType.WINDOW, "Ostatni dzień okna transferowego")
         }
         market.aiDay(today, rng)
+        if (today.monthValue == 7 && today.dayOfMonth == 1) europe.newSeason(today.year, rng)
 
         val count = HashMap<SimLevel, Int>()
-        val fixtures = seasons.values.flatMap { ls -> ls.fixtures.filter { !it.played && it.date == today } }.sortedBy { it.id }
+        val fixtures = todaysFixtures(today)
         if (fixtures.isNotEmpty()) {
             val sheets = HashMap<Int, Selection>(fixtures.size * 2)
             for (f in fixtures) {
-                val level = levelOf(world.league(f.leagueId))
+                val level = fixtureLevel(f)
                 sheets[f.home] = select(f.home, level)
                 sheets[f.away] = select(f.away, level)
             }
@@ -308,6 +335,11 @@ class Game(
                 }
             }
         }
+
+        // Puchary: losowania kolejnych rund (najpierw puchary, potem przepływy między pucharami europejskimi).
+        for (c in cups.toList()) c.afterDay(this, today, rng)
+        europe.afterDay(rng)
+        cups.filter { it.finished && !it.kind.european }.forEach { unregisterCup(it) }
 
         val ended = ArrayList<String>()
         for (country in world.countries.values) {
@@ -452,6 +484,155 @@ class Game(
 
     // ---------- Wybór składu ----------
 
+    /**
+     * Mecze dnia: ligowe i pucharowe. Klub nie gra dwóch meczów jednego dnia: przy kolizji mecz ligowy
+     * (a w drugiej kolejności krajowy pucharowy) przesuwa się o dzień.
+     */
+    private fun todaysFixtures(today: LocalDate): List<Fixture> {
+        val all = seasons.values.flatMap { ls -> ls.fixtures.filter { !it.played && it.date == today } } +
+            cups.flatMap { c -> c.fixtures.filter { !it.played && it.date == today } }
+        val byClub = HashMap<Int, MutableList<Fixture>>()
+        for (f in all) {
+            byClub.getOrPut(f.home) { ArrayList() } += f
+            byClub.getOrPut(f.away) { ArrayList() } += f
+        }
+        val moved = HashSet<Fixture>()
+        for (list in byClub.values) {
+            val live = list.filter { it !in moved }
+            if (live.size < 2) continue
+            val keep = live.minBy { priority(it) }
+            for (f in live) if (f !== keep) { f.date = f.date.plusDays(1); moved += f }
+        }
+        return (all - moved).sortedBy { it.id }
+    }
+
+    private fun priority(f: Fixture): Int = when {
+        !f.isCup -> 2
+        cup(f.cupId).kind.european -> 0
+        else -> 1
+    }
+
+    /** Poziom symulacji meczu: liga według kraju; puchar według bardziej szczegółowej z lig obu klubów, mecz gracza zawsze pełny. */
+    fun fixtureLevel(f: Fixture): SimLevel {
+        if (!f.isCup) return levelOf(world.league(f.leagueId))
+        val u = userClubId
+        if (u != null && f.involves(u)) return SimLevel.FULL
+        val a = levelOf(world.league(world.club(f.home)))
+        val b = levelOf(world.league(world.club(f.away)))
+        return if (a.ordinal <= b.ordinal) a else b
+    }
+
+    // ---------- Puchary: wiadomości, zakończenie, puchary krajowe ----------
+
+    fun announce(clubId: Int, text: String) {
+        if (clubId == userClubId) inbox.post(date, MessageType.CUP, text)
+    }
+
+    fun announceTie(cup: Cup, t: CupTie) {
+        val u = userClubId ?: return
+        if (t.a != u && t.b != u) return
+        val dates = t.fixtures.joinToString(" i ") { it.date.toString() }
+        inbox.post(date, MessageType.CUP, "Losowanie – ${cup.name}, ${t.stage}: ${world.club(t.a).name} – ${world.club(t.b).name}", "Termin: $dates")
+    }
+
+    fun announceLeaguePhase(cup: EuroCup) {
+        val u = userClubId ?: return
+        if (u !in cup.leagueTeams) return
+        val mine = cup.fixtures.filter { it.tieId < 0 && it.involves(u) }.sortedBy { it.date }
+        inbox.post(date, MessageType.CUP, "${cup.name}: faza ligowa", mine.joinToString("\n") {
+            "${it.date}: ${world.club(it.home).name} – ${world.club(it.away).name}"
+        })
+    }
+
+    fun cupFinished(cup: Cup) {
+        cupHistory += CupResult(cup.year, cup.kind, cup.name, cup.countryCode, cup.winner, cup.runnerUp)
+        when (cup.kind) {
+            CupKind.DOMESTIC -> {
+                lastCupWinner[cup.countryCode!!] = cup.winner
+                val base = domesticPrizeBase(cup.countryCode)
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, (base * 3).toLong())
+                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 1.5).toLong())
+                world.club(cup.winner).let { it.reputation = (it.reputation + 1).coerceAtMost(100) }
+            }
+            CupKind.DOMESTIC_SUPER -> {
+                val base = domesticPrizeBase(cup.countryCode!!)
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, base.toLong())
+                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 0.5).toLong())
+            }
+            else -> europe.finished(cup)
+        }
+        val u = userClubId
+        if (u == cup.winner) inbox.post(date, MessageType.CUP, "${world.club(u).name} zdobywa trofeum: ${cup.name}!")
+        else if (u == cup.runnerUp) inbox.post(date, MessageType.CUP, "Porażka w finale: ${cup.name}")
+    }
+
+    /** Skala nagród krajowych: typowy tygodniowy przychód klubu najwyższej ligi kraju. */
+    private fun domesticPrizeBase(code: String): Double {
+        val top = world.leaguesOf(code).first { it.level == 1 }
+        return finances.scale(top.clubIds.map { world.club(it).reputation }.average().toInt())
+    }
+
+    /**
+     * Puchar krajowy sezonu (GDD: Puchary krajowe): w Polsce 54 kluby z trzech najwyższych lig i 10 z III/IV ligi,
+     * w innych krajach cała piramida. Pojedyncze mecze we wtorki wolne od Ligi Elity, u niżej notowanego klubu,
+     * finał na neutralnym stadionie przed końcem ligi. Superpuchar: mistrz z poprzedniego sezonu ze zdobywcą pucharu
+     * (albo wicemistrzem), w niedzielę przed 1. kolejką.
+     */
+    private fun createDomesticCups(country: Country, year: Int, rng: Random) {
+        val leagues = world.leaguesOf(country.code)
+        val leagueFixtures = leagues.flatMap { seasons.getValue(it.id).fixtures }
+        if (leagueFixtures.isEmpty()) return
+        val first = leagueFixtures.minOf { it.date }
+        val last = leagueFixtures.maxOf { it.date }
+        fun levelOfClub(id: Int) = world.league(world.club(id)).level
+        val entrants: List<Int> = if (country.code == "POL") {
+            val main = leagues.filter { it.level <= 3 }.flatMap { it.clubIds }
+            val regional = leagues.filter { it.level >= 4 }.flatMap { it.clubIds }
+                .map { it to world.club(it).reputation + rng.nextDouble() * 25 }.sortedByDescending { it.second }.take(10).map { it.first }
+            main + regional
+        } else leagues.flatMap { it.clubIds }
+        val seeded = entrants.sortedWith(compareBy<Int> { levelOfClub(it) }.thenByDescending { world.club(it).reputation })
+        var size = 1
+        while (size < seeded.size) size *= 2
+        var rounds = 0
+        while ((1 shl rounds) < size) rounds++
+        val start = maxOf(first.plusDays(14), date.plusDays(1))
+        var tuesdays = MatchCalendar.days(start, last.minusDays(1), DayOfWeek.TUESDAY)
+            .filter { MatchCalendar.allowed(country, it) && !EuroCalendar.reserved(it) }
+        if (tuesdays.size < rounds) tuesdays = MatchCalendar.days(start, last.minusDays(1), DayOfWeek.TUESDAY)
+        if (tuesdays.size < rounds || rounds == 0) return
+        val dates = MatchCalendar.spread(tuesdays, rounds)
+        val name = if (country.code == "POL") "Puchar Polski" else "Puchar krajowy – ${country.name}"
+        val cup = KnockoutCup(nextCupId(), CupKind.DOMESTIC, name, year, country.code, seeded, dates, neutralFinal = true,
+            host = { a, b -> val la = levelOfClub(a); val lb = levelOfClub(b); if (la > lb) a else if (lb > la) b else null })
+        registerCup(cup)
+        cup.start(this, rng)
+
+        val table = lastTopStandings[country.code] ?: return
+        val champion = table.first()
+        val other = lastCupWinner[country.code]?.takeIf { it != champion } ?: table.getOrNull(1) ?: return
+        var d = first.minusDays(1)
+        while (d.dayOfWeek != DayOfWeek.SUNDAY) d = d.minusDays(1)
+        if (!d.isAfter(date)) return
+        val superName = if (country.code == "POL") "Superpuchar Polski" else "Superpuchar – ${country.name}"
+        val sc = KnockoutCup(nextCupId(), CupKind.DOMESTIC_SUPER, superName, year, country.code, listOf(champion, other), listOf(d),
+            neutralFinal = false, host = { _, _ -> champion })
+        registerCup(sc)
+        sc.start(this, rng)
+    }
+
+    /** Stadion w pucharach europejskich (GDD: Wymogi stadionu): bez spełnienia wymogów mecz na wynajętym obiekcie. */
+    private fun euroVenueOk(club: efm.model.Club, cup: Cup, qualifying: Boolean): Boolean {
+        val s = club.stadium
+        val seated = s.capacity(efm.model.SeatType.SEAT) + s.capacity(efm.model.SeatType.COVERED) + s.capacity(efm.model.SeatType.VIP)
+        val covered = s.capacity(efm.model.SeatType.COVERED) + s.capacity(efm.model.SeatType.VIP)
+        return when {
+            qualifying -> seated >= 3000 && s.lights >= 2
+            cup.kind == CupKind.ELITE -> covered >= 8000 && s.lights >= 3
+            else -> seated >= 4500 && s.lights >= 2
+        }
+    }
+
     private class Selection(val eleven: List<Player>, val bench: List<Player>, val suspended: List<Player>)
 
     /**
@@ -491,11 +672,66 @@ class Game(
         val playerId: Int, val minutes: Int, val goals: Int, val assists: Int, val rating: Double,
         val yellow: Int = 0, val red: Boolean = false, val injuryDays: Int = 0, val endCondition: Double = Double.NaN,
     )
-    private class Outcome(val fixture: Fixture, val level: SimLevel, val hg: Int, val ag: Int, val lines: List<Entry>)
+    private class Outcome(
+        val fixture: Fixture, val level: SimLevel, val hg: Int, val ag: Int, val lines: List<Entry>,
+        val extraTime: Boolean = false, val penH: Int = -1, val penA: Int = -1, val winner: Int = -1,
+    ) {
+        fun copyWith(hg: Int, ag: Int, et: Boolean, ph: Int, pa: Int, w: Int) = Outcome(fixture, level, hg, ag, lines, et, ph, pa, w)
+    }
 
     private fun play(f: Fixture, sheets: Map<Int, Selection>): Outcome {
-        val league = world.league(f.leagueId)
-        val level = levelOf(league)
+        val o = playRegular(f, sheets)
+        return if (f.decider) decide(o, sheets.getValue(f.home), sheets.getValue(f.away), Random(world.seed * 1_000_003L + f.id + 77)) else o
+    }
+
+    /**
+     * Mecz rozstrzygający: zwycięzca dwumeczu po sumie bramek (bez reguły bramek na wyjeździe), przy remisie
+     * dogrywka (1/3 średniej goli z szybkiego modelu) i rzuty karne. Bramki w dogrywce nie mają strzelców.
+     */
+    private fun decide(o: Outcome, home: Selection, away: Selection, rng: Random): Outcome {
+        val f = o.fixture
+        val fl = f.firstLeg
+        var hg = o.hg
+        var ag = o.ag
+        fun aggH() = hg + (fl?.awayGoals ?: 0)
+        fun aggA() = ag + (fl?.homeGoals ?: 0)
+        if (aggH() != aggA()) return o.copyWith(hg, ag, false, -1, -1, if (aggH() > aggA()) f.home else f.away)
+        val (lh, la) = quick.expectedGoals(strength(home.eleven), strength(away.eleven))
+        hg += poisson(lh / 3, rng)
+        ag += poisson(la / 3, rng)
+        if (aggH() != aggA()) return o.copyWith(hg, ag, true, -1, -1, if (aggH() > aggA()) f.home else f.away)
+        val (ph, pa) = shootout(home.eleven, away.eleven, rng)
+        return o.copyWith(hg, ag, true, ph, pa, if (ph > pa) f.home else f.away)
+    }
+
+    /** Rzuty karne: 5 serii, potem do skutku; skuteczność z Wykończenia i Opanowania strzelca oraz Refleksu bramkarza. */
+    private fun shootout(h: List<Player>, a: List<Player>, rng: Random): Pair<Int, Int> {
+        fun takers(t: List<Player>) = t.filter { it.mainPosition != Position.GK }.sortedByDescending { it[Attr.FINISHING] + it[Attr.COMPOSURE] }
+            .ifEmpty { t }
+        fun keeper(t: List<Player>) = t.firstOrNull { it.mainPosition == Position.GK } ?: t.first()
+        val th = takers(h); val ta = takers(a)
+        val gh = keeper(h); val ga = keeper(a)
+        fun scores(p: Player, gk: Player) = rng.nextDouble() <
+            (0.75 + 0.012 * ((p[Attr.FINISHING] + p[Attr.COMPOSURE]) / 2.0 - 10) - 0.01 * (gk[Attr.REFLEXES] - 10)).coerceIn(0.55, 0.92)
+        var sh = 0; var sa = 0
+        for (i in 0 until 5) {
+            if (scores(th[i % th.size], ga)) sh++
+            if (sh > sa + (5 - i)) break
+            if (scores(ta[i % ta.size], gh)) sa++
+            if (sa > sh + (4 - i) || sh > sa + (4 - i)) break
+        }
+        var k = 5
+        while (sh == sa && k < 30) {
+            if (scores(th[k % th.size], ga)) sh++
+            if (scores(ta[k % ta.size], gh)) sa++
+            k++
+        }
+        if (sh == sa) { if (rng.nextBoolean()) sh++ else sa++ }
+        return sh to sa
+    }
+
+    private fun playRegular(f: Fixture, sheets: Map<Int, Selection>): Outcome {
+        val level = fixtureLevel(f)
         val seed = world.seed * 1_000_003L + f.id
         val home = sheets.getValue(f.home)
         val away = sheets.getValue(f.away)
@@ -588,17 +824,38 @@ class Game(
         val f = o.fixture
         f.homeGoals = o.hg
         f.awayGoals = o.ag
-        val ls = seasons.getValue(f.leagueId)
-        ls.table.record(f.home, f.away, o.hg, o.ag)
-        finances.settleMatch(world.club(f.home), world.club(f.away), f.date)
+        f.extraTime = o.extraTime
+        f.penaltiesHome = o.penH
+        f.penaltiesAway = o.penA
+        f.winner = o.winner
+        val cup = if (f.isCup) cup(f.cupId) else null
+        val ls = if (cup == null) seasons.getValue(f.leagueId) else null
+        ls?.table?.record(f.home, f.away, o.hg, o.ag)
+        val homeClub = world.club(f.home)
+        if (!f.neutral) {
+            val qualifying = cup is EuroCup && f.round < 10
+            val rented = homeClub.stadium.rented || (cup != null && cup.kind.european && !euroVenueOk(homeClub, cup, qualifying))
+            finances.settleMatch(homeClub, world.club(f.away), f.date, cup?.kind?.importance ?: 1.0, rented)
+        }
+        if (cup != null) {
+            if (f.decider) cup.ties[f.tieId]?.winner = o.winner
+            if (cup.kind.european) europe.onResult(cup, f)
+            else if (cup.kind == CupKind.DOMESTIC && f.decider) {
+                // Nagroda za awans do kolejnej rundy rośnie z rundą.
+                world.club(o.winner).record(efm.model.FinanceItem.PRIZES, (domesticPrizeBase(cup.countryCode!!) * 0.2 * Math.pow(1.5, f.round - 1.0)).toLong())
+            }
+        }
         userClubId?.let { u -> if (f.home == u) board.afterMatch(o.hg, o.ag) else if (f.away == u) board.afterMatch(o.ag, o.hg) }
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
         for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) {
             if (p.suspendedMatches > 0) p.suspendedMatches--
         }
         if (o.level == SimLevel.BACKGROUND) return
+        val stats = ls?.playerStats ?: cup!!.playerStats
+        // Zawieszenie za kartki: co 4. żółta w lidze, co 3. w pucharze.
+        val yellowLimit = if (cup == null) 4 else 3
         for (l in o.lines) {
-            val s = ls.playerStats.getOrPut(l.playerId) { PlayerSeasonStats() }
+            val s = stats.getOrPut(l.playerId) { PlayerSeasonStats() }
             if (l.minutes <= 0) continue
             s.apps++
             s.minutes += l.minutes
@@ -620,7 +877,7 @@ class Game(
             if (l.yellow > 0 && !secondYellow) {
                 val before = s.yellows
                 s.yellows += l.yellow
-                if (s.yellows / 4 > before / 4) p.suspendedMatches++
+                if (s.yellows / yellowLimit > before / yellowLimit) p.suspendedMatches++
             }
             if (p.suspendedMatches > suspendedBefore && p.clubId == userClubId) {
                 inbox.post(f.date, MessageType.SUSPENSION, "${p.name}: zawieszenie na ${p.suspendedMatches} mecz(e)")
@@ -642,6 +899,7 @@ class Game(
             }
             seasons[league.id] = LeagueSeason(league.id, year, league.clubIds.toList(), fixtures)
         }
+        createDomesticCups(country, year, rng)
         if (ready) {
             for (league in world.leaguesOf(country.code)) for (id in league.clubIds) finances.seasonStart(world.club(id), league.clubIds.size - 1)
             userClubId?.let { if (world.club(it).countryCode == country.code) board.seasonStart() }
@@ -655,6 +913,7 @@ class Game(
         val rng = Random(world.seed * 104_729L + year * 17L + country.code.hashCode())
 
         for (league in leagues) finances.seasonEnd(league, standings.getValue(league.id))
+        lastTopStandings[country.code] = standings.getValue(leagues.first { it.level == 1 }.id)
         userClubId?.let { u -> leagues.firstOrNull { standings.getValue(it.id).contains(u) }?.let { board.seasonEnd(standings.getValue(it.id).indexOf(u) + 1) } }
         val promotedFrom = HashMap<Int, List<Int>>()
         val playoffWinner = HashMap<Int, Int>()

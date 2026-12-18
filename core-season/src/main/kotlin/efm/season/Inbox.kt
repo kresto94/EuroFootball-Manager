@@ -15,6 +15,7 @@ enum class MessageType(val label: String, val stopsByDefault: Boolean) {
     TRAINING("Trening", true),
     STAFF("Sztab", false),
     FINANCE("Finanse", false),
+    CUP("Puchary", false),
 }
 
 class Message(

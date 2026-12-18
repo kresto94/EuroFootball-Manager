@@ -130,7 +130,7 @@ class Finances(private val game: Game) {
      * Popyt na mecz (liczba chętnych przy cenach referencyjnych): baza kibiców × forma × miejsce w tabeli ×
      * ranga rywala × derby × dzień tygodnia × pogoda × nastrój × telebim; wynajęty stadion −40%.
      */
-    fun demand(home: Club, away: Club, date: LocalDate, covered: Boolean = false): Double {
+    fun demand(home: Club, away: Club, date: LocalDate, covered: Boolean = false, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented): Double {
         val ls = game.seasons[home.leagueId]
         val table = ls?.table
         val form = table?.row(home.id)?.form ?: 0.5
@@ -147,15 +147,15 @@ class Finances(private val game: Game) {
         val weather = if (covered) 1.0 else when (date.monthValue) { 12, 1, 2 -> 0.8; 11, 3 -> 0.9; else -> 1.0 }
         val mood = 0.7 + 0.6 * home.fanMood / 100.0
         val screen = 1 + 0.02 * home.stadium.screen
-        val rented = if (home.stadium.rented) 0.6 else 1.0
-        return home.fans * 0.55 * (0.75 + 0.5 * form) * posF * oppF * derby * dayF * weather * mood * screen * rented
+        val rented = if (rentedVenue) 0.6 else 1.0
+        return home.fans * 0.55 * (0.75 + 0.5 * form) * posF * oppF * derby * dayF * weather * mood * screen * rented * importance
     }
 
     /** Pułap frekwencji wynikający z dojazdu i parkingów. */
     private fun accessCap(club: Club): Int = when (club.stadium.parking) { 1 -> 9000; 2 -> 30000; else -> Int.MAX_VALUE }
 
     /** Mecz u siebie: frekwencja według typów miejsc i wpływy. Posiadacze karnetów nie płacą za bilet. */
-    fun gate(home: Club, away: Club, date: LocalDate): Gate {
+    fun gate(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented): Gate {
         val s = home.stadium
         val f = home.finance
         val general = listOf(SeatType.STANDING, SeatType.BENCH, SeatType.SEAT, SeatType.COVERED)
@@ -166,7 +166,7 @@ class Finances(private val game: Game) {
         for (t in general) {
             val cap = s.capacity(t)
             if (cap == 0) continue
-            val d = demand(home, away, date, covered = t == SeatType.COVERED) * cap / capGeneral
+            val d = demand(home, away, date, covered = t == SeatType.COVERED, importance = importance, rentedVenue = rentedVenue) * cap / capGeneral
             val att = min(cap.toDouble(), d * (referencePrice(home, t) / f.prices[t.ordinal]).pow(elasticity(t))).roundToInt()
             val holders = (seasonSeats * cap / max(1, seatedCapacity(home))).coerceAtMost(att)
             attendance += att
@@ -188,12 +188,12 @@ class Finances(private val game: Game) {
     private fun seasonTicketSeats(club: Club) = min(club.finance.seasonTickets, (seatedCapacity(club) * 0.6).roundToInt())
 
     /** Rozliczenie meczu: wpływy gospodarza, czynsz (stadion miejski 25% biletów, wynajęty +15%), koszty organizacji, podróż gości. */
-    fun settleMatch(home: Club, away: Club, date: LocalDate): Gate {
-        val g = gate(home, away, date)
+    fun settleMatch(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented): Gate {
+        val g = gate(home, away, date, importance, rentedVenue)
         home.record(FinanceItem.TICKETS, g.tickets)
         home.record(FinanceItem.VIP, g.vip)
         home.record(FinanceItem.CATERING, g.catering)
-        val rentShare = (if (home.stadium.municipal) 0.25 else 0.0) + (if (home.stadium.rented) 0.15 else 0.0)
+        val rentShare = (if (home.stadium.municipal) 0.25 else 0.0) + (if (rentedVenue) 0.15 else 0.0)
         if (rentShare > 0) home.record(FinanceItem.RENT, -(g.tickets * rentShare).roundToLong())
         home.record(FinanceItem.MATCH_COSTS, -((g.attendance * 0.4 + 500) * priceLevel(home)).roundToLong())
         val lvl = world.league(away).level
