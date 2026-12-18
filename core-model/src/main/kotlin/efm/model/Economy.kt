@@ -44,10 +44,10 @@ object Economy {
     fun staffWage(s: Staff, club: Club): Int {
         val base = baseWage(referenceCa(club.reputation))
         val roleF = when (s.role) {
-            StaffRole.MANAGER -> 1.6
-            StaffRole.ASSISTANT -> 0.6
-            StaffRole.COACH, StaffRole.GK_COACH, StaffRole.FITNESS_COACH, StaffRole.YOUTH_HEAD -> 0.4
-            StaffRole.PHYSIO, StaffRole.SCOUT, StaffRole.YOUTH_COACH -> 0.3
+            StaffRole.MANAGER -> 1.3
+            StaffRole.ASSISTANT -> 0.4
+            StaffRole.COACH, StaffRole.GK_COACH, StaffRole.FITNESS_COACH, StaffRole.YOUTH_HEAD -> 0.2
+            StaffRole.PHYSIO, StaffRole.SCOUT, StaffRole.YOUTH_COACH -> 0.14
         }
         val quality = exp(0.08 * (s.rating() - 10))
         return roundWage(max(25.0, base * roleF * quality))

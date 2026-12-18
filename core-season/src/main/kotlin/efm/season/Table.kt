@@ -7,7 +7,13 @@ class TableRow(val clubId: Int) {
     var lost = 0
     var goalsFor = 0
     var goalsAgainst = 0
-    val points: Int get() = won * 3 + drawn
+    /** Punkty ujemne (kryzys finansowy, GDD: Kryzys finansowy). */
+    var deducted = 0
+    /** Punkty z ostatnich meczów (najnowszy na końcu, maks. 5) – forma do frekwencji. */
+    val recent = ArrayDeque<Int>()
+    val points: Int get() = won * 3 + drawn - deducted
+    /** Forma 0..1: średnia punktów z ostatnich 5 meczów / 3; bez meczów 0,5. */
+    val form: Double get() = if (recent.isEmpty()) 0.5 else recent.sum() / (3.0 * recent.size)
     val goalDifference: Int get() = goalsFor - goalsAgainst
 }
 
@@ -26,6 +32,19 @@ class LeagueTable(clubIds: List<Int>) {
             hg < ag -> { a.won++; h.lost++ }
             else -> { h.drawn++; a.drawn++ }
         }
+        push(h, if (hg > ag) 3 else if (hg == ag) 1 else 0)
+        push(a, if (ag > hg) 3 else if (hg == ag) 1 else 0)
+    }
+
+    private fun push(r: TableRow, pts: Int) {
+        r.recent.addLast(pts)
+        if (r.recent.size > 5) r.recent.removeFirst()
+    }
+
+    fun row(clubId: Int): TableRow = rows.getValue(clubId)
+
+    fun deduct(clubId: Int, points: Int) {
+        rows.getValue(clubId).deducted += points
     }
 
     fun standings(): List<TableRow> = rows.values.sortedWith(

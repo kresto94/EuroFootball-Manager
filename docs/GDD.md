@@ -414,7 +414,7 @@ Okna w kalendarzu wiosna–jesień: 15.01–31.03 (przed sezonem) i 1.07–31.07
 - **Przepływy pieniędzy**: 25% z góry i reszta w ratach miesięcznych (do 36), procent od kolejnego transferu dla poprzedniego klubu, 5% solidarności dla klubu, który wychował zawodnika, prowizja agenta (5–15%), premia za podpis.
 - **Kluby AI** kupują na pozycji z największą potrzebą (brak minimum w kadrze albo najsłabszy podstawowy zawodnik). Płacą cenę wywoławczą, mają budżet (60% salda + miesiąc przychodów) i limit pensji (75% przychodu). Nie sprzedają, gdy zostałyby z kadrą poniżej 22 seniorów albo poniżej minimum na pozycji. Za zawodnika gracza składają ofertę do skrzynki, ważną 7 dni; gracz przyjmuje, odrzuca albo kontruje, a AI przyjmuje kontrofertę do 125% ceny.
 - **Wygasające kontrakty AI**: przydatnych zawodników klub zwykle przedłuża (80%), resztę puszcza wolno. Wychowanek U19 w wieku 19 lat dostaje pierwszy zawodowy kontrakt na 3 lata albo odchodzi.
-- **Przychody** do czasu modułu finansów to jedna kwota tygodniowa: startowa lista płac / 0,8, skalowana razem z reputacją. Awans daje +3 reputacji, spadek −3.
+- **Przychody** pochodzą z modułu finansów (sekcja „Finanse (stan implementacji)”); budżety AI liczą się ze średniego przychodu z ostatnich tygodni. Awans daje +3 reputacji, spadek −3.
 - **Wartość rynkowa** zależy od CA, wieku, potencjału młodych i długości kontraktu: średnio ok. 0,6 mln € w Ekstraklasie i ok. 30 mln € w Premier League.
 
 ## Taktyka i silnik meczowy
@@ -620,7 +620,24 @@ Raz w roku klub dostaje 3 oferty sponsora głównego, a gracz wybiera jedną. Of
 
 ### Kryzys finansowy
 
-Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników albo obcięcie kosztów (jak ujemny budżet w FM24). Jeśli to nie wystarczy, licencja jest zagrożona: klub traci punkty albo zostaje zdegradowany o jeden poziom. To realny scenariusz dla klubu, który przeinwestował w stadion.
+Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników albo obcięcie kosztów (jak ujemny budżet w FM24). Jeśli to nie wystarczy, klub traci punkty (w implementacji −5 raz na sezon; degradacja administracyjna do rozważenia). To realny scenariusz dla klubu, który przeinwestował w stadion.
+
+### Finanse (stan implementacji)
+
+- **Księga tygodniowa**: każdy ruch pieniędzy trafia do jednej z ok. 25 pozycji (bilety, karnety, VIP, gastronomia, sklep, TV, sponsor, nazwa stadionu, dotacja, dopłata właściciela, transfery, kredyt; pensje, pensje sztabu, utrzymanie stadionu i obiektów, czynsz, organizacja meczów, podróże, agenci, premie, odprawy, budowy, raty, kary). Klub ma bilans tygodnia, sezonu, poprzedniego sezonu i 12 ostatnich tygodni.
+- **Dzień meczowy**: popyt = baza kibiców × forma × miejsce w tabeli × ranga rywala × derby (×1,5) × dzień tygodnia × pogoda × nastrój × telebim; wynajęty stadion −40%. Frekwencja liczona osobno dla każdego typu miejsc z elastycznością cenową i pułapem dojazdu (parking). Posiadacze karnetów nie płacą za bilet. Stadion miejski bierze 25% wpływów z biletów, wynajęty +15%.
+- **Ceny**: gracz ustawia cenę każdego typu miejsc albo zostawia asystentowi, który maksymalizuje wpływy (0,5–3 × cena referencyjna ligi). Przy słabym popycie asystent obniża ceny, więc stadiony są zwykle dość pełne, a różnice widać w przychodzie z biletów.
+- **Kultura kibicowska kraju** mnoży bazę kibiców: Anglia i Niemcy 1,25, Hiszpania, Holandia, Szkocja, Turcja 1,0, reszta Zachodu 0,85, Polska 0,68, Wschód 0,55.
+- **Prawa TV**: pula ligi (poziom 1: 35% typowego przychodu, 2: 20%, 3: 8%, niżej 0); 75% w równych ratach tygodniowych, 25% po sezonie według miejsca.
+- **Sponsor główny**: przy wygaśnięciu 3 oferty (stała kwota; 80% kwoty + premia 35% rocznej wartości za miejsce; 125% kwoty z wymogiem i karą 30%). Gracz ma 14 dni, potem asystent bierze stałą kwotę. Kwota rośnie o 4% za punkt reputacji i z kibicami i lożami VIP względem stanu z początku gry.
+- **Typ właściciela**: miasto (dotacja 12% skali klubu, stadion miejski, mniejszy budżet transferowy ×0,7), prywatny, bogaty sponsor (zastrzyk na starcie sezonu, gdy saldo spadnie, budżet ×1,5), akcjonariat kibiców (Niemcy 60%; ceny i wychowankowie mocniej wpływają na nastrój).
+- **Kredyty**: do 1,5 rocznego przychodu minus obecny dług, 3–10 lat, oprocentowanie 4–10% zależne od zadłużenia, równe raty tygodniowe.
+- **Budowy**: moduł sektora kosztuje 120 tys. € × poziom cen ligi × mnożnik typu miejsc (stojące 1, ławki 1,5, siedzące 2,5, zadaszone 4, VIP 10); budowa trwa 2–8 tygodni plus 1 tydzień na każde 2 moduły ponad 2; przebudowywany sektor jest zamknięty. Obiekty (oświetlenie, murawa, telebim, sklep, gastronomia, parking, ośrodek, akademia, centrum medyczne) mają poziomy z rosnącym kosztem. Klub z reputacją 60+ prowadzi 2 budowy naraz, mniejszy 1. Stadion miejski rozbudowuje tylko miasto.
+- **Licencje**: wymogi pojemności, miejsc siedzących i zadaszonych, oświetlenia i podgrzewanej murawy rosną z poziomem ligi. Po awansie bez licencji klub gra na wynajętym obiekcie; miasto modernizuje swój stadion z szansą 70%.
+- **AI inwestuje** nadwyżki: przy stadionie pełnym w ponad 90% albo brakach licencyjnych dobudowuje sektory (w razie potrzeby na kredyt), potem oświetlenie i murawę, a przy saldzie ponad pół roku przychodów ośrodek, akademię i centrum medyczne.
+- **Kryzys**: po 8 tygodniach na minusie zarząd gracza żąda cięć, a klub AI co 2 tygodnie zwalnia najdroższego zbędnego zawodnika. Po 26 tygodniach na minusie i długu ponad pół roku przychodów: −5 punktów, raz na sezon.
+- **Zarząd gracza**: cel na sezon z oczekiwanego miejsca (według reputacji), budżet transferowy 50% salda × typ właściciela, limit pensji = większe z: obecne pensje +8% i 70% przychodu. Zarząd blokuje oferty ponad budżet i kontrakty ponad limit. Zaufanie: ±1,5 za mecz, tygodniowo za finanse, na koniec sezonu za cel; poniżej 20 zwolnienie.
+- **Kalibracja startowa**: oczekiwany przychód = lista płac / 0,9 + koszty pozapłacowe, czyli ok. 10% marży na transfery i budowy. Sponsor dopełnia różnicę między tym celem a biletami, TV, sklepem i dotacją.
 
 ### Kibice i szatnia
 

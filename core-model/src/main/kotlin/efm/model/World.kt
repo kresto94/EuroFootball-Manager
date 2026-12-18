@@ -31,6 +31,20 @@ class Club(
     var incomeReputation: Int = 0
     /** Saldo na koniec poprzedniego tygodnia i bilans tygodnia (raport finansowy). */
     var lastWeekResult: Long = 0
+    val finance = ClubFinance()
+    var stadium: Stadium = Stadium("Stadion Miejski")
+    val constructions: MutableList<Construction> = mutableListOf()
+    /** Baza kibiców (liczba osób gotowych chodzić na mecze) i nastrój 0–100. */
+    var fans: Int = 0
+    var fanMood: Int = 60
+    var owner: OwnerType = OwnerType.PRIVATE
+
+    /** Zapis w bilansie: dodatnia kwota = przychód, ujemna = koszt. */
+    fun record(item: FinanceItem, amount: Long) {
+        balance += amount
+        finance.week[item.ordinal] += amount
+        finance.season[item.ordinal] += amount
+    }
     /** Szkółka (12–15 lat): juniorzy bez pełnych atrybutów, do 30 miejsc. */
     val school: MutableList<Prospect> = mutableListOf()
     var trainingPlan: TrainingPlan = TrainingPlan()

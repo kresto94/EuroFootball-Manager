@@ -107,6 +107,11 @@ class PlayerTalks internal constructor(
         val maxYears = if (player.age < 18) 3 else 5
         if (t.years !in 1..maxYears) return TalkResponse.Rejected("Kontrakt może trwać od 1 do $maxYears lat.")
         if (club.balance < t.signingBonus) return TalkResponse.Rejected("Klubu nie stać na taką premię za podpis.")
+        if (club.id == game.userClubId) {
+            val current = if (player.clubId == club.id) player.contract?.wage ?: 0 else 0
+            val bill = game.world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } - current + t.wage
+            if (bill > game.board.wageBudget) return TalkResponse.Rejected("Zarząd nie zgadza się: pensje przekroczyłyby limit ${Economy.format(game.board.wageBudget)}/tydz.")
+        }
         round++
         val s = score(t)
         if (s >= 0.995) return accept(t)
@@ -135,7 +140,7 @@ class PlayerTalks internal constructor(
         val today = game.date
         when (kind) {
             TalkKind.RENEWAL -> {
-                club.balance -= t.signingBonus
+                club.record(efm.model.FinanceItem.BONUSES, -t.signingBonus)
                 val cal = game.world.countries.getValue(club.countryCode).calendar
                 player.contract = Contract.from(t, Economy.expiry(today, t.years, cal))
                 market.renewalsByUser++
@@ -165,6 +170,8 @@ class ClubTalks internal constructor(private val game: Game, val player: Player,
     fun offer(o: TransferOffer): ClubResponse {
         check(!finished) { "Rozmowy zakończone" }
         if (o.fee > buyer.balance * 1.0 && o.installmentMonths == 0) return ClubResponse.Rejected("Klubu nie stać na taką kwotę.")
+        val upfront = if (o.installmentMonths > 0) o.fee / 4 else o.fee
+        if (buyer.id == game.userClubId && upfront > game.board.transferLeft) return ClubResponse.Rejected("Zarząd nie zgadza się: budżet transferowy to ${Economy.format(game.board.transferLeft)}.")
         round++
         val r = game.market.evaluate(player, o, game.date)
         when (r) {

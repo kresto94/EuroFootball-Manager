@@ -4,6 +4,7 @@ import efm.model.Attr
 import efm.model.ContractTerms
 import efm.model.Economy
 import efm.model.Licence
+import efm.model.SponsorDeal
 import efm.model.Staff
 import efm.model.StaffRole
 import efm.model.Country
@@ -82,7 +83,7 @@ class Game(
     private val countryYear = HashMap<String, Int>()
     private var fixtureSeq = 0
 
-    init {
+    private fun initSeasons(start: LocalDate) {
         for (country in world.countries.values) {
             var year = start.year
             var (from, to) = MatchCalendar.window(country, year)
@@ -122,6 +123,58 @@ class Game(
     /** Raport ostatniego przełomu roku i naboru (do testów i harness). */
     var lastLifecycle = LifecycleReport()
         private set
+    val finances = Finances(this)
+    val board = Board(this)
+    /** Oferty sponsora głównego czekające na wybór gracza (14 dni, potem asystent bierze stałą kwotę). */
+    var sponsorOffers: List<SponsorDeal> = emptyList()
+        private set
+    private var sponsorOffersUntil: LocalDate? = null
+    private var ready = false
+
+    /** Zwolnienie gracza przez zarząd: menedżer zostaje bezrobotny (szukanie pracy – moduł kariery). */
+    fun sackUser() {
+        val club = userClubId ?: return
+        val m = userManager ?: return
+        inbox.post(date, MessageType.SEASON, "Zarząd ${world.club(club).name} rozwiązuje z tobą umowę",
+            "Zaufanie zarządu spadło poniżej 20.")
+        staffMarket.dismiss(m, compensation = true)
+        userClubId = null
+        board.reset()
+    }
+
+    fun chooseSponsor(index: Int) {
+        val club = world.club(checkNotNull(userClubId))
+        finances.signSponsor(club, sponsorOffers[index])
+        inbox.post(date, MessageType.FINANCE, "Nowy sponsor: ${sponsorOffers[index].name}")
+        sponsorOffers = emptyList()
+        sponsorOffersUntil = null
+    }
+
+    /** Wygasający sponsor: AI bierze ofertę o stałej kwocie; gracz dostaje 3 oferty do wyboru. */
+    private fun sponsors(rng: Random) {
+        for (club in world.clubs) {
+            val sp = club.finance.sponsor
+            if (sp != null && sp.expires.isAfter(date)) continue
+            if (club.id == userClubId) {
+                if (sponsorOffers.isEmpty()) {
+                    sponsorOffers = finances.sponsorOffers(club, rng)
+                    sponsorOffersUntil = date.plusDays(14)
+                    inbox.post(date, MessageType.FINANCE, "Oferty sponsora głównego (3)", sponsorOffers.joinToString("\n") {
+                        "${it.name}: ${Economy.format(it.weekly)}/tydz., ${it.kind.label}, do ${it.expires}"
+                    })
+                } else if (!date.isBefore(sponsorOffersUntil)) chooseSponsor(0)
+                continue
+            }
+            finances.signSponsor(club, finances.sponsorOffers(club, rng)[0])
+        }
+    }
+
+    init {
+        initSeasons(date)
+        finances.initialize()
+        for (club in world.clubs) finances.seasonStart(club, (world.league(club).clubIds.size - 1).coerceAtLeast(1))
+        ready = true
+    }
 
     /**
      * Gracz obejmuje klub. Bez [manager] tworzony jest nowy menedżer gracza (licencja wymagana w lidze klubu).
@@ -137,6 +190,8 @@ class Game(
         userClubId = clubId
         userManager = m
         club.trainingPlan.assistant = true
+        board.reset()
+        board.seasonStart()
         return m
     }
 
@@ -280,20 +335,10 @@ class Game(
         weekMinutes.clear()
         weekRating.clear()
         lifecycle.academyWeek(rng)
-        finances()
+        finances.week(rng)
+        board.week()
+        sponsors(rng)
         staffMarket.week(rng)
-    }
-
-    /** Tygodniowe finanse (tymczasowo: jeden przychód z reputacji, pensje zawodników i sztabu, kara za brak licencji). */
-    private fun finances() {
-        for (club in world.clubs) {
-            var result = Economy.weeklyIncome(club) - market.wageBill(club)
-            val m = world.manager(club)
-            val required = Licence.requiredFor(world.league(club).level)
-            if (m != null && m.licence < required) result -= (Economy.baseWage(Economy.referenceCa(club.reputation)) * 0.5 * (required.ordinal - m.licence.ordinal)).toLong()
-            club.balance += result
-            club.lastWeekResult = result
-        }
     }
 
     /** Dzień: kondycja wraca (szybciej przy wysokiej wytrzymałości i dobrym trenerze przygotowania), urazy się goją (fizjoterapeuta skraca leczenie). */
@@ -545,6 +590,8 @@ class Game(
         f.awayGoals = o.ag
         val ls = seasons.getValue(f.leagueId)
         ls.table.record(f.home, f.away, o.hg, o.ag)
+        finances.settleMatch(world.club(f.home), world.club(f.away), f.date)
+        userClubId?.let { u -> if (f.home == u) board.afterMatch(o.hg, o.ag) else if (f.away == u) board.afterMatch(o.ag, o.hg) }
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
         for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) {
             if (p.suspendedMatches > 0) p.suspendedMatches--
@@ -595,6 +642,10 @@ class Game(
             }
             seasons[league.id] = LeagueSeason(league.id, year, league.clubIds.toList(), fixtures)
         }
+        if (ready) {
+            for (league in world.leaguesOf(country.code)) for (id in league.clubIds) finances.seasonStart(world.club(id), league.clubIds.size - 1)
+            userClubId?.let { if (world.club(it).countryCode == country.code) board.seasonStart() }
+        }
     }
 
     private fun endSeason(country: Country) {
@@ -603,6 +654,8 @@ class Game(
         val standings = leagues.associate { it.id to seasons.getValue(it.id).table.standings().map { r -> r.clubId } }
         val rng = Random(world.seed * 104_729L + year * 17L + country.code.hashCode())
 
+        for (league in leagues) finances.seasonEnd(league, standings.getValue(league.id))
+        userClubId?.let { u -> leagues.firstOrNull { standings.getValue(it.id).contains(u) }?.let { board.seasonEnd(standings.getValue(it.id).indexOf(u) + 1) } }
         val promotedFrom = HashMap<Int, List<Int>>()
         val playoffWinner = HashMap<Int, Int>()
         val relegatedFrom = HashMap<Int, List<Int>>()
@@ -648,6 +701,7 @@ class Game(
 
         val next = year + 1
         val (from, to) = MatchCalendar.window(country, next)
+        finances.checkLicences(country.code, rng)
         startSeason(country, next, from, to)
     }
 

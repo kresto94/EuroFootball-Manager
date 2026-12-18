@@ -310,6 +310,27 @@ private fun years(n: Int) {
             val wages = league.clubIds.map { game.market.wageBill(w.club(it)).toDouble() }
             println("   ${league.fullName}: saldo śr. ${efm.model.Economy.format(bal.average().toLong())}, na minusie ${bal.count { it < 0 }}/${bal.size}, pensje śr. ${efm.model.Economy.format(wages.average().toLong())}/tydz.")
         }
+        for (code in listOf("POL", "ENG", "GER")) for (league in w.leaguesOf(code).filter { it.level <= (if (code == "POL") 5 else 2) }) {
+            val cl = league.clubIds.map { w.club(it) }
+            val att = cl.sumOf { it.finance.lastAverageAttendance } / cl.size
+            val inc = efm.model.FinanceItem.entries.filter { it.income && it != efm.model.FinanceItem.TRANSFERS_IN && it != efm.model.FinanceItem.LOAN_IN }
+            val tot = inc.sumOf { i -> cl.sumOf { it.finance.lastSeason[i.ordinal] } }.coerceAtLeast(1)
+            val wagesShare = -cl.sumOf { it.finance.lastSeason[efm.model.FinanceItem.WAGES.ordinal] } * 100.0 / tot
+            val mix = "pensje/przychód %.0f%%; ".format(wagesShare) + inc.map { i -> i to cl.sumOf { it.finance.lastSeason[i.ordinal] } * 100.0 / tot }.filter { it.second >= 1 }
+                .sortedByDescending { it.second }.joinToString { "${it.first.label} %.0f%%".format(it.second) }.let { m -> m }
+            val gateItems = listOf(efm.model.FinanceItem.TICKETS, efm.model.FinanceItem.VIP, efm.model.FinanceItem.CATERING, efm.model.FinanceItem.SEASON_TICKETS)
+            val gateAct = gateItems.sumOf { i -> cl.sumOf { it.finance.lastSeason[i.ordinal] } } / 52.0
+            val gateExp = cl.sumOf { game.finances.expectedGate(it) }
+            val sp = cl.sumOf { it.finance.lastSeason[efm.model.FinanceItem.SPONSOR.ordinal] } / 52.0
+            val spBase = cl.sumOf { it.finance.sponsorBase }.toDouble()
+            fun sum(i: efm.model.FinanceItem) = cl.sumOf { it.finance.lastSeason[i.ordinal] }.toDouble()
+            val all = efm.model.FinanceItem.entries.sumOf { sum(it) }
+            val trNet = sum(efm.model.FinanceItem.TRANSFERS_IN) + sum(efm.model.FinanceItem.TRANSFERS_OUT)
+            val op = all - trNet - sum(efm.model.FinanceItem.LOAN_IN) - sum(efm.model.FinanceItem.CONSTRUCTION)
+            println("     kalibracja: przychód/cel %.2f, bramki faktyczne/oczek. %.2f, sponsor/baza %.2f; wynik operacyjny/przychód %.0f%%, transfery netto/przychód %.0f%%, sztab/przychód %.0f%%".format(
+                tot / 52.0 / cl.sumOf { it.incomeBase }, gateAct / gateExp, sp / spBase, op * 100 / tot, trNet * 100 / tot, -sum(efm.model.FinanceItem.STAFF_WAGES) * 100 / tot))
+            println("   ${league.fullName}: frekw. $att / poj. ${cl.sumOf { it.stadium.capacity } / cl.size}, wynajęte ${cl.count { it.stadium.rented }}, budowy ${cl.sumOf { it.constructions.size }}, kredyty ${cl.count { it.finance.loans.isNotEmpty() }}, saldo śr. ${efm.model.Economy.format(cl.map { it.balance }.average().toLong())}, minus ${cl.count { it.balance < 0 }}; przychód: $mix")
+        }
         val clubs = w.clubs.map { cl -> w.squad(cl) }
         println("   kadra: seniorzy %.1f (min %d), U19 %.1f, szkółka %.1f; kontuzjowani %d, zawieszeni %d".format(
             clubs.map { sq -> sq.count { !it.isYouth } }.average(), clubs.minOf { sq -> sq.count { !it.isYouth } },

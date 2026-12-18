@@ -77,18 +77,22 @@ class MarketTest {
         val w = game.world
         val buyer = w.club(club)
         buyer.balance = 50_000_000
+        game.board.seasonStart()
+        val room = game.board.wageBudget - w.squad(buyer).sumOf { (it.contract?.wage ?: 0).toLong() }
         val target = w.clubs.filter { it.id != club && it.reputation < buyer.reputation }
-            .flatMap { w.squad(it) }.filter { !it.isYouth && game.market.refusalReason(it, buyer) == null && game.market.askingPrice(it, game.date) != null }
+            .flatMap { w.squad(it) }.filter { !it.isYouth && game.market.refusalReason(it, buyer) == null && (game.market.askingPrice(it, game.date) ?: Long.MAX_VALUE) < game.board.transferLeft &&
+                efm.model.Economy.marketWage(it, buyer) * 1.3 < room }
             .maxBy { it.ca }
         val seller = w.club(target.clubId)
         val sellerBefore = seller.balance
         val ct = assertIs<Game.Opening.Ok<ClubTalks>>(game.bidFor(target)).talks
         val asking = game.market.askingPrice(target, game.date)!!
         val counter = ct.offer(TransferOffer((asking * 0.7).toLong()))
-        assertIs<ClubResponse.Counter>(counter)
+        assertIs<ClubResponse.Counter>(counter, counter.toString())
         assertIs<ClubResponse.Accepted>(ct.offer(counter.offer))
         val pt = ct.contractTalks()
-        assertIs<TalkResponse.Accepted>(pt.offer(pt.demand))
+        val r = pt.offer(pt.demand)
+        assertIs<TalkResponse.Accepted>(r, r.toString())
         assertEquals(club, target.clubId)
         assertTrue(target.id in buyer.playerIds && target.id !in seller.playerIds)
         assertTrue(seller.balance >= sellerBefore + asking)

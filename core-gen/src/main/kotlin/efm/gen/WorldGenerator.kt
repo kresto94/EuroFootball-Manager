@@ -53,6 +53,11 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
     private fun finishWorld(world: World) {
         staffGen.createAgents(world, maxOf(20, world.players.size / 40))
         for (club in world.clubs) {
+            val level = world.league(club).level
+            club.owner = StadiumBuilder.owner(club, level, rng)
+            club.stadium = StadiumBuilder.build(club, level, world.countries.getValue(club.countryCode).strength, rng)
+            club.stadiumCapacity = club.stadium.nominalCapacity
+            club.fans = StadiumBuilder.fans(club, rng)
             val seniors = world.squad(club).filter { !it.isYouth }.sortedByDescending { it.ca }
             for ((rank, p) in seniors.withIndex()) staffGen.initialContract(world, p, club, staffGen.roleFor(rank, p.age), start)
             for (p in world.squad(club).filter { it.isYouth }) staffGen.initialContract(world, p, club, SquadRole.PROSPECT, start)
@@ -235,7 +240,9 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
 
     private fun stadiumCapacity(level: Int, reputation: Int): Int {
         // Pojemność rośnie z reputacją; poziom ligi tylko ją ogranicza (mały kraj = mniejsze stadiony).
-        val base = 300.0 * Math.pow(1.06, reputation.toDouble())
+        val raw = 300.0 * Math.pow(1.06, reputation.toDouble())
+        // Powyżej 25 tys. wzrost spłaszczony: czołowe ligi średnio ok. 40–50 tys., największe areny 60–80 tys.
+        val base = if (raw > 25_000) 25_000 + (raw - 25_000) * 0.55 else raw
         val cap = when (level) { 1 -> 90_000; 2 -> 35_000; 3 -> 15_000; 4 -> 5_000; else -> 2_500 }
         val v = (base * (0.7 + rng.nextDouble() * 0.6)).coerceIn(200.0, cap.toDouble())
         return (v / 100).roundToInt() * 100

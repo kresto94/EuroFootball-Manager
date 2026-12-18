@@ -4,6 +4,7 @@ import efm.model.Club
 import efm.model.Contract
 import efm.model.ContractTerms
 import efm.model.Economy
+import efm.model.FinanceItem
 import efm.model.Hidden
 import efm.model.Player
 import efm.model.Position
@@ -161,11 +162,11 @@ class TransferMarket(private val game: Game) {
         world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
 
     /** Miejsce na pensje: 75% przychodu minus obecne pensje. */
-    fun wageRoom(club: Club): Long = (Economy.weeklyIncome(club) * 0.75).roundToLong() - wageBill(club)
+    fun wageRoom(club: Club): Long = (game.finances.revenueEstimate(club) * 0.75).roundToLong() - wageBill(club)
 
     /** Budżet transferowy AI: 60% salda plus miesiąc przychodów; przy długu większym niż 2 miesiące przychodów – zero. */
     fun transferBudget(club: Club): Long {
-        val income = Economy.weeklyIncome(club)
+        val income = game.finances.revenueEstimate(club)
         return if (club.balance < -income * 8) 0 else max(0L, (club.balance * 0.6).roundToLong() + income * 4)
     }
 
@@ -200,8 +201,8 @@ class TransferMarket(private val game: Game) {
         } else {
             world.freeAgents.remove(p.id)
         }
-        agent(p)?.let { a -> buyer.balance -= if (fee > 0) (fee * a.commission).roundToLong() else (terms.wage * 52 * a.commission).roundToLong() }
-        buyer.balance -= terms.signingBonus
+        agent(p)?.let { a -> buyer.record(FinanceItem.AGENTS, -(if (fee > 0) (fee * a.commission).roundToLong() else (terms.wage * 52 * a.commission).roundToLong())) }
+        buyer.record(FinanceItem.BONUSES, -terms.signingBonus)
         p.sellOnClubId = if (offer.sellOnPercent > 0 && sellerId >= 0) sellerId else -1
         p.sellOnPercent = if (p.sellOnClubId >= 0) offer.sellOnPercent else 0
         p.clubId = buyer.id
@@ -225,8 +226,10 @@ class TransferMarket(private val game: Game) {
     }
 
     private fun pay(from: Club, to: Club, amount: Long) {
-        from.balance -= amount
-        to.balance += amount
+        from.record(FinanceItem.TRANSFERS_OUT, -amount)
+        to.record(FinanceItem.TRANSFERS_IN, amount)
+        if (from.id == game.userClubId) game.board.spent(amount)
+        if (to.id == game.userClubId) game.board.earned(amount)
     }
 
     /** Raty płatne pierwszego dnia miesiąca. */
@@ -241,7 +244,7 @@ class TransferMarket(private val game: Game) {
         if (p.clubId < 0) return
         val club = world.club(p.clubId)
         val c = p.contract
-        if (compensation && c != null) club.balance -= (c.wage * max(0L, c.daysLeft(today)) / 7 / 2)
+        if (compensation && c != null) club.record(FinanceItem.COMPENSATION, -(c.wage * max(0L, c.daysLeft(today)) / 7 / 2))
         club.playerIds.remove(p.id)
         p.clubId = -1
         p.isYouth = false

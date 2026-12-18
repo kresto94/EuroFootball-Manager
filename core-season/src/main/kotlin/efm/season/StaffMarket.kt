@@ -5,6 +5,7 @@ import efm.model.Club
 import efm.model.Contract
 import efm.model.ContractTerms
 import efm.model.Economy
+import efm.model.FinanceItem
 import efm.model.Licence
 import efm.model.Staff
 import efm.model.StaffAttr
@@ -39,8 +40,8 @@ class StaffMarket(private val game: Game) {
         if (s.clubId >= 0) {
             val old = world.club(s.clubId)
             old.staffIds.remove(s.id)
-            old.balance += compensation
-            club.balance -= compensation
+            old.record(FinanceItem.COMPENSATION, compensation)
+            club.record(FinanceItem.COMPENSATION, -compensation)
             gen.updateCoaching(world, old)
         }
         if (role == StaffRole.MANAGER) world.manager(club)?.let { if (!it.isUser) dismiss(it, compensation = true) }
@@ -57,7 +58,7 @@ class StaffMarket(private val game: Game) {
         if (s.clubId < 0) return
         val club = world.club(s.clubId)
         val c = s.contract
-        if (compensation && c != null) club.balance -= c.wage * max(0L, c.daysLeft(game.date)) / 7 / 2
+        if (compensation && c != null) club.record(FinanceItem.COMPENSATION, -(c.wage * max(0L, c.daysLeft(game.date)) / 7 / 2))
         club.staffIds.remove(s.id)
         s.clubId = -1
         s.contract = null
