@@ -1,11 +1,14 @@
 # Buduje APK aplikacji (debug, do instalacji z pliku) przy każdym wypchnięciu na main.
-# Plik APK jest w zakładce Actions → przebieg → Artifacts.
+# Plik APK: Releases → „Najnowsza wersja” → EuroFootball-Manager.apk (także Actions → przebieg → Artifacts).
 name: Android APK
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -27,6 +30,19 @@ jobs:
         with:
           name: eurofootball-manager-apk
           path: app/build/outputs/apk/debug/*.apk
+      # Wydanie „najnowsza” z samym plikiem APK: łatwe pobranie z telefonu, bez rozpakowywania ZIP-a.
+      # Link stały: Releases → najnowsza → EuroFootball-Manager.apk
+      - name: Wydanie z plikiem APK
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk EuroFootball-Manager.apk
+          gh release delete najnowsza --cleanup-tag --yes || true
+          gh release create najnowsza EuroFootball-Manager.apk \
+            --target "$GITHUB_SHA" \
+            --title "Najnowsza wersja ($(date -u +%Y-%m-%d), ${GITHUB_SHA::7})" \
+            --notes "APK zbudowany automatycznie z gałęzi main. Pobierz EuroFootball-Manager.apk na telefonie i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł)."
       # Test przepływu ekranów w Robolectric (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
       # Nie blokuje APK: plik jest już wysłany wyżej.
       - name: Test przepływu ekranów
