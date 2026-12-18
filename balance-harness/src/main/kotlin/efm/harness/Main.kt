@@ -302,7 +302,7 @@ private fun years(n: Int) {
         println("   weterani z 30 l. na starcie: aktywnych ${v.size}/${veterans.size}, CA %.0f".format(if (v.isEmpty()) 0.0 else v.map { it.ca }.average()))
         val m = game.market
         val sm = game.staffMarket
-        println("   rynek: transfery ${m.transfers}, wolni podpisani ${m.freeSignings}, przedłużenia ${m.renewals}, zwolnienia ${m.releases}; " +
+        println("   rynek: transfery ${m.transfers}, wolni podpisani ${m.freeSignings}, przedłużenia ${m.renewals}, podwyżki ${m.payRises}, zwolnienia ${m.releases}; " +
             "najdroższe: " + m.history.sortedByDescending { it.fee }.take(3).joinToString { "${it.playerName} ${efm.model.Economy.format(it.fee)} (${w.club(it.fromClub).shortName}→${w.club(it.toClub).shortName})" })
         println("   sztab: ${w.staff.size} (bezrobotni ${sm.unemployed.size}, byli zawodnicy ${w.staff.count { it.formerPlayerId >= 0 }}); zwolnieni menedżerowie ${sm.sacked}, " +
             "usunięci po 78 tyg. ${sm.removed}, emerytury ${sm.retired}; kluby bez menedżera ${w.clubs.count { w.manager(it) == null }}")
@@ -330,7 +330,7 @@ private fun years(n: Int) {
             val op = all - trNet - sum(efm.model.FinanceItem.LOAN_IN) - sum(efm.model.FinanceItem.CONSTRUCTION)
             println("     kalibracja: przychód/cel %.2f, bramki faktyczne/oczek. %.2f, sponsor/baza %.2f; wynik operacyjny/przychód %.0f%%, transfery netto/przychód %.0f%%, sztab/przychód %.0f%%".format(
                 tot / 52.0 / cl.sumOf { it.incomeBase }, gateAct / gateExp, sp / spBase, op * 100 / tot, trNet * 100 / tot, -sum(efm.model.FinanceItem.STAFF_WAGES) * 100 / tot))
-            println("   ${league.fullName}: frekw. $att / poj. ${cl.sumOf { it.stadium.capacity } / cl.size}, wynajęte ${cl.count { it.stadium.rented }}, budowy ${cl.sumOf { it.constructions.size }}, kredyty ${cl.count { it.finance.loans.isNotEmpty() }}, saldo śr. ${efm.model.Economy.format(cl.map { it.balance }.average().toLong())}, minus ${cl.count { it.balance < 0 }}; przychód: $mix")
+            println("   ${league.fullName}: frekw. $att / poj. ${cl.sumOf { it.stadium.capacity } / cl.size}, wynajęte ${cl.count { it.stadium.rented }}, budowy ${cl.sumOf { it.constructions.size }}, kredyty ${cl.count { it.finance.loans.isNotEmpty() }}, saldo śr. ${efm.model.Economy.format(cl.map { it.balance }.average().toLong())}, minus ${cl.count { it.balance < 0 }}, poziom płac ${"%.2f".format(cl.map { it.finance.wageLevel }.average())}; przychód: $mix")
         }
         val clubs = w.clubs.map { cl -> w.squad(cl) }
         println("   kadra: seniorzy %.1f (min %d), U19 %.1f, szkółka %.1f; kontuzjowani %d, zawieszeni %d".format(

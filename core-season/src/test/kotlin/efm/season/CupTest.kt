@@ -64,7 +64,7 @@ class CupTest {
         }
         // Zwycięzca Ligi Elity zarobił na nagrodach co najmniej za fazę ligową, ćwierćfinał i zwycięstwo.
         val winner = game.cupHistory.first { it.kind == CupKind.ELITE }.winner
-        assertTrue(w.club(winner).finance.lastSeason[FinanceItem.PRIZES.ordinal] + w.club(winner).finance.season[FinanceItem.PRIZES.ordinal] > 60_000_000)
+        assertTrue(w.club(winner).finance.lastSeason[FinanceItem.PRIZES_EUROPE.ordinal] + w.club(winner).finance.season[FinanceItem.PRIZES_EUROPE.ordinal] > 60_000_000)
         // Każdy kraj ma puchar krajowy rozstrzygnięty w sezonie.
         val domestic = game.cupHistory.filter { it.kind == CupKind.DOMESTIC }.map { it.countryCode }.toSet()
         assertTrue(domestic.size >= 40, "rozstrzygnięte puchary krajowe: ${domestic.size}")

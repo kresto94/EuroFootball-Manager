@@ -550,14 +550,14 @@ class Game(
             CupKind.DOMESTIC -> {
                 lastCupWinner[cup.countryCode!!] = cup.winner
                 val base = domesticPrizeBase(cup.countryCode)
-                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, (base * 3).toLong())
-                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 1.5).toLong())
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, (base * 1.2).toLong())
+                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 0.6).toLong())
                 world.club(cup.winner).let { it.reputation = (it.reputation + 1).coerceAtMost(100) }
             }
             CupKind.DOMESTIC_SUPER -> {
                 val base = domesticPrizeBase(cup.countryCode!!)
-                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, base.toLong())
-                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 0.5).toLong())
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, (base * 0.5).toLong())
+                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 0.25).toLong())
             }
             else -> europe.finished(cup)
         }
@@ -566,7 +566,10 @@ class Game(
         else if (u == cup.runnerUp) inbox.post(date, MessageType.CUP, "Porażka w finale: ${cup.name}")
     }
 
-    /** Skala nagród krajowych: typowy tygodniowy przychód klubu najwyższej ligi kraju. */
+    /**
+     * Skala nagród krajowych (pół roku pensji zawodnika referencyjnego najwyższej ligi × 1,25). Zwycięzca pucharu dostaje
+     * łącznie ok. 2,2 stawki (np. Anglia ok. 4 mln €, Polska ok. 0,6 mln €), za każdą wygraną rundę 0,08 stawki × 1,5^(runda−1).
+     */
     private fun domesticPrizeBase(code: String): Double {
         val top = world.leaguesOf(code).first { it.level == 1 }
         return finances.scale(top.clubIds.map { world.club(it).reputation }.average().toInt())
@@ -842,7 +845,7 @@ class Game(
             if (cup.kind.european) europe.onResult(cup, f)
             else if (cup.kind == CupKind.DOMESTIC && f.decider) {
                 // Nagroda za awans do kolejnej rundy rośnie z rundą.
-                world.club(o.winner).record(efm.model.FinanceItem.PRIZES, (domesticPrizeBase(cup.countryCode!!) * 0.2 * Math.pow(1.5, f.round - 1.0)).toLong())
+                world.club(o.winner).record(efm.model.FinanceItem.PRIZES, (domesticPrizeBase(cup.countryCode!!) * 0.08 * Math.pow(1.5, f.round - 1.0)).toLong())
             }
         }
         userClubId?.let { u -> if (f.home == u) board.afterMatch(o.hg, o.ag) else if (f.away == u) board.afterMatch(o.ag, o.hg) }

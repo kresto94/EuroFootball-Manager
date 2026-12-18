@@ -11,6 +11,7 @@ import efm.model.Position
 import efm.model.SquadRole
 import java.time.LocalDate
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
@@ -58,6 +59,7 @@ class TransferMarket(private val game: Game) {
     var freeSignings = 0
         private set
     var renewals = 0
+    var payRises = 0
         private set
     var releases = 0
         private set
@@ -294,6 +296,27 @@ class TransferMarket(private val game: Game) {
             } else {
                 release(p, today, compensation = false)
             }
+        }
+    }
+
+    /**
+     * Klub AI, który płaci wyraźnie mniej niż docelowy udział pensji w przychodzie, daje przed sezonem podwyżki
+     * (nowe warunki przy tej samej dacie końca kontraktu): najpierw najlepszym zawodnikom zarabiającym poniżej
+     * stawki rynkowej klubu, aż roczna lista płac dojdzie do celu.
+     */
+    fun aiPayRises(club: Club, revenue: Long, target: Double) {
+        var bill = world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } * 52
+        val limit = (revenue * target).roundToLong()
+        for (p in world.squad(club).filter { !it.isYouth && it.contract != null }.sortedByDescending { it.ca }) {
+            if (bill >= limit) break
+            val c = p.contract!!
+            val market = Economy.marketWage(p, club)
+            if (c.wage >= market * 0.9) continue
+            val raise = min(market - c.wage, ((limit - bill) / 52).toInt())
+            if (raise <= 0) break
+            c.wage = Economy.roundWage((c.wage + raise).toDouble())
+            bill += raise.toLong() * 52
+            payRises++
         }
     }
 

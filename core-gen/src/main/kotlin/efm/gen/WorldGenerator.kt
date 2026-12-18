@@ -72,7 +72,7 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
     // ---------- Polska ----------
 
     private fun buildPoland(world: World) {
-        val country = Country("POL", "Polska", strength = 67, winterBreak = true)
+        val country = Country("POL", "Polska", strength = 65, winterBreak = true)
         world.countries[country.code] = country
 
         val seeds = DataFiles.polishClubs()

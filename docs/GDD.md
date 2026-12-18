@@ -529,7 +529,7 @@ Gra ma 3 fikcyjne puchary europejskie w formacie z fazą ligową, superpuchar or
 | Trofeum Federacji | 36 | 6 meczów w fazie ligowej, dalej jak wyżej | miejsca 4–6, mistrzowie najsłabszych lig, przegrani z eliminacji Pucharu Kontynentalnego |
 | Superpuchar Europy | 2 | jeden mecz w sierpniu | zwycięzcy Ligi Elity i Pucharu Kontynentalnego |
 
-Eliminacje rozgrywane są w lipcu i sierpniu: 2–4 rundy dwumeczów, zależnie od rankingu kraju. To główna droga do Europy dla klubu z Polski. Miejsca Polski zależą od losowego rankingu startowego; przy ziarnie 2026 Polska jest 11. i ma 2 miejsca w Lidze Elity, 2 w Pucharze Kontynentalnym i 1 w Trofeum Federacji.
+Eliminacje rozgrywane są w lipcu i sierpniu: 2–4 rundy dwumeczów, zależnie od rankingu kraju. To główna droga do Europy dla klubu z Polski. Miejsca Polski zależą od losowego rankingu startowego; przy ziarnie 2026 Polska startuje z 12. miejsca (2 miejsca w Lidze Elity, 2 w Pucharze Kontynentalnym i 1 w Trofeum Federacji), na poziomie Czech i Austrii.
 
 ### Ranking krajów
 
@@ -570,7 +570,7 @@ Zaproszenie dostaje najlepszy klub z kraju, który w danym sezonie nie gra w eur
 - **Rozstrzygnięcie:** dwumecz liczony sumą goli, bez reguły bramek na wyjeździe, potem dogrywka i karne. Pojedynczy mecz od razu dogrywka i karne.
 - **Faza ligowa:** losowanie wybiera z 25 prób układ z najmniejszą liczbą meczów drużyn z tego samego kraju. Miejsca 1–8 do 1/8 finału, 9–24 do barażu (gospodarzem rewanżu jest wyżej sklasyfikowany), w 1/8 czołowa ósemka gra ze zwycięzcami barażu, bez par z jednego kraju.
 - **Przepływ przegranych:** przegrani z eliminacji Ligi Elity trafiają do eliminacji Pucharu Kontynentalnego, a przegrani stamtąd do Trofeum Federacji; przegrani z ostatniej rundy eliminacji Pucharu Kontynentalnego wchodzą od razu do fazy ligowej Trofeum.
-- **Nagrody** (na wzór UEFA, w euro): Liga Elity 18,6 mln za fazę ligową, 2,1 mln za zwycięstwo, 11 / 12,5 / 15 / 18,5 mln za 1/8, ćwierćfinał, półfinał i finał, 6,5 mln za wygraną. Puchar Kontynentalny ok. 1/4, Trofeum Federacji ok. 1/6 tych kwot. Puchar krajowy: nagroda za rundę rośnie o 50% z każdą rundą, finał 3× stawka bazowa ligi. Kluby grają na wynajętym stadionie, jeśli nie spełniają wymogów (eliminacje: 3000 miejsc siedzących i oświetlenie poziomu 2; Liga Elity: 8000 zadaszonych i VIP oraz oświetlenie poziomu 3; reszta: 4500 siedzących).
+- **Nagrody** (na wzór UEFA, w euro): Liga Elity 18,6 mln za fazę ligową, 2,1 mln za zwycięstwo, 11 / 12,5 / 15 / 18,5 mln za 1/8, ćwierćfinał, półfinał i finał, 6,5 mln za wygraną. Puchar Kontynentalny ok. 1/4, Trofeum Federacji ok. 1/6 tych kwot. Puchar krajowy: za wygraną rundę 0,08 stawki bazowej ligi × 1,5^(runda−1), zwycięzca 1,2 stawki, finalista 0,6, superpuchar 0,5 / 0,25; zwycięzca pucharu dostaje łącznie ok. 4 mln € w Anglii i ok. 0,6 mln € w Polsce. Kluby grają na wynajętym stadionie, jeśli nie spełniają wymogów (eliminacje: 3000 miejsc siedzących i oświetlenie poziomu 2; Liga Elity: 8000 zadaszonych i VIP oraz oświetlenie poziomu 3; reszta: 4500 siedzących).
 - **Ranking:** zwycięstwo 2 pkt, remis 1 (w eliminacjach połowa), bonusy za fazę ligową i każdą rundę pucharową; wartość sezonu to punkty podzielone przez liczbę klubów z kraju, ranking sumuje 5 sezonów.
 - **Uproszczenia:** zawieszenia liczą się wspólnie dla wszystkich rozgrywek (limit żółtych w pucharach 3, w lidze 4); gole w dogrywce mają wynik, ale bez strzelców; 10 drużyn z III i IV ligi do Pucharu Polski jest losowanych z wagą zamiast regionalnych eliminacji; zimowe turnieje regionalne jeszcze nie istnieją.
 
@@ -649,6 +649,8 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 - **Kryzys**: po 8 tygodniach na minusie zarząd gracza żąda cięć, a klub AI co 2 tygodnie zwalnia najdroższego zbędnego zawodnika. Po 26 tygodniach na minusie i długu ponad pół roku przychodów: −5 punktów, raz na sezon.
 - **Zarząd gracza**: cel na sezon z oczekiwanego miejsca (według reputacji), budżet transferowy 50% salda × typ właściciela, limit pensji = większe z: obecne pensje +8% i 70% przychodu. Zarząd blokuje oferty ponad budżet i kontrakty ponad limit. Zaufanie: ±1,5 za mecz, tygodniowo za finanse, na koniec sezonu za cel; poniżej 20 zwolnienie.
 - **Kalibracja startowa**: oczekiwany przychód = lista płac / 0,9 + koszty pozapłacowe, czyli ok. 10% marży na transfery i budowy. Sponsor dopełnia różnicę między tym celem a biletami, TV, sklepem i dotacją.
+- **Poziom płac klubu**: mnożnik pensji rynkowej (0,75–1,8), korygowany przed każdym sezonem tak, żeby pensje zawodników dochodziły do 60% przychodu w najwyższej lidze, 63% na drugim poziomie i 66% niżej (zmiana najwyżej −10% / +20% na sezon). Klub, który zarabia więcej, płaci więcej przy nowych kontraktach i przedłużeniach, także klub gracza. Klub AI wyraźnie poniżej celu daje przed sezonem podwyżki najlepszym zawodnikom zarabiającym poniżej stawki. Dzięki temu nagrody i rosnące wpływy z biletów zamieniają się w pensje, a nie gromadzą na koncie.
+- **Bogaty klub AI** (saldo ponad pół roku przychodów) kupuje dwa razy częściej i celuje w zawodników o ok. 6 punktów CA lepszych.
 
 ### Kibice i szatnia
 

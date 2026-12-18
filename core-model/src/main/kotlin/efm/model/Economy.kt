@@ -34,7 +34,7 @@ object Economy {
             p.age <= 22 -> 0.85
             else -> 1.0
         }
-        return roundWage(max(30.0, base * age))
+        return roundWage(max(30.0, base * age * club.finance.wageLevel))
     }
 
     /** Pensja juniora U19 (stypendium). */

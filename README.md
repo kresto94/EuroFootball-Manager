@@ -64,24 +64,25 @@ Rozwój (`years 5`): talent 17-letni z PA o ok. 55 wyżej dochodzi do ok. 77% po
 
 Rynek i sztab (`years 3`): ok. 1,7–3 tys. transferów i 1,6–3,5 tys. wolnych podpisań rocznie na całym świecie, żadna liga z top-2 Polski i Anglii nie wpada w długi; ok. 200 zwolnień menedżerów rocznie; ok. 5% emerytów zostaje w sztabie, reszta znika z pamięci.
 
-Finanse z pucharami (`years 2`, drugi pełny sezon):
+Finanse z pucharami (`years 5`, saldo średnie na klub po kolejnych latach):
 
-| Liga | Frekwencja / pojemność | Pensje / przychód | Główne przychody | Saldo śr. (start → rok 1 → rok 2) |
-|---|---|---|---|---|
-| Ekstraklasa | 14,5 tys. / 16,8 tys. | 41% | bilety 31%, nagrody 26%, sponsor 20% | 1,6 → 4,8 → 5,0 mln € |
-| I liga | 5,9 tys. / 7,1 tys. | 57% | bilety 35%, TV 22%, sponsor 20% | 0,24 → 0,30 → 0,53 mln € |
-| IV liga | ok. 1,1–1,3 tys. / 1,3 tys. | ok. 70% | sponsor ok. 75%, bilety ok. 16% | stabilne |
-| Premier League | 47,3 tys. / 51,8 tys. | 48% | sponsor 30%, bilety 26%, TV 18%, nagrody 8% | 42,7 → 66,3 → 75,4 mln € |
-| Bundesliga | 48,1 tys. / 54,6 tys. | 54% | bilety 33%, sponsor 19%, TV 17%, nagrody 6% | 31,3 → 34,8 → 47,5 mln € |
+| Liga | Start | Rok 1 | Rok 2 | Rok 3 | Rok 4 | Rok 5 | Pensje / przychód (rok 5) | Nagrody europejskie / przychód |
+|---|---|---|---|---|---|---|---|---|
+| Ekstraklasa | 1,6 | 3,5 | 4,7 | 4,3 | 6,3 | 10,2 mln € | 74% | 19–42% |
+| I liga | 0,24 | 0,55 | 0,32 | 0,75 | 0,38 | 0,18 mln € | 76% | – |
+| Premier League | 42,7 | 73,7 | 70,8 | 86,2 | 82,3 | 82,5 mln € | 63% | 4–6% |
+| Bundesliga | 31,3 | 44,0 | 46,4 | 68,3 | 52,2 | 63,1 mln € | 65% | 5–12% |
+
+Poziom płac klubu dostosowuje się co sezon do udziału pensji w przychodzie (cel 60% / 63% / 66% zależnie od poziomu ligi), a kluby AI płacące wyraźnie poniżej celu dają podwyżki. Bez tego saldo klubu Premier League rosło z 43 do 114 mln € w 2 lata.
 
 Puchary (`cups 2`): w każdej fazie ligowej 36 drużyn, ok. 1800 meczów europejskich na sezon, 3,0 gola na mecz, ok. 5% meczów z dogrywką. Bogate kluby AI (saldo ponad pół roku przychodów) częściej kupują i celują w lepszych zawodników, żeby nagrody nie gromadziły się na kontach.
 
-Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 5,9 s na komputerze.
+Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 6,4 s na komputerze.
 
 Znane braki:
 - W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
-- Salda w Premier League i Bundeslidze nadal rosną (ok. +9–13 mln € rocznie na klub).
-- Nagrody to ok. 26% przychodu Ekstraklasy (średnio na klub), w rzeczywistości mniej; nie rozdzieliłem jeszcze, ile z tego to puchary europejskie, a ile Puchar Polski.
+- Najlepszy klub Ekstraklasy z nagrodami europejskimi kupuje coraz lepszych zawodników i odjeżdża reszcie (najsilniejszy klub ligi: poziom 133 → 143 w 5 lat, średnia ligi 115 → 122); nagrody europejskie to 19–42% przychodu ligi zamiast ok. 10–15% w rzeczywistości.
+- Pensje reagują na przychód z rocznym opóźnieniem: w I lidze po 5 latach pensje to 76% przychodu i 7 z 18 klubów jest na minusie (spadkowicze z Ekstraklasy z wysokimi kontraktami).
 - Frekwencja w Polsce jest wyższa niż w rzeczywistości (Ekstraklasa ok. 14 tys. zamiast ok. 9–10 tys.), bo asystent obniża ceny, żeby zapełnić stadion. Prawa TV w czołowych ligach są za niskie względem rzeczywistości (ok. 20% przychodu zamiast 40–55%).
 - Brak jeszcze interfejsu do próśb do zarządu i podziału budżetu transfery/pensje.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.

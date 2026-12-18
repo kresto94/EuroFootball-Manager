@@ -13,7 +13,8 @@ enum class FinanceItem(val label: String, val income: Boolean) {
     SPONSOR("Sponsorzy", true),
     NAMING("Nazwa stadionu", true),
     SUBSIDY("Dotacja miejska", true),
-    PRIZES("Nagrody", true),
+    PRIZES("Nagrody krajowe", true),
+    PRIZES_EUROPE("Nagrody europejskie", true),
     INJECTION("Dopłata właściciela", true),
     TRANSFERS_IN("Transfery (sprzedaż)", true),
     LOAN_IN("Kredyt (wypłata)", true),
@@ -68,6 +69,8 @@ class ClubFinance {
     /** Bilans poprzedniego sezonu (raporty, zarząd). */
     val lastSeason = LongArray(FinanceItem.entries.size)
     var lastAverageAttendance = 0
+    /** Poziom płac klubu (mnożnik pensji rynkowej); dostosowuje się co sezon do udziału pensji w przychodzie. */
+    var wageLevel = 1.0
     /** Kibice i miejsca VIP w chwili kalibracji sponsora. */
     var sponsorFans = 0
     var sponsorVip = 0

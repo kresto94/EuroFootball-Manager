@@ -187,13 +187,13 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
             val prize = PRIZES.getValue(cup.kind)
             for ((club, pts) in listOf(f.home to ph, f.away to pa)) {
                 val amount = when (pts) { 2.0 -> prize.win; 1.0 -> prize.draw; else -> 0L }
-                if (amount > 0) world.club(club).record(FinanceItem.PRIZES, amount)
+                if (amount > 0) world.club(club).record(FinanceItem.PRIZES_EUROPE, amount)
             }
         }
         if (qual && f.decider) {
             val prize = PRIZES.getValue(cup.kind).qualifying
-            world.club(f.home).record(FinanceItem.PRIZES, prize)
-            world.club(f.away).record(FinanceItem.PRIZES, prize)
+            world.club(f.home).record(FinanceItem.PRIZES_EUROPE, prize)
+            world.club(f.away).record(FinanceItem.PRIZES_EUROPE, prize)
         }
     }
 
@@ -211,7 +211,7 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
         }
         for (id in clubs) {
             val club = world.club(id)
-            if (amount > 0) club.record(FinanceItem.PRIZES, amount)
+            if (amount > 0) club.record(FinanceItem.PRIZES_EUROPE, amount)
             if (bonus > 0) seasonPoints.merge(club.countryCode, bonus, Double::plus)
             if (rep > 0) club.reputation = (club.reputation + rep).coerceAtMost(100)
         }
@@ -220,8 +220,8 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
     /** Zwycięzca pucharu (wywołuje [Game.cupFinished]). */
     fun finished(cup: Cup) {
         if (cup.kind == CupKind.EURO_SUPER) {
-            world.club(cup.winner).record(FinanceItem.PRIZES, 5_000_000)
-            if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(FinanceItem.PRIZES, 4_000_000)
+            world.club(cup.winner).record(FinanceItem.PRIZES_EUROPE, 5_000_000)
+            if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(FinanceItem.PRIZES_EUROPE, 4_000_000)
         } else {
             reached(cup, listOf(cup.winner), Stage.WIN)
             lastWinners[cup.kind] = cup.winner
