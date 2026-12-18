@@ -154,11 +154,41 @@ class Game(
         private set
     private var sponsorOffersUntil: LocalDate? = null
     private var ready = false
+    /** Reprezentacje (GDD: Reprezentacje). */
+    val national = National(this, engine, russiaInEurope)
+    /** Kariera menedżera gracza (GDD: Kariera menedżera). */
+    val career = ManagerCareer(this)
+
+    /** Gracz opuszcza klub (rezygnacja, koniec kontraktu, nowa praca): menedżer zostaje bez klubu. */
+    internal fun leaveClub() {
+        val m = userManager ?: return
+        if (m.clubId >= 0) staffMarket.dismiss(m, compensation = false)
+        userClubId = null
+        userSheet = null
+        board.reset()
+    }
+
+    /**
+     * Start bez klubu (GDD: Start gry): menedżer z wybraną przeszłością piłkarską, narodowością, wiekiem (30–55),
+     * językami obcymi i licencją. Oferty pojawiają się z czasem, gdy kluby AI zwalniają trenerów.
+     */
+    fun startUnemployed(background: ManagerBackground, nationality: String, age: Int = 40, languages: Set<String> = emptySet(), licence: Licence = Licence.C): Staff {
+        require(age in 30..55) { "Wiek menedżera: 30–55 lat" }
+        val m = lifecycle.staffGen.create(world, StaffRole.MANAGER, background.quality, nationality, licence, age)
+        m.isUser = true
+        m.reputation = background.reputation
+        m.experience = when (background) { ManagerBackground.NONE -> 1; ManagerBackground.AMATEUR -> 3; ManagerBackground.PRO -> 6; ManagerBackground.INTERNATIONAL -> 8 }
+        userManager?.isUser = false
+        userManager = m
+        career.startUnemployed(background, nationality, languages)
+        return m
+    }
 
     /** Zwolnienie gracza przez zarząd: menedżer zostaje bezrobotny (szukanie pracy – moduł kariery). */
     fun sackUser() {
         val club = userClubId ?: return
         val m = userManager ?: return
+        career.sacked()
         inbox.post(date, MessageType.SEASON, "Zarząd ${world.club(club).name} rozwiązuje z tobą umowę",
             "Zaufanie zarządu spadło poniżej 20.")
         staffMarket.dismiss(m, compensation = true)
@@ -195,6 +225,7 @@ class Game(
 
     init {
         initSeasons(date)
+        national.initialize(date, Random(world.seed * 3L + 11))
         finances.initialize()
         for (club in world.clubs) finances.seasonStart(club, (world.league(club).clubIds.size - 1).coerceAtLeast(1))
         ready = true
@@ -204,15 +235,17 @@ class Game(
      * Gracz obejmuje klub. Bez [manager] tworzony jest nowy menedżer gracza (licencja wymagana w lidze klubu).
      * Dotychczasowy menedżer klubu zostaje bezrobotny.
      */
-    fun takeControl(clubId: Int, manager: Staff? = null): Staff {
+    fun takeControl(clubId: Int, manager: Staff? = null, terms: ContractTerms? = null): Staff {
         val club = world.club(clubId)
+        val fresh = manager == null
         val m = manager ?: lifecycle.staffGen.create(world, StaffRole.MANAGER, lifecycle.staffGen.qualityFor(club.reputation),
             club.countryCode, Licence.requiredFor(world.league(club).level), age = 40)
         m.isUser = true
         userManager?.isUser = false
-        staffMarket.hire(m, club, StaffRole.MANAGER, ContractTerms(Economy.staffWage(m, club), 2))
+        staffMarket.hire(m, club, StaffRole.MANAGER, terms ?: ContractTerms(Economy.staffWage(m, club), 2))
         userClubId = clubId
         userManager = m
+        if (fresh) career.startAtClub(club, emptySet())
         club.trainingPlan.assistant = true
         board.reset()
         board.seasonStart()
@@ -227,12 +260,15 @@ class Game(
     sealed class Stop {
         /** Dzień meczu gracza, przed meczem: skład, taktyka, polecenia, oglądanie albo wynik od razu. */
         data class MatchDay(val fixture: Fixture) : Stop()
+        /** Dzień meczu reprezentacji prowadzonej przez gracza. */
+        data class NationalMatchDay(val fixture: NationalFixture) : Stop()
         data class Messages(val messages: List<Message>) : Stop()
         /** Limit dni bez zdarzeń (zabezpieczenie). */
         data object Limit : Stop()
     }
 
     private var matchDayShown: LocalDate? = null
+    private var nationalDayShown: LocalDate? = null
 
     /**
      * „Dalej” (GDD: Upływ czasu): przewija dzień po dniu do najbliższego zdarzenia, które wymaga decyzji gracza –
@@ -248,6 +284,10 @@ class Game(
                     matchDayShown = date
                     return Stop.MatchDay(f)
                 }
+            }
+            if (nationalDayShown != date) national.userFixtureOn(date)?.let {
+                nationalDayShown = date
+                return Stop.NationalMatchDay(it)
             }
             val before = inbox.total
             advanceDay()
@@ -302,6 +342,7 @@ class Game(
             lastLifecycle = LifecycleReport(intake = lastLifecycle.intake)
             lifecycle.rollover(rng, lastLifecycle, today)
             staffMarket.rollover(rng)
+            career.rollover(rng)
         }
         if (today.dayOfMonth == 1 && (today.monthValue == 1 || today.monthValue == 7)) market.warnExpiring(today)
         userClubId?.let { u ->
@@ -336,6 +377,8 @@ class Game(
                 }
             }
         }
+
+        national.day(today, rng)
 
         // Puchary: losowania kolejnych rund (najpierw puchary, potem przepływy między pucharami europejskimi).
         for (c in cups.toList()) c.afterDay(this, today, rng)
@@ -372,6 +415,7 @@ class Game(
         board.week()
         sponsors(rng)
         staffMarket.week(rng)
+        career.week(rng)
     }
 
     /** Dzień: kondycja wraca (szybciej przy wysokiej wytrzymałości i dobrym trenerze przygotowania), urazy się goją (fizjoterapeuta skraca leczenie). */
@@ -547,6 +591,7 @@ class Game(
 
     fun cupFinished(cup: Cup) {
         cupHistory += CupResult(cup.year, cup.kind, cup.name, cup.countryCode, cup.winner, cup.runnerUp)
+        if (cup.winner >= 0 && cup.winner == userClubId) career.cupWon("${cup.name} ${cup.year}", cup.kind.european, world.club(cup.winner).countryCode)
         when (cup.kind) {
             CupKind.DOMESTIC -> {
                 lastCupWinner[cup.countryCode!!] = cup.winner
@@ -849,7 +894,10 @@ class Game(
                 world.club(o.winner).record(efm.model.FinanceItem.PRIZES, (domesticPrizeBase(cup.countryCode!!) * 0.08 * Math.pow(1.5, f.round - 1.0)).toLong())
             }
         }
-        userClubId?.let { u -> if (f.home == u) board.afterMatch(o.hg, o.ag) else if (f.away == u) board.afterMatch(o.ag, o.hg) }
+        userClubId?.let { u ->
+            if (f.home == u) { board.afterMatch(o.hg, o.ag); career.matchResult(o.hg, o.ag, national = false) }
+            else if (f.away == u) { board.afterMatch(o.ag, o.hg); career.matchResult(o.ag, o.hg, national = false) }
+        }
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
         for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) {
             if (p.suspendedMatches > 0) p.suspendedMatches--
@@ -896,7 +944,8 @@ class Game(
         val rng = Random(world.seed * 7919L + year * 131L + country.code.hashCode())
         for (league in world.leaguesOf(country.code)) {
             val rounds = RoundRobin.doubleRoundRobin(league.clubIds, rng)
-            val dates = MatchCalendar.matchDates(country, from, to, rounds.size)
+            // Przerwy reprezentacyjne (i ME) w dwóch najwyższych ligach.
+            val dates = MatchCalendar.matchDates(country, from, to, rounds.size) { league.level <= 2 && NationalCalendar.leagueBlocked(it) }
             val fixtures = ArrayList<Fixture>()
             for ((r, pairs) in rounds.withIndex()) for ((h, a) in pairs) {
                 fixtures += Fixture(fixtureSeq++, league.id, r + 1, dates[r], h, a)
@@ -952,6 +1001,7 @@ class Game(
             move(up, from = lower, to = upper)
             // Awans podnosi reputację (a z nią przychody i pensje), spadek ją obniża.
             for (id in up) world.club(id).let { it.reputation = (it.reputation + 3).coerceAtMost(100) }
+            userClubId?.let { u -> if (u in up) career.promoted(u, level) }
             for (id in down) world.club(id).let { it.reputation = (it.reputation - 3).coerceAtLeast(1) }
             // Klauzula spadkowa: po spadku pensje zawodników maleją o 30% (standard w kontraktach).
             for (id in down) for (p in world.squad(world.club(id))) p.contract?.let { c -> c.wage = Economy.roundWage(c.wage * 0.7) }

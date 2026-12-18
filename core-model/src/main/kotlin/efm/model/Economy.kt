@@ -69,6 +69,10 @@ object Economy {
             else -> 0.25
         }
         if (p.age < 24) v *= 1.0 + (p.pa - p.ca).coerceAtLeast(0) / 100.0 * (24 - p.age) / 6.0
+        // Reprezentant jest bardziej rozpoznawalny: +0,5% za występ, najwyżej +20%.
+        v *= 1.0 + minOf(p.caps, 40) * 0.005
+        // Powyżej 100 mln € wartość rośnie o połowę wolniej.
+        if (v > 100_000_000) v = 100_000_000 + (v - 100_000_000) * 0.5
         val c = p.contract
         if (c != null) {
             val years = c.daysLeft(today) / 365.0

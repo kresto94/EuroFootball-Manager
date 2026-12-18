@@ -100,6 +100,9 @@ class Player(
     var talksBlockedUntil: Long = 0
     /** Dzień (epoch day) przejścia do obecnego klubu; nowy nabytek nie jest na sprzedaż przez rok. */
     var joinedDay: Long = Long.MIN_VALUE / 2
+    /** Występy i gole w reprezentacji. */
+    var caps: Int = 0
+    var internationalGoals: Int = 0
     /** Umowa wstępna (Bosman): klub, do którego przejdzie po wygaśnięciu kontraktu; -1 = brak. */
     var preContractClubId: Int = -1
     var preContract: ContractTerms? = null

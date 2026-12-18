@@ -312,6 +312,10 @@ private fun years(n: Int) {
             "najdroższe: " + m.history.sortedByDescending { it.fee }.take(3).joinToString { "${it.playerName} ${efm.model.Economy.format(it.fee)} (${w.club(it.fromClub).shortName}→${w.club(it.toClub).shortName})" })
         println("   sztab: ${w.staff.size} (bezrobotni ${sm.unemployed.size}, byli zawodnicy ${w.staff.count { it.formerPlayerId >= 0 }}); zwolnieni menedżerowie ${sm.sacked}, " +
             "usunięci po 78 tyg. ${sm.removed}, emerytury ${sm.retired}; kluby bez menedżera ${w.clubs.count { w.manager(it) == null }}")
+        val nt = game.national
+        println("   reprezentacje: ranking ${nt.ranking().take(5).joinToString { "${it.code} ${it.elo.toInt()}" }}; Polska ${nt.rank("POL")}. (${nt.team("POL").elo.toInt()}); " +
+            "trofea: ${nt.history.joinToString { "${it.year} ${it.comp.label}: ${it.winner}" }.ifEmpty { "-" }}; zwolnieni selekcjonerzy ${sm.ntSacked}; " +
+            "rekordziści występów: ${w.players.sortedByDescending { it.caps }.take(3).joinToString { "${it.name} (${it.nationality}) ${it.caps}" }}")
         for (code in listOf("POL", "ENG")) for (league in w.leaguesOf(code).filter { it.level <= 2 }) {
             val bal = league.clubIds.map { w.club(it).balance }
             val wages = league.clubIds.map { game.market.wageBill(w.club(it)).toDouble() }

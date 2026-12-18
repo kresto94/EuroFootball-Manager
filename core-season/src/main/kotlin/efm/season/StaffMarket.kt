@@ -24,7 +24,11 @@ import kotlin.random.Random
 class StaffMarket(private val game: Game) {
     private val world get() = game.world
     val gen: StaffGenerator get() = game.lifecycle.staffGen
-    val unemployed: List<Staff> get() = world.staff.filter { it.clubId < 0 && !it.isUser }
+    val unemployed: List<Staff> get() = world.staff.filter { it.clubId < 0 && !it.isUser && it.nationalTeam == null }
+    /** Selekcjonerzy AI zwolnieni przez federacje. */
+    var ntSacked = 0
+    /** Od kiedy klub nie ma menedżera (wakat widoczny dla gracza przez 2 tygodnie). */
+    private val vacantSince = HashMap<Int, java.time.LocalDate>()
 
     var sacked = 0
         private set
@@ -73,16 +77,21 @@ class StaffMarket(private val game: Game) {
 
     fun week(rng: Random) {
         for (s in world.staff.toList()) {
-            if (s.clubId >= 0 || s.isUser) continue
+            if (s.clubId >= 0 || s.isUser || s.nationalTeam != null) continue
             s.weeksUnemployed++
             if (s.weeksUnemployed > UNEMPLOYED_WEEKS) {
                 world.removeStaff(s.id)
                 removed++
             }
         }
-        val vacant = world.clubs.filter { it.id != game.userClubId && world.manager(it) == null }
+        // Wakaty: przy menedżerze gracza klub czeka 2 tygodnie na zgłoszenia (gracz może aplikować), w samej symulacji obsadza od razu.
+        val delay = if (game.userManager == null) 0L else 14L
+        val all = world.clubs.filter { it.id != game.userClubId && world.manager(it) == null }
+        vacantSince.keys.retainAll(all.map { it.id }.toSet())
+        for (c in all) vacantSince.putIfAbsent(c.id, game.date)
+        val vacant = all.filter { !vacantSince.getValue(it.id).plusDays(delay).isAfter(game.date) }
         if (vacant.isEmpty()) return
-        pool = world.staff.filter { it.clubId < 0 && !it.isUser }.toMutableList()
+        pool = world.staff.filter { it.clubId < 0 && !it.isUser && it.nationalTeam == null }.toMutableList()
         for (club in vacant.sortedByDescending { it.reputation }) fillRole(club, StaffRole.MANAGER, rng)
         pool = null
     }
@@ -117,8 +126,8 @@ class StaffMarket(private val game: Game) {
             val m = world.manager(world.club(id)) ?: continue
             val exp = expected.indexOf(id).let { if (it < 0) pos else it }
             val diff = pos - exp
+            if (m.isUser) { game.career.seasonReview(id, pos, exp, standings.size); continue }
             m.reputation = (m.reputation - diff / 2 + (if (pos == 0) 4 else 0)).coerceIn(1, 100)
-            if (m.isUser) continue
             if (diff > margin && rng.nextDouble() < 0.6) { dismiss(m, compensation = true); sacked++ }
             else if (rng.nextDouble() < 0.5) m.experience = minOf(20, m.experience + 1)
         }
@@ -131,8 +140,8 @@ class StaffMarket(private val game: Game) {
         for (s in world.staff.filter { it.contract?.expires == today }) {
             val club = world.club(s.clubId)
             if (s.isUser) {
-                game.inbox.post(today, MessageType.STAFF, "Twój kontrakt wygasł", "Zarząd ${club.name} przedłuża go o rok na tych samych warunkach.")
-                s.contract!!.expires = s.contract!!.expires.plusYears(1)
+                game.career.contractEnded()
+                game.leaveClub()
                 continue
             }
             if (club.id == game.userClubId) {
@@ -170,7 +179,7 @@ class StaffMarket(private val game: Game) {
                 retired++
             }
         }
-        pool = world.staff.filter { it.clubId < 0 && !it.isUser }.toMutableList()
+        pool = world.staff.filter { it.clubId < 0 && !it.isUser && it.nationalTeam == null }.toMutableList()
         for (club in world.clubs.sortedByDescending { it.reputation }) {
             if (club.id == game.userClubId) continue
             for (role in StaffRole.entries) {
@@ -189,7 +198,7 @@ class StaffMarket(private val game: Game) {
         val required = if (role == StaffRole.MANAGER) Licence.requiredFor(level) else gen.licenceFor(role, level)
         val minLicence = Licence.entries[max(0, required.ordinal - 1)]
         val q = gen.qualityFor(club.reputation)
-        val candidates = (pool ?: world.staff.filter { it.clubId < 0 }).filter {
+        val candidates = (pool ?: world.staff.filter { it.clubId < 0 && it.nationalTeam == null && !it.isUser }).filter {
             it.clubId < 0 && !it.isUser && it.licence >= minLicence && it.reputation in (club.reputation - 30)..(club.reputation + 10) &&
                 (it.role == role || (role == StaffRole.MANAGER && it.role == StaffRole.ASSISTANT && it.licence >= required) ||
                     (role == StaffRole.ASSISTANT && it.role == StaffRole.MANAGER) || (role == StaffRole.COACH && it.role == StaffRole.YOUTH_COACH))

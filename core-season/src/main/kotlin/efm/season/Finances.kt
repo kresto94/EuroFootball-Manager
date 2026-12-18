@@ -109,12 +109,13 @@ class Finances(private val game: Game) {
             optimisePrices(club)
             var payroll = game.market.wageBill(club).toDouble()
             val nonWage = upkeep(club) + facilities(club) + matchCostsEstimate(club)
+            val ops = operationsShare(club)
             // Pełna pula TV (75% co tydzień + 25% po sezonie według miejsca, średnio tyle samo).
             val streams = expectedGate(club) + shop(club) + tvPerClubYear(world.league(club)) / 52.0 + subsidy(club)
             // Przychody komercyjne rosną z marką: ok. 35% przychodu w czołowych klubach, ok. 20% w małych.
             val minSponsor = max(scale(club.reputation) * 0.05, streams * commercialRatio(club.reputation))
             // Gdy same TV, bilety i minimalny sponsor przekraczają potrzeby, klub płaci więcej (jak w Premier League dzięki TV).
-            val k = (streams + minSponsor - nonWage) * 0.9 / payroll.coerceAtLeast(1.0)
+            val k = ((streams + minSponsor) * (1 - ops) - nonWage) * 0.9 / payroll.coerceAtLeast(1.0)
             if (k > 1.0) {
                 val m = k.coerceAtMost(MAX_WAGE_LEVEL)
                 val contracts = world.squad(club).mapNotNull { it.contract } + world.staffOf(club).mapNotNull { it.contract }
@@ -122,7 +123,7 @@ class Finances(private val game: Game) {
                 f.wageLevel = m
                 payroll = game.market.wageBill(club).toDouble()
             }
-            val target = payroll / 0.9 + nonWage
+            val target = (payroll / 0.9 + nonWage) / (1 - ops)
             val sponsor = max(minSponsor, target - streams)
             val oldIncome = club.incomeBase
             f.sponsorBase = sponsor.roundToLong()
@@ -134,6 +135,12 @@ class Finances(private val game: Game) {
             if (oldIncome > 0) club.balance = (club.balance.toDouble() * club.incomeBase / oldIncome).roundToLong()
         }
     }
+
+    /**
+     * Koszty operacyjne (administracja, podróże i organizacja, akademia, dział komercyjny, drużyna kobiet) jako część
+     * przychodu: 4% w małych klubach, do 14% w największych (w Premier League pozostałe koszty to ok. 30% przychodu).
+     */
+    fun operationsShare(club: Club): Double = 0.04 + 0.10 * ((club.reputation - 40) / 60.0).coerceIn(0.0, 1.0)
 
     /** Sponsorzy względem pozostałych przychodów: 0,25 (reputacja ≤ 40) do 0,55 (reputacja ≥ 90). */
     fun commercialRatio(rep: Int): Double = 0.25 + 0.3 * ((rep - 40) / 50.0).coerceIn(0.0, 1.0)
@@ -285,6 +292,7 @@ class Finances(private val game: Game) {
             club.record(FinanceItem.WAGES, -world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() })
             club.record(FinanceItem.STAFF_WAGES, -world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() })
             club.record(FinanceItem.MAINTENANCE, -upkeep(club).roundToLong())
+            club.record(FinanceItem.OPERATIONS, -(revenueEstimate(club) * operationsShare(club)).roundToLong())
             club.record(FinanceItem.FACILITIES, -facilities(club).roundToLong())
             val m = world.manager(club)
             val required = efm.model.Licence.requiredFor(world.league(club).level)

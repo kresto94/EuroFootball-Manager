@@ -18,11 +18,20 @@ object MatchCalendar {
         SeasonCalendar.SPRING_AUTUMN -> LocalDate.of(year, 4, 1) to LocalDate.of(year, 11, 20)
     }
 
-    fun matchDates(country: Country, from: LocalDate, to: LocalDate, rounds: Int): List<LocalDate> {
+    /**
+     * [blocked]: dni wyłączone (przerwy reprezentacyjne w dwóch najwyższych ligach). Gdy po wyłączeniu brakuje
+     * terminów, liga gra także w te dni.
+     */
+    fun matchDates(country: Country, from: LocalDate, to: LocalDate, rounds: Int, blocked: (LocalDate) -> Boolean = { false }): List<LocalDate> {
         require(rounds > 0)
-        val saturdays = days(from, to, DayOfWeek.SATURDAY).filter { allowed(country, it) }
+        val sat = days(from, to, DayOfWeek.SATURDAY).filter { allowed(country, it) }
+        val wed = days(from, to, DayOfWeek.WEDNESDAY).filter { allowed(country, it) }
+        val satFree = sat.filter { !blocked(it) }
+        val wedFree = wed.filter { !blocked(it) }
+        val ok = satFree.size + wedFree.size >= rounds
+        val saturdays = if (ok) satFree else sat
         if (saturdays.size >= rounds) return spread(saturdays, rounds)
-        val wednesdays = days(from, to, DayOfWeek.WEDNESDAY).filter { allowed(country, it) }
+        val wednesdays = if (ok) wedFree else wed
         val extra = rounds - saturdays.size
         require(wednesdays.size >= extra) { "Za mało terminów dla ${country.name}: $rounds kolejek w $from..$to" }
         return (saturdays + spread(wednesdays, extra)).sorted()

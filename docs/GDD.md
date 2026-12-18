@@ -601,6 +601,17 @@ Reprezentację z miejsc 31+ można prowadzić równolegle z klubem. Wyższe wyma
 
 Praca selekcjonera opiera się na powołaniach (kadra 23–26 zawodników), taktyce i morale. Nie ma w niej transferów ani tygodniowego treningu, są tylko krótkie zgrupowania. Federacja pełni rolę zarządu i stawia cel zależny od rankingu, np. awans na Mistrzostwa albo wyjście z grupy.
 
+### Reprezentacje (stan implementacji)
+
+- **Ranking Elo** 49 reprezentacji (start: 1000 + 12 × (siła kraju − 50)); waga meczu: towarzyski 20, Liga Federacji 35, eliminacje 40, turniej finałowy LF 45, ME 55; mnożnik różnicy bramek; przewaga gospodarza 60 punktów.
+- **Okna reprezentacyjne**: marzec, czerwiec, wrzesień, październik, listopad; mecze w czwartek i niedzielę. Powołania w poniedziałek przed oknem: 23 zawodników (3 bramkarzy, co najmniej 7 obrońców, 7 pomocników, 3 napastników), na ME 26 (8 czerwca). Gracz-selekcjoner może podać własną listę, inaczej wybiera asystent.
+- **Przerwy w ligach**: dwa najwyższe poziomy nie grają w soboty okien ani w czasie ME (12 czerwca–10 lipca); gdy terminów brakuje, liga gra mimo to.
+- **Cykl 4-letni** (ME w 2028, 2032…): rok ME – turniej (6 grup po 4, 1/8 z 4 najlepszymi trzecimi, mecze 14 czerwca–9 lipca) i jesienna Liga Federacji z turniejem finałowym w czerwcu następnego roku; rok +2 – Liga Federacji bez finałów; rok przed ME – eliminacje (10 kolejek, grupy po 5–6, awans: 2 pierwsze miejsca + najlepsze trzecie do 24 z gospodarzem).
+- **Liga Federacji**: dywizje A, B, C po 16 drużyn (grupy po 4, ostatnia grupa mniejsza), awans zwycięzców grup B i C, spadek ostatnich z A i B.
+- **Mecze** liczy silnik meczowy (mecz reprezentacji gracza w trybie pełnym, z zatrzymaniem „Dalej”). Występy (`caps`) i gole w kadrze; reprezentant zyskuje do +20% wartości rynkowej. Urazy z kadry wracają do klubów.
+- **Selekcjonerzy AI**: brak awansu na ME przy miejscu w top 20 – zwolnienie z szansą 60%; odpadnięcie z ME wcześniej, niż wynika z rankingu – 40–80%. Wakat czeka 3 tygodnie (czas dla gracza), potem bierze go najlepszy wolny menedżer (rodak z premią).
+- **Gracz-selekcjoner**: progi reputacji jak w tabeli wyżej; reprezentację z miejsc 31+ można łączyć z klubem, wyższą tylko po odejściu z klubu. Federacja stawia cel z rankingu (od utrzymania w dywizji po półfinał ME) i ocenia mecze względem oczekiwań Elo; awans na ME +20, brak awansu −45, ME ±12 za każdą rundę względem celu. Zaufanie poniżej 20 – zwolnienie.
+
 ## Finanse, zarząd i kibice
 
 Finanse są czytelne jak w Sokkerze: tygodniowy bilans z kilkunastoma pozycjami. Zarząd z FM pilnuje oczekiwań i może zwolnić gracza. Pieniądze to główne ograniczenie rozwoju klubu z niższej ligi.
@@ -660,6 +671,8 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 - **Skala ekonomii gry**: przychody, pensje i nagrody europejskie w realnych kwotach (nagrody UEFA 2024/25 bez przeliczania; Liga Elity 18,6 mln € za fazę ligową).
 - **Nadwyżka gotówki podnosi płace**: klub AI z saldem ponad pół roku przychodów podnosi docelowy udział pensji o 10 punktów procentowych za każdy rok przychodów ponad tę granicę (najwyżej +20), a poziom płac rośnie wtedy do +30% na sezon. Klub gracza decyduje sam.
 - **Nowy nabytek nie jest na sprzedaż** przez rok od transferu (wcześniej ta sama gwiazda potrafiła zmienić klub 3 razy w sezonie).
+- **Koszty operacyjne** (administracja, podróże, akademia, dział komercyjny): 4% przychodu w małych klubach, do 14% w największych (reputacja 100). Bez nich czołowe kluby miały ok. 20% marży, której nie wydawały.
+- **Rynek gwiazd**: wartość rynkowa powyżej 100 mln € i cena wywoławcza powyżej 150 mln € rosną o połowę wolniej (rekord świata ok. 220 mln €).
 
 ### Kibice i szatnia
 
@@ -730,6 +743,21 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 - **Doświadczenie (1–20):** siódmy atrybut menedżera. Rośnie z każdym sezonem pracy i szybciej w meczach o stawkę. Wzmacnia zaufanie zarządu, autorytet w szatni i spokój zespołu w końcówkach meczów. Nie maleje z wiekiem.
 - **Starzenie się:** od 60. roku życia pozostałe atrybuty spadają bardzo powoli, o ok. 1 punkt na 5–8 lat każdy, losowo. Doświadczenie częściowo to kompensuje, więc 75-latek nadal może być skuteczny.
 - **Emerytura:** na własną decyzję w dowolnym momencie albo obowiązkowo po skończeniu 85 lat, z końcem trwającego sezonu. Potem gra pokazuje podsumowanie kariery i wpis do Galerii sław. Można też rozpocząć nową karierę nowym menedżerem w tym samym świecie.
+
+### Kariera menedżera (stan implementacji)
+
+- **Start**: wybrany klub (reputacja = reputacja klubu, europejska 60% tego) albo bez klubu z przeszłością piłkarską (reputacja 5 / 12 / 25 / 40, atrybuty tym niższe, im bogatsza przeszłość), narodowością, wiekiem 30–55, językami i licencją.
+- **Reputacja** w każdym kraju i w Europie (waga ligi rośnie z siłą kraju); w kraju, w którym menedżer nie pracował, liczy się połowa europejskiej (+5 w ojczyźnie). Sezon: (oczekiwane − zajęte miejsce) × 15 / liczba drużyn, mistrzostwo +6, awans +4, puchar krajowy +4, europejski +10 do reputacji europejskiej, zwolnienie −5. Bezrobocie: −2,5 rocznie.
+- **Wakaty**: klub AI bez menedżera czeka 2 tygodnie na zgłoszenia. Aplikacja: ocena z reputacji w kraju względem reputacji klubu, licencji (dopuszczalna jeden poziom niżej, wtedy kara tygodniowa dla klubu), języka, trofeów i doświadczenia. Ponowna aplikacja do tego samego klubu po 60 dniach.
+- **Rozmowa kwalifikacyjna**: 3 pytania (cel, styl gry, budżet). Ambitny cel podnosi ocenę i przesuwa cel zarządu o 2 miejsca w górę; styl zgodny z preferencją klubu +5; żądanie pieniędzy obniża ocenę, ale budżet transferowy ×1,3; „sprzedam, żeby kupić” – ×0,8. Udana rozmowa kończy się ofertą (ważna 7 dni).
+- **Oferty przychodzące**: co tydzień wakat w klubie co najmniej o 5 punktów reputacji lepszym, jeśli ocena kandydatury jest wyraźnie dobra (szansa 50%); nowy klub płaci obecnemu odstępne (połowa pozostałej pensji). Federacje z wakatem proponują posadę selekcjonera, gdy menedżer spełnia progi.
+- **Kontrakt**: pół roku przed końcem zarząd proponuje przedłużenie (zaufanie ≥ 45) albo milczy; po wygaśnięciu menedżer jest wolny. Rezygnacja w dowolnej chwili.
+- **Kraj z tła**: przyjęcie pracy aktywuje kraj; przy 8 aktywnych gracz wskazuje kraj do przełączenia w tło (nie ten, w którym pracuje).
+- **Języki**: 47 krajów przypisanych do języków; bez znajomości języka skuteczność rozmów 80%, a klub płaci za tłumacza. Nauka: 26 tygodni w rodzinie znanego języka (słowiańskie, germańskie, romańskie, bałtyckie), 52 w innej, 78 dla języków izolowanych (węgierski, fiński, turecki…).
+- **Kursy licencji** C / B / A / Pro: 4 / 8 / 16 / 26 tygodni, 2 / 5 / 12 / 30 tys. €, płatne z oszczędności menedżera (jego pensje).
+- **Rozwój**: po przepracowanym sezonie (20+ meczów) doświadczenie +1 i szansa na +1 w dwóch atrybutach (do 60 lat); od 60 lat powolny spadek. Emerytura na żądanie albo obowiązkowo po 85 latach, z podsumowaniem do Galerii sław.
+- **Historia**: kluby i reprezentacje z bilansem, trofea (mistrzostwa, awanse, puchary), osiągnięcia (np. trofea w 3 krajach, 10 trofeów).
+- **Jeszcze nie działa**: atrybuty menedżera (poza Negocjacjami) i skuteczność 80% nie wpływają na mecz; brak interfejsu.
 
 ## Upływ czasu
 

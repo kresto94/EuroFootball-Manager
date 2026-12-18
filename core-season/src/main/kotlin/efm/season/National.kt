@@ -1,0 +1,641 @@
+package efm.season
+
+import efm.model.Licence
+import efm.model.Line
+import efm.model.Player
+import efm.model.Position
+import efm.model.Staff
+import efm.model.StaffRole
+import efm.sim.MatchEngine
+import efm.sim.MatchResult
+import efm.sim.SimMode
+import efm.sim.SquadSelector
+import efm.sim.TeamSheet
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+/** Rozgrywki reprezentacji (GDD: Reprezentacje). */
+enum class NtComp(val label: String) {
+    FRIENDLY("Mecz towarzyski"),
+    NATIONS("Liga Federacji"),
+    NATIONS_FINALS("Turniej finałowy Ligi Federacji"),
+    QUALIFIERS("Eliminacje Mistrzostw Europy"),
+    EURO("Mistrzostwa Europy"),
+}
+
+class NationalTeam(val code: String, var elo: Double) {
+    /** Selekcjoner (id sztabu); −1 = wakat. */
+    var managerId = -1
+    var vacantSince: LocalDate? = null
+    /** Aktualne powołania (id zawodników). */
+    val callups = ArrayList<Int>()
+    /** Dywizja Ligi Federacji: 0 = A, 1 = B, 2 = C; −1 = poza rozgrywkami. */
+    var division = -1
+    var played = 0
+    var won = 0
+    var drawn = 0
+    var lost = 0
+}
+
+class NationalFixture(
+    val id: Int,
+    val date: LocalDate,
+    val home: String,
+    val away: String,
+    val comp: NtComp,
+    val stage: String,
+    val group: Int = -1,
+    /** Mecz pucharowy: przy remisie rzuty karne. */
+    val knockout: Boolean = false,
+) {
+    var homeGoals = -1
+    var awayGoals = -1
+    var winner: String? = null
+    val played: Boolean get() = homeGoals >= 0
+    fun involves(code: String) = home == code || away == code
+    override fun toString() = "$date ${comp.label} $stage: $home ${if (played) "$homeGoals:$awayGoals" else "–"} $away"
+}
+
+/** Grupa (Liga Federacji, eliminacje, faza grupowa ME). Wiersz tabeli: mecze, punkty, gole zdobyte, stracone. */
+class NtGroup(val name: String, val teams: List<String>) {
+    val table = LinkedHashMap<String, IntArray>().apply { teams.forEach { put(it, IntArray(4)) } }
+
+    fun record(home: String, away: String, hg: Int, ag: Int) {
+        val h = table.getValue(home)
+        val a = table.getValue(away)
+        h[0]++; a[0]++
+        h[2] += hg; h[3] += ag; a[2] += ag; a[3] += hg
+        when {
+            hg > ag -> h[1] += 3
+            hg < ag -> a[1] += 3
+            else -> { h[1]++; a[1]++ }
+        }
+    }
+
+    fun standings(elo: (String) -> Double): List<String> = teams.sortedWith(
+        compareByDescending<String> { table.getValue(it)[1] }
+            .thenByDescending { table.getValue(it)[2] - table.getValue(it)[3] }
+            .thenByDescending { table.getValue(it)[2] }
+            .thenByDescending { elo(it) },
+    )
+}
+
+class NationalResult(val year: Int, val comp: NtComp, val winner: String, val runnerUp: String?)
+
+/**
+ * Terminy reprezentacyjne: 5 okien w roku (marzec, czerwiec, wrzesień, październik, listopad), mecze w czwartek i niedzielę.
+ * Sobota pomiędzy to przerwa w dwóch najwyższych ligach. Mistrzostwa Europy co 4 lata (2028, 2032…) od 14 czerwca.
+ */
+object NationalCalendar {
+    private val starts = listOf(3 to 19, 6 to 4, 9 to 3, 10 to 8, 11 to 12)
+
+    fun windows(year: Int): List<Pair<LocalDate, LocalDate>> = starts.map { (m, d) ->
+        val t = LocalDate.of(year, m, d).with(TemporalAdjusters.nextOrSame(DayOfWeek.THURSDAY))
+        t to t.plusDays(3)
+    }
+
+    fun isEuroYear(year: Int) = year % 4 == 0
+
+    /** Dni bez meczów ligowych na dwóch najwyższych poziomach: soboty okien, a w roku ME także czas turnieju. */
+    fun leagueBlocked(d: LocalDate): Boolean {
+        if (windows(d.year).any { d == it.first.plusDays(2) }) return true
+        return isEuroYear(d.year) && !d.isBefore(LocalDate.of(d.year, 6, 12)) && !d.isAfter(LocalDate.of(d.year, 7, 10))
+    }
+
+    fun euroGroupDays(year: Int) = listOf(LocalDate.of(year, 6, 14), LocalDate.of(year, 6, 18), LocalDate.of(year, 6, 22))
+    fun euroKnockoutDays(year: Int) = listOf(LocalDate.of(year, 6, 27), LocalDate.of(year, 7, 1), LocalDate.of(year, 7, 5), LocalDate.of(year, 7, 9))
+}
+
+/**
+ * Reprezentacje 49 krajów (GDD: Reprezentacje): ranking Elo, powołania z całego świata gry, Liga Federacji (dywizje A–C,
+ * awanse i spadki, turniej finałowy dywizji A), eliminacje i turniej finałowy Mistrzostw Europy (24 drużyny), mecze
+ * towarzyskie, selekcjonerzy AI i selekcjoner gracza z federacją w roli zarządu.
+ *
+ * Cykl 4-letni (E = rok ME): E – ME i Liga Federacji; E+1 – turniej finałowy Ligi Federacji, towarzyskie;
+ * E+2 – Liga Federacji; E+3 – eliminacje ME (10 kolejek). Mecze liczy silnik meczowy (mecz gracza w trybie pełnym).
+ */
+class National(private val game: Game, private val engine: MatchEngine, private val russiaInEurope: Boolean) {
+    private val world get() = game.world
+    val teams = LinkedHashMap<String, NationalTeam>()
+    val fixtures = ArrayList<NationalFixture>()
+    val history = ArrayList<NationalResult>()
+    var nationsGroups: List<NtGroup> = emptyList()
+        private set
+    private var nationsWithFinals = false
+    var qualifierGroups: List<NtGroup> = emptyList()
+        private set
+    var euroGroups: List<NtGroup> = emptyList()
+        private set
+    var euroHost: String? = null
+        private set
+    val euroQualified = ArrayList<String>()
+    private var seq = 0
+    private var plannedYear = 0
+
+    /** Selekcjoner gracza: zaufanie federacji 0–100 i cel. */
+    var federationConfidence = 60.0
+        private set
+    var federationObjective = ""
+        private set
+    /** Powołania gracza na najbliższe okno; null = asystent wybiera sam. */
+    var userCallups: List<Int>? = null
+    /** Mecz reprezentacji gracza liczony na żywo przez interfejs (jak [Game.userMatchHandler]). */
+    var userMatchHandler: ((NationalFixture, TeamSheet, TeamSheet, Long) -> MatchResult)? = null
+
+    val userTeam: String? get() = game.userManager?.nationalTeam
+
+    /** Kraje wykluczone z rozgrywek (przełącznik nowej gry, jak w pucharach klubowych). */
+    fun banned(code: String) = !russiaInEurope && (code == "RUS" || code == "BLR")
+
+    fun ranking(): List<NationalTeam> = teams.values.sortedByDescending { it.elo }
+    fun rank(code: String): Int = ranking().indexOfFirst { it.code == code } + 1
+    fun team(code: String) = teams.getValue(code)
+    fun manager(code: String): Staff? = world.staff.firstOrNull { it.nationalTeam == code }
+
+    // ---------- Start ----------
+
+    fun initialize(today: LocalDate, rng: Random) {
+        val gen = game.lifecycle.staffGen
+        for (c in world.countries.values) {
+            val t = NationalTeam(c.code, 1000.0 + (c.strength - 50) * 12 + rng.nextDouble(-20.0, 20.0))
+            teams[c.code] = t
+            val m = gen.create(world, StaffRole.MANAGER, gen.qualityFor((c.strength * 1.1).roundToInt().coerceAtMost(100)), c.code, Licence.PRO, 45 + rng.nextInt(20))
+            m.nationalTeam = c.code
+            m.reputation = (c.strength + rng.nextInt(-5, 6)).coerceIn(10, 100)
+            t.managerId = m.id
+        }
+        assignDivisions()
+        planYear(today.year, today, rng)
+    }
+
+    private fun competitors() = ranking().filter { !banned(it.code) }
+
+    private fun assignDivisions() {
+        val list = competitors()
+        list.forEachIndexed { i, t -> t.division = minOf(2, i / 16) }
+    }
+
+    // ---------- Plan roku ----------
+
+    /** Terminarz roku kalendarzowego (wywoływany 1 stycznia i przy starcie gry dla pozostałej części roku). */
+    private fun planYear(year: Int, from: LocalDate, rng: Random) {
+        plannedYear = year
+        val windows = NationalCalendar.windows(year).filter { !it.first.isBefore(from) }
+        val autumn = windows.filter { it.first.monthValue >= 9 }
+        when (year % 4) {
+            0 -> { // ME + Liga Federacji z turniejem finałowym
+                if (!LocalDate.of(year, 6, 14).isBefore(from)) scheduleEuroGroups(year, rng)
+                if (autumn.size == 3) drawNations(autumn, withFinals = true, rng)
+            }
+            2 -> if (autumn.size == 3) drawNations(autumn, withFinals = false, rng)
+            3 -> {
+                if (euroHost == null) euroHost = competitors().filter { world.countries.getValue(it.code).strength >= 60 }.randomOrNull(rng)?.code
+                if (windows.size == 5) drawQualifiers(windows, rng)
+            }
+        }
+    }
+
+    private fun matchdays(windows: List<Pair<LocalDate, LocalDate>>) = windows.flatMap { listOf(it.first, it.second) }
+
+    private fun schedule(groups: List<NtGroup>, days: List<LocalDate>, comp: NtComp, rng: Random) {
+        for ((gi, g) in groups.withIndex()) {
+            val idx = g.teams.indices.toList()
+            val rounds = RoundRobin.doubleRoundRobin(idx, rng)
+            for ((r, pairs) in rounds.withIndex()) {
+                if (r >= days.size) break
+                for ((h, a) in pairs) fixtures += NationalFixture(seq++, days[r], g.teams[h], g.teams[a], comp, "grupa ${g.name}, kolejka ${r + 1}", gi)
+            }
+        }
+    }
+
+    private fun drawNations(autumn: List<Pair<LocalDate, LocalDate>>, withFinals: Boolean, rng: Random) {
+        nationsWithFinals = withFinals
+        val groups = ArrayList<NtGroup>()
+        for (div in 0..2) {
+            val members = competitors().filter { it.division == div }.map { it.code }
+            val n = (members.size + 3) / 4
+            if (n == 0) continue
+            val buckets = List(n) { ArrayList<String>() }
+            // Koszyki według rankingu, losowanie wężykiem z przetasowaniem w koszyku.
+            members.chunked(n).forEach { pot -> pot.shuffled(rng).forEachIndexed { i, c -> buckets[i] += c } }
+            buckets.forEachIndexed { i, b -> groups += NtGroup("${"ABC"[div]}${i + 1}", b) }
+        }
+        nationsGroups = groups
+        schedule(groups, matchdays(autumn), NtComp.NATIONS, rng)
+    }
+
+    private fun drawQualifiers(windows: List<Pair<LocalDate, LocalDate>>, rng: Random) {
+        val host = euroHost
+        val list = competitors().map { it.code }.filter { it != host }
+        if (list.size < 2) return
+        val g = (list.size + 5) / 6
+        val buckets = List(g) { ArrayList<String>() }
+        list.chunked(g).forEach { pot -> pot.shuffled(rng).forEachIndexed { i, c -> buckets[i] += c } }
+        qualifierGroups = buckets.mapIndexed { i, b -> NtGroup("${'A' + i}", b) }
+        schedule(qualifierGroups, matchdays(windows), NtComp.QUALIFIERS, rng)
+    }
+
+    private fun scheduleEuroGroups(year: Int, rng: Random) {
+        val teamsIn = euroQualified.toList()
+        if (teamsIn.size < 24) return
+        val sorted = teamsIn.sortedByDescending { team(it).elo }
+        val buckets = List(6) { ArrayList<String>() }
+        // Gospodarz rozstawiony w grupie A.
+        val host = euroHost
+        val pots = (listOfNotNull(host) + sorted.filter { it != host }).chunked(6)
+        pots.forEachIndexed { pi, pot -> (if (pi == 0 && host != null) listOf(pot[0]) + pot.drop(1).shuffled(rng) else pot.shuffled(rng)).forEachIndexed { i, c -> buckets[i] += c } }
+        euroGroups = buckets.mapIndexed { i, b -> NtGroup("${'A' + i}", b) }
+        val days = NationalCalendar.euroGroupDays(year)
+        for ((gi, gr) in euroGroups.withIndex()) {
+            val t = gr.teams
+            val rounds = listOf(listOf(t[0] to t[1], t[2] to t[3]), listOf(t[0] to t[2], t[3] to t[1]), listOf(t[3] to t[0], t[1] to t[2]))
+            rounds.forEachIndexed { r, pairs -> pairs.forEach { (h, a) -> fixtures += NationalFixture(seq++, days[r], h, a, NtComp.EURO, "grupa ${gr.name}, kolejka ${r + 1}", gi) } }
+        }
+    }
+
+    // ---------- Dzień ----------
+
+    fun fixturesOn(d: LocalDate) = fixtures.filter { it.date == d && !it.played }
+
+    fun userFixtureOn(d: LocalDate): NationalFixture? {
+        val u = userTeam ?: return null
+        return fixtures.firstOrNull { it.date == d && !it.played && it.involves(u) }
+    }
+
+    fun day(today: LocalDate, rng: Random) {
+        if (today.dayOfYear == 1 && plannedYear < today.year) planYear(today.year, today, rng)
+        // Powołania: poniedziałek przed oknem (31 maja przed ME), wtedy też mecze towarzyskie dla wolnych drużyn.
+        val window = NationalCalendar.windows(today.year).firstOrNull { today == it.first.minusDays(3) }
+        if (window != null) {
+            friendlies(window, rng)
+            callUps(today, size = 23)
+        }
+        if (NationalCalendar.isEuroYear(today.year) && today == LocalDate.of(today.year, 6, 8)) callUps(today, size = 26, euroOnly = true)
+        val todays = fixturesOn(today)
+        for (f in todays) play(f, rng)
+        if (todays.isNotEmpty()) afterMatches(today, rng)
+        if (today.dayOfWeek == DayOfWeek.SUNDAY) fillVacancies(today, rng)
+    }
+
+    private fun friendlies(window: Pair<LocalDate, LocalDate>, rng: Random) {
+        val euroYear = NationalCalendar.isEuroYear(window.first.year) && window.first.monthValue == 6
+        for (d in listOf(window.first, window.second)) {
+            val busy = fixtures.filter { it.date == d }.flatMap { listOf(it.home, it.away) }.toSet()
+            val free = teams.values.filter { it.code !in busy && !(euroYear && d == window.second && it.code in euroQualified) }
+                .sortedByDescending { it.elo + rng.nextDouble(-120.0, 120.0) }.map { it.code }
+            val (ban, ok) = free.partition { banned(it) }
+            for (list in listOf(ok, ban)) list.chunked(2).filter { it.size == 2 }.forEach { (a, b) ->
+                val (h, aw) = if (rng.nextBoolean()) a to b else b to a
+                fixtures += NationalFixture(seq++, d, h, aw, NtComp.FRIENDLY, "mecz towarzyski")
+            }
+        }
+    }
+
+    // ---------- Powołania ----------
+
+    private fun nationals(): Map<String, List<Player>> = world.players.filter { !it.retired && it.age >= 17 }.groupBy { it.nationality }
+
+    /** Kadra na okno: 3 bramkarzy i najlepsi z pola (co najmniej 7 obrońców, 7 pomocników, 3 napastników). */
+    fun suggestedSquad(pool: List<Player>, size: Int): List<Player> {
+        val fit = pool.filter { it.injuryDays < 7 }.sortedByDescending { it.ca }
+        val gk = fit.filter { it.mainPosition == Position.GK }.take(3)
+        val out = fit.filter { it.mainPosition != Position.GK }
+        val chosen = LinkedHashSet<Player>(gk)
+        for ((line, min) in listOf(Line.DEF to 7, Line.MID to 7, Line.ATT to 3)) out.filter { it.mainPosition.line == line }.take(min).forEach { chosen += it }
+        for (p in out) { if (chosen.size >= size) break; chosen += p }
+        return chosen.toList()
+    }
+
+    private fun callUps(today: LocalDate, size: Int, euroOnly: Boolean = false) {
+        val byNation = nationals()
+        for (t in teams.values) {
+            if (euroOnly && t.code !in euroQualified) continue
+            t.callups.clear()
+            val pool = byNation[t.code].orEmpty()
+            val mine = if (t.code == userTeam) userCallups?.mapNotNull { world.playerOrNull(it) }?.filter { it.nationality == t.code && !it.retired } else null
+            t.callups += (mine?.takeIf { it.size >= 18 } ?: suggestedSquad(pool, size)).map { it.id }
+            if (t.code == userTeam) {
+                userCallups = null
+                game.inbox.post(today, MessageType.NATIONAL, "Powołania: ${t.callups.size} zawodników",
+                    t.callups.mapNotNull { world.playerOrNull(it) }.joinToString { "${it.name} (${it.mainPosition})" })
+            }
+            // Zawodnicy klubu gracza powołani do kadr – informacja dla menedżera klubu.
+            val user = game.userClubId
+            if (user != null) {
+                val ours = t.callups.mapNotNull { world.playerOrNull(it) }.filter { it.clubId == user }
+                if (ours.isNotEmpty()) game.inbox.post(today, MessageType.NATIONAL, "Powołania do reprezentacji ${world.countries.getValue(t.code).name}",
+                    ours.joinToString { it.name })
+            }
+        }
+    }
+
+    // ---------- Mecz ----------
+
+    private fun sheet(code: String): TeamSheet {
+        val t = team(code)
+        var pool = t.callups.mapNotNull { world.playerOrNull(it) }.filter { !it.retired && it.injuryDays == 0 && it.nationality == code }
+        if (pool.size < 16 || pool.none { it.mainPosition == Position.GK }) {
+            val extra = world.players.filter { it.nationality == code && !it.retired && it.injuryDays == 0 && it.age >= 16 && it !in pool }
+                .sortedByDescending { it.ca }
+            val gk = if (pool.none { it.mainPosition == Position.GK }) extra.filter { it.mainPosition == Position.GK }.take(1) else emptyList()
+            pool = pool + gk + (extra - gk.toSet()).take(maxOf(0, 18 - pool.size - gk.size))
+        }
+        val fresh = pool.filter { it.condition >= 0.7 }
+        val first = if (fresh.size >= 11 && fresh.any { it.mainPosition == Position.GK }) fresh else pool
+        val eleven = SquadSelector.bestEleven(first, Game.FORMATION)
+        return TeamSheet(world.countries.getValue(code).name, eleven, Game.FORMATION, bench = SquadSelector.bench(pool, eleven))
+    }
+
+    private fun play(f: NationalFixture, rng: Random) {
+        val hs = sheet(f.home)
+        val aws = sheet(f.away)
+        val seed = world.seed * 999_983L + f.id * 7L + 13
+        val user = userTeam
+        val isUser = user != null && f.involves(user)
+        val handler = userMatchHandler
+        val r = when {
+            isUser && handler != null -> handler(f, hs, aws, seed)
+            isUser -> engine.play(hs, aws, seed, SimMode.FULL)
+            else -> engine.play(hs, aws, seed, SimMode.COARSE)
+        }
+        f.homeGoals = r.homeGoals
+        f.awayGoals = r.awayGoals
+        for (pr in r.ratings) {
+            val p = world.playerOrNull(pr.playerId) ?: continue
+            if (pr.minutes > 0) p.caps++
+            p.internationalGoals += pr.goals
+            if (!pr.endCondition.isNaN()) p.condition = minOf(p.condition, pr.endCondition)
+            if (pr.injuryDays > 0) {
+                p.injuryDays = maxOf(p.injuryDays, pr.injuryDays)
+                if (p.clubId >= 0 && p.clubId == game.userClubId) game.inbox.post(f.date, MessageType.INJURY, "${p.name}: uraz w reprezentacji, ${pr.injuryDays} dni")
+            }
+        }
+        f.winner = when {
+            f.homeGoals > f.awayGoals -> f.home
+            f.homeGoals < f.awayGoals -> f.away
+            f.knockout -> if (rng.nextDouble() < 0.5 + (team(f.home).elo - team(f.away).elo) / 2000.0) f.home else f.away
+            else -> null
+        }
+        updateElo(f)
+        for ((code, gf, ga) in listOf(Triple(f.home, f.homeGoals, f.awayGoals), Triple(f.away, f.awayGoals, f.homeGoals))) {
+            val t = team(code)
+            t.played++
+            when { gf > ga -> t.won++; gf < ga -> t.lost++; else -> t.drawn++ }
+        }
+        groupOf(f)?.record(f.home, f.away, f.homeGoals, f.awayGoals)
+        if (isUser) userResult(f)
+    }
+
+    private fun groupOf(f: NationalFixture): NtGroup? = when (f.comp) {
+        NtComp.NATIONS -> nationsGroups.getOrNull(f.group)
+        NtComp.QUALIFIERS -> qualifierGroups.getOrNull(f.group)
+        NtComp.EURO -> if (f.group >= 0) euroGroups.getOrNull(f.group) else null
+        else -> null
+    }
+
+    /** Ranking Elo jak w rankingu reprezentacji (World Football Elo): waga meczu i mnożnik różnicy bramek. */
+    private fun updateElo(f: NationalFixture) {
+        val h = team(f.home)
+        val a = team(f.away)
+        val k = when (f.comp) { NtComp.FRIENDLY -> 20.0; NtComp.NATIONS -> 35.0; NtComp.QUALIFIERS -> 40.0; NtComp.NATIONS_FINALS -> 45.0; NtComp.EURO -> 55.0 }
+        val diff = abs(f.homeGoals - f.awayGoals)
+        val g = when { diff <= 1 -> 1.0; diff == 2 -> 1.5; else -> (11.0 + diff) / 8.0 }
+        val expH = 1.0 / (1.0 + 10.0.pow((a.elo - h.elo - 60) / 400.0))
+        val w = when { f.homeGoals > f.awayGoals -> 1.0; f.homeGoals < f.awayGoals -> 0.0; else -> 0.5 }
+        val d = k * g * (w - expH)
+        h.elo += d
+        a.elo -= d
+    }
+
+    // ---------- Po meczach: rozstrzygnięcia ----------
+
+    private fun afterMatches(today: LocalDate, rng: Random) {
+        val year = today.year
+        if (nationsGroups.isNotEmpty() && fixtures.none { it.comp == NtComp.NATIONS && !it.played }) finishNations(year, rng)
+        if (qualifierGroups.isNotEmpty() && fixtures.none { it.comp == NtComp.QUALIFIERS && !it.played }) finishQualifiers(rng)
+        if (euroGroups.isNotEmpty()) euroProgress(today, rng)
+        nationsFinal()
+        val finals = fixtures.filter { it.comp == NtComp.NATIONS_FINALS }
+        if (finals.isNotEmpty() && finals.all { it.played }) {
+            val final = finals.last()
+            history += NationalResult(year, NtComp.NATIONS_FINALS, final.winner!!, if (final.winner == final.home) final.away else final.home)
+            fixtures.removeAll { it.comp == NtComp.NATIONS_FINALS }
+            if (final.winner == userTeam) federation(+15.0, "Wygrana Liga Federacji!")
+        }
+        // Stare mecze usuwamy po 2 latach (pamięć).
+        fixtures.removeAll { it.played && it.date.isBefore(today.minusYears(2)) }
+    }
+
+    private fun finishNations(year: Int, rng: Random) {
+        val elo = { c: String -> team(c).elo }
+        val winnersA = ArrayList<String>()
+        // Awans: zwycięzcy grup B i C; spadek: ostatni z grup A i B (zmiany po rozliczeniu wszystkich grup).
+        val moves = ArrayList<Pair<String, Int>>()
+        for (g in nationsGroups) {
+            val st = g.standings(elo)
+            val div = team(st.first()).division
+            if (div == 0) winnersA += st.first()
+            if (div > 0) moves += st.first() to div - 1
+            if (div < 2 && st.size >= 4) moves += st.last() to div + 1
+        }
+        for ((c, d) in moves) team(c).division = d
+        if (winnersA.isNotEmpty()) {
+            val best = winnersA.maxBy { c -> nationsGroups.first { c in it.teams }.table.getValue(c)[1] * 100 + team(c).elo / 100 }
+            if (!nationsWithFinals || winnersA.size < 4) history += NationalResult(year, NtComp.NATIONS, best, null)
+            else {
+                val (w1, _) = NationalCalendar.windows(year + 1)[1]
+                val s = winnersA.sortedByDescending { team(it).elo }
+                fixtures += NationalFixture(seq++, w1, s[0], s[3], NtComp.NATIONS_FINALS, "półfinał", knockout = true)
+                fixtures += NationalFixture(seq++, w1, s[1], s[2], NtComp.NATIONS_FINALS, "półfinał", knockout = true)
+            }
+        }
+        nationsGroups = emptyList()
+    }
+
+    /** Finał Ligi Federacji po półfinałach (niedziela okna). */
+    private fun nationsFinal() {
+        val semis = fixtures.filter { it.comp == NtComp.NATIONS_FINALS && it.stage == "półfinał" }
+        if (semis.size == 2 && semis.all { it.played } && fixtures.none { it.comp == NtComp.NATIONS_FINALS && it.stage == "finał" }) {
+            fixtures += NationalFixture(seq++, semis[0].date.plusDays(3), semis[0].winner!!, semis[1].winner!!, NtComp.NATIONS_FINALS, "finał", knockout = true)
+        }
+    }
+
+    private fun finishQualifiers(rng: Random) {
+        val elo = { c: String -> team(c).elo }
+        euroQualified.clear()
+        euroHost?.let { euroQualified += it }
+        val thirds = ArrayList<Pair<String, Double>>()
+        for (g in qualifierGroups) {
+            val st = g.standings(elo)
+            euroQualified += st.take(2)
+            if (st.size >= 3) {
+                val row = g.table.getValue(st[2])
+                // Porównanie trzecich: punkty i bilans na mecz (grupy 5- i 6-zespołowe).
+                thirds += st[2] to (row[1] * 1000.0 + (row[2] - row[3]) * 10.0 + row[2]) / row[0].coerceAtLeast(1)
+            }
+        }
+        val slots = 24 - euroQualified.size
+        euroQualified += thirds.sortedByDescending { it.second }.take(slots).map { it.first }
+        for (code in teams.keys) if (code !in euroQualified && rank(code) <= 20) sackAi(code, 0.6, rng)
+        userTeam?.let { u ->
+            if (u in euroQualified) federation(+20.0, "Awans na Mistrzostwa Europy!")
+            else if (rank(u) <= 30) federation(-45.0, "Brak awansu na Mistrzostwa Europy")
+        }
+        qualifierGroups = emptyList()
+    }
+
+    private fun euroProgress(today: LocalDate, rng: Random) {
+        val year = today.year
+        val euro = fixtures.filter { it.comp == NtComp.EURO && it.date.year == year }
+        val days = NationalCalendar.euroKnockoutDays(year)
+        if (euro.none { it.knockout } && euro.isNotEmpty() && euro.all { it.played }) {
+            val elo = { c: String -> team(c).elo }
+            val firsts = ArrayList<String>(); val seconds = ArrayList<String>(); val thirds = ArrayList<Pair<String, Int>>()
+            for (g in euroGroups) {
+                val st = g.standings(elo)
+                firsts += st[0]; seconds += st[1]
+                val r = g.table.getValue(st[2]); thirds += st[2] to (r[1] * 100 + (r[2] - r[3]) * 5 + r[2])
+            }
+            val bestThirds = thirds.sortedByDescending { it.second }.take(4).map { it.first }
+            val seeds = firsts + seconds + bestThirds
+            // 1/8: rozstawieni (zwycięzcy grup, kolejność według Elo) z najsłabszymi awansującymi.
+            val order = seeds.take(6).sortedByDescending { elo(it) } + seeds.drop(6).sortedByDescending { elo(it) }
+            for (i in 0 until 8) fixtures += NationalFixture(seq++, days[0], order[i], order[15 - i], NtComp.EURO, "1/8 finału", knockout = true)
+            for (c in teams.keys) if (c in euroQualified && c !in seeds) eliminated(c, "faza grupowa", rng)
+            return
+        }
+        val stages = listOf("1/8 finału", "ćwierćfinał", "półfinał", "finał")
+        for ((i, st) in stages.withIndex()) {
+            val round = euro.filter { it.stage == st }
+            if (round.isEmpty() || !round.all { it.played }) continue
+            val nextStage = stages.getOrNull(i + 1)
+            for (f in round) eliminated(if (f.winner == f.home) f.away else f.home, st, rng)
+            if (nextStage == null) {
+                val f = round.single()
+                history += NationalResult(year, NtComp.EURO, f.winner!!, if (f.winner == f.home) f.away else f.home)
+                if (f.winner == userTeam) federation(+30.0, "Mistrzostwo Europy!")
+                euroGroups = emptyList()
+                euroQualified.clear()
+                euroHost = null
+            } else if (euro.none { it.stage == nextStage }) {
+                val winners = round.map { it.winner!! }
+                winners.chunked(2).forEach { (a, b) -> fixtures += NationalFixture(seq++, days[i + 1], a, b, NtComp.EURO, nextStage, knockout = true) }
+            }
+        }
+    }
+
+    /** Odpadnięcie z ME: ocena selekcjonera względem rankingu (czołowa ósemka powinna dojść do ćwierćfinału). */
+    private fun eliminated(code: String, stage: String, rng: Random) {
+        val r = rank(code)
+        val expectedStage = when { r <= 4 -> 2; r <= 8 -> 1; r <= 16 -> 0; else -> -1 }
+        val reached = when (stage) { "faza grupowa" -> -1; "1/8 finału" -> 0; "ćwierćfinał" -> 1; "półfinał" -> 2; else -> 3 }
+        if (code == userTeam) {
+            federation((reached - expectedStage) * 12.0, "Koniec Mistrzostw Europy: $stage")
+            return
+        }
+        if (reached < expectedStage) sackAi(code, 0.4 + 0.2 * (expectedStage - reached), rng)
+    }
+
+    // ---------- Selekcjonerzy ----------
+
+    private fun sackAi(code: String, chance: Double, rng: Random) {
+        val m = manager(code) ?: return
+        if (m.isUser || rng.nextDouble() >= chance) return
+        m.nationalTeam = null
+        m.weeksUnemployed = 0
+        team(code).managerId = -1
+        team(code).vacantSince = game.date
+        game.staffMarket.ntSacked++
+    }
+
+    /** Wakat AI obsadzany po 3 tygodniach (czas na zgłoszenie się gracza): najlepszy wolny menedżer, rodak z premią. */
+    private fun fillVacancies(today: LocalDate, rng: Random) {
+        for (t in teams.values) {
+            val since = t.vacantSince ?: continue
+            if (manager(t.code) != null) { t.vacantSince = null; continue }
+            if (since.plusDays(21).isAfter(today)) continue
+            val strength = world.countries.getValue(t.code).strength
+            val pick = world.staff.filter { it.clubId < 0 && it.nationalTeam == null && !it.isUser && it.role == StaffRole.MANAGER && it.reputation >= strength - 25 }
+                .maxByOrNull { it.reputation + (if (it.nationality == t.code) 15 else 0) + it.rating() }
+                ?: game.lifecycle.staffGen.create(world, StaffRole.MANAGER, game.lifecycle.staffGen.qualityFor(strength), t.code, Licence.PRO, 45 + rng.nextInt(20))
+                    .also { it.reputation = strength }
+            pick.nationalTeam = t.code
+            t.managerId = pick.id
+            t.vacantSince = null
+        }
+    }
+
+    /** Wymagana reputacja na stanowisko (GDD: tabela progów). */
+    fun requirement(code: String, career: ManagerCareer): Pair<Boolean, String> {
+        val r = rank(code)
+        val own = game.userManager?.nationality == code
+        if (own && career.rep(code) >= 65) return true to "reputacja w kraju ${career.rep(code).roundToInt()} ≥ 65"
+        val need = when { r <= 10 -> 80; r <= 30 -> 65; else -> 50 }
+        val ok = career.repEurope >= need
+        return ok to "reputacja europejska ${career.repEurope.roundToInt()} ${if (ok) "≥" else "<"} $need (miejsce w rankingu $r)"
+    }
+
+    /** Czy reprezentację można prowadzić równolegle z klubem (miejsca 31+ w rankingu). */
+    fun parallelAllowed(code: String) = rank(code) >= 31
+
+    fun vacancies(): List<String> = teams.values.filter { manager(it.code) == null }.map { it.code }
+
+    /** Gracz obejmuje reprezentację (wcześniej sprawdzone progi). Dotychczasowy selekcjoner AI odchodzi. */
+    fun appointUser(code: String, m: Staff) {
+        manager(code)?.let { if (!it.isUser) { it.nationalTeam = null; it.weeksUnemployed = 0 } }
+        userTeam?.let { team(it).managerId = -1; team(it).vacantSince = game.date }
+        m.nationalTeam = code
+        team(code).managerId = m.id
+        team(code).vacantSince = null
+        federationConfidence = 60.0
+        val r = rank(code)
+        federationObjective = when {
+            r <= 4 -> "półfinał Mistrzostw Europy"
+            r <= 8 -> "ćwierćfinał Mistrzostw Europy"
+            r <= 20 -> "awans na Mistrzostwa Europy"
+            r <= 30 -> "walka o awans na Mistrzostwa Europy"
+            else -> "utrzymanie w dywizji Ligi Federacji"
+        }
+        game.inbox.post(game.date, MessageType.NATIONAL, "Zostajesz selekcjonerem: ${world.countries.getValue(code).name}", "Cel federacji: $federationObjective.")
+    }
+
+    fun userLeaves() {
+        val code = userTeam ?: return
+        val m = game.userManager ?: return
+        m.nationalTeam = null
+        team(code).managerId = -1
+        team(code).vacantSince = game.date
+    }
+
+    private fun userResult(f: NationalFixture) {
+        val u = userTeam ?: return
+        val us = team(u)
+        val opp = team(if (f.home == u) f.away else f.home)
+        val gf = if (f.home == u) f.homeGoals else f.awayGoals
+        val ga = if (f.home == u) f.awayGoals else f.homeGoals
+        val exp = 1.0 / (1.0 + 10.0.pow((opp.elo - us.elo) / 400.0))
+        val w = when { gf > ga -> 1.0; gf < ga -> 0.0; else -> 0.5 }
+        val weight = if (f.comp == NtComp.FRIENDLY) 2.0 else 6.0
+        federation(weight * (w - exp) * 2, null)
+        game.career.matchResult(gf, ga, national = true)
+    }
+
+    private fun federation(d: Double, message: String?) {
+        if (userTeam == null) return
+        federationConfidence = (federationConfidence + d).coerceIn(0.0, 100.0)
+        message?.let { game.inbox.post(game.date, MessageType.NATIONAL, it, "Zaufanie federacji: ${federationConfidence.roundToInt()}") }
+        if (federationConfidence < 20) {
+            game.inbox.post(game.date, MessageType.NATIONAL, "Federacja rozwiązuje z tobą umowę", "Zaufanie federacji spadło poniżej 20.")
+            game.career.nationalSacked()
+            userLeaves()
+        }
+    }
+
+    /** Siła reprezentacji (średnie CA najlepszej jedenastki z powołań) – do raportów. */
+    fun strength(code: String): Double = sheet(code).players.map { it.ca }.average()
+}

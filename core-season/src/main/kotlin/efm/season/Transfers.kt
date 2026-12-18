@@ -95,6 +95,8 @@ class TransferMarket(private val game: Game) {
             else -> 0.85
         }
         if (seller.balance < 0) price *= 0.85
+        // Rynek gwiazd: powyżej 150 mln € cena rośnie o połowę wolniej (rekord świata to ok. 220 mln €).
+        if (price > 150_000_000) price = 150_000_000 + (price - 150_000_000) * 0.5
         return Economy.roundMoney(price)
     }
 

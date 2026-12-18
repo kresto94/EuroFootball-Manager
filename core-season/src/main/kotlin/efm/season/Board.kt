@@ -105,4 +105,17 @@ class Board(private val game: Game) {
     }
 
     fun reset() { confidence = 60.0 }
+
+    /** Deklaracje z rozmowy kwalifikacyjnej: ambitniejszy cel (ujemne przesunięcie) i budżet transferowy × [budgetMult]. */
+    fun declare(targetShift: Int, budgetMult: Double) {
+        val club = world.club(game.userClubId ?: return)
+        val n = world.league(club).clubIds.size
+        if (targetShift != 0) {
+            targetPosition = (targetPosition + targetShift).coerceIn(1, n)
+            objective = if (targetPosition == 1) "mistrzostwo" else "miejsce w pierwszej $targetPosition"
+        }
+        transferBudget = Economy.roundMoney(transferBudget * budgetMult)
+        if (targetShift != 0 || budgetMult != 1.0) game.inbox.post(game.date, MessageType.SEASON, "Zarząd przyjmuje twoje deklaracje",
+            "Cel: $objective. Budżet transferowy: ${Economy.format(transferBudget)}.")
+    }
 }

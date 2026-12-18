@@ -23,6 +23,7 @@ enum class FinanceItem(val label: String, val income: Boolean) {
     MAINTENANCE("Utrzymanie stadionu", false),
     FACILITIES("Utrzymanie obiektów", false),
     MATCH_COSTS("Organizacja meczów", false),
+    OPERATIONS("Koszty operacyjne", false),
     TRAVEL("Podróże", false),
     RENT("Czynsz", false),
     LOAN("Raty kredytów", false),

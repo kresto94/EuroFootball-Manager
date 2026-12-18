@@ -63,6 +63,8 @@ class Staff(
     var weeksUnemployed: Int = 0
     /** Menedżer prowadzony przez gracza: AI go nie zwalnia ani nie wysyła na emeryturę. */
     var isUser: Boolean = false
+    /** Reprezentacja prowadzona przez tego menedżera (kod kraju); null = żadna. */
+    var nationalTeam: String? = null
 
     val name: String get() = "$firstName $lastName"
     operator fun get(a: StaffAttr): Int = attrs[a.ordinal]
