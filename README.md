@@ -105,5 +105,6 @@ Znane braki:
 - W I lidze pensje dochodzą do 64–73% przychodu, a 2–4 kluby z 18 są na minusie.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.
 - Liczba zawodników w pamięci jest stabilna: 60,5 tys. na starcie, ok. 63,8 tys. po 4–5 latach (limit kadr 28 seniorów + 12 juniorów). Wolnych zawodników jest ok. 600–1000: kto nie znajdzie klubu, kończy z zawodową piłką (szybko po 31–34 latach, młodsi po 3–12 miesiącach, po roku bez klubu każdy).
+- Morale (3 lata świata): średnio 3,87–3,89, prośby o transfer ok. 6% seniorów; AI nie wykupuje jeszcze zawodników z opcją (jej wypożyczenia są bez opcji), a premie warunkowe pojawiają się tylko w ofertach z udziałem gracza.
 - Atrybuty menedżera nie wpływają jeszcze na mecz (tylko Negocjacje na rozmowy), tak samo kara 80% skuteczności bez znajomości języka.
 - Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz); ogólna siła drużyny działa mocno.

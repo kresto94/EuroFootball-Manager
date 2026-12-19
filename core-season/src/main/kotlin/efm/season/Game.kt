@@ -414,6 +414,7 @@ class Game(
             lifecycle.rollover(rng, lastLifecycle, today)
             staffMarket.rollover(rng)
             career.rollover(rng)
+            morale.aiRoles()
         }
         if (today.dayOfMonth == 1 && (today.monthValue == 1 || today.monthValue == 7)) market.warnExpiring(today)
         userClubId?.let { u ->

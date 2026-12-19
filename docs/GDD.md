@@ -715,6 +715,8 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 - dofinansowanie ośrodka treningowego albo akademii (od 0,6: 50% kosztu, przy 0,9 lub bogatym sponsorze 100%).
 Odmowa przy ocenie poniżej 0,45 dodatkowo obniża zaufanie o 2.
 
+**Wyniki 3 lat symulacji całego świata** (seed 2026): średnie morale seniorów 3,89 / 3,88 / 3,87; ok. 0,7% zawodników z morale „fatalne”, 17% „dobre” i lepsze; prośby o transfer 2,4–2,9 tys. (ok. 6% seniorów). Wypożyczonych jest naraz 0,8–1,3 tys. zawodników (3 tys. wypożyczeń w 3 lata). Kluby AI przed każdym sezonem ustalają role w kontraktach według hierarchii kadry; bez tego morale spadało co roku (3,87 → 3,74), a próśb o transfer przybywało do 5 tys.
+
 ## Kariera menedżera
 
 Menedżer to osobna postać, niezwiązana na stałe z klubem. Może zmieniać kluby i kraje, zostać zwolniony, odejść po końcu kontraktu, przyjąć ofertę innego klubu albo zacząć grę jako bezrobotny. Kluby AI też mają menedżerów, generowanych według tego samego modelu, którzy zmieniają pracę. Dzięki temu w świecie działa karuzela trenerska i pojawiają się wakaty.

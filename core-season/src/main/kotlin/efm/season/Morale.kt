@@ -57,6 +57,19 @@ class MoraleSystem(private val game: Game) {
         weekMatches.merge(clubId, 1, Int::plus)
     }
 
+    /**
+     * Przed sezonem kluby AI ustalają role według hierarchii kadry (oczekiwania zawodników odpowiadają rzeczywistej pozycji);
+     * u gracza role zmieniają się tylko przy nowym kontrakcie.
+     */
+    fun aiRoles() {
+        val user = game.userClubId
+        for (club in world.clubs) {
+            if (club.id == user) continue
+            val seniors = world.squad(club).filter { !it.isYouth && it.loan == null && it.contract != null }.sortedByDescending { it.ca }
+            seniors.forEachIndexed { rank, p -> p.contract!!.role = game.market.roleFor(rank, p.age) }
+        }
+    }
+
     fun promiseOf(p: Player): Promise? = promises.firstOrNull { it.playerId == p.id }
 
     /**
@@ -81,7 +94,8 @@ class MoraleSystem(private val game: Game) {
             else if (ratio > 1.3) c[2] = 0.3
         }
         if (promiseOf(p) != null) c[3] = 0.6
-        if (p.transferRequest) c[4] = -0.5
+        // Kara za prośbę tylko u gracza (napięcie z menedżerem); u AI zawodnik po prostu jest na liście transferowej.
+        if (p.transferRequest && p.clubId == game.userClubId) c[4] = -0.5
         if (p.clubId in unhappyLeaderClubs && p[Attr.LEADERSHIP] < 15) c[5] = -0.3
         return c
     }
@@ -117,7 +131,7 @@ class MoraleSystem(private val game: Game) {
             } else {
                 // Klub AI: zawodnik niezadowolony trafia na listę transferową (niższa cena), zadowolony z niej schodzi.
                 if (!p.transferRequest && p.morale < 2.3) p.transferRequest = true
-                else if (p.transferRequest && p.morale > 3.5) p.transferRequest = false
+                else if (p.transferRequest && p.morale > 3.0) p.transferRequest = false
             }
         }
         weekMatches.clear()
