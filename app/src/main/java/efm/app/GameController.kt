@@ -33,6 +33,8 @@ sealed interface Screen {
     data object Hub : Screen
     /** Dzień meczu gracza: skład, taktyka, oglądanie albo wynik od razu. */
     data class PreMatch(val fixture: Fixture?, val national: NationalFixture?) : Screen
+    /** Powołania do reprezentacji gracza przed oknem: [size] miejsc. */
+    data class CallUps(val code: String, val size: Int) : Screen
     data class Live(val session: LiveSession) : Screen
     data class Result(val title: String, val result: MatchResult, val userTeam: Int) : Screen
 }
@@ -206,6 +208,7 @@ class GameController(private val dir: File) {
         when (stop) {
             is Game.Stop.MatchDay -> screen.value = Screen.PreMatch(stop.fixture, null)
             is Game.Stop.NationalMatchDay -> screen.value = Screen.PreMatch(null, stop.fixture)
+            is Game.Stop.NationalCallUps -> screen.value = Screen.CallUps(stop.code, stop.size)
             is Game.Stop.Messages -> {
                 stopMessages.value = stop.messages
                 screen.value = Screen.Hub
@@ -219,7 +222,20 @@ class GameController(private val dir: File) {
      * [sheet] = skład ustawiony na ekranie przedmeczowym (null = asystent).
      * Gra liczy cały dzień meczowy (pozostałe mecze równolegle) i pokazuje wynik.
      */
-    fun playMatch(watch: Boolean, sheet: TeamSheet?) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
+    /**
+     * Powołania gracza ([ids]; null = wybiera asystent). Zwraca błąd albo null; po zatwierdzeniu „Dalej” rusza dalej.
+     */
+    fun confirmCallUps(ids: List<Int>?, size: Int): String? {
+        val g = game ?: return null
+        if (busy.value != null) return null
+        if (ids != null) g.national.setUserCallUps(ids, size)?.let { return it }
+        else g.national.userCallups = null
+        screen.value = Screen.Hub
+        advance()
+        return null
+    }
+
+    fun playMatch(watch: Boolean, sheet: TeamSheet?, national: Boolean = false) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
         val g = checkNotNull(game)
         var outcome: Screen.Result? = null
         fun handler(title: String, userIsHome: Boolean, talk: ((efm.season.TeamTalk, Int, Int) -> efm.season.TalkOutcome)?): (TeamSheet, TeamSheet, Long) -> MatchResult = { hs, aws, seed ->
@@ -235,8 +251,10 @@ class GameController(private val dir: File) {
         g.userMatchHandler = { f, hs, aws, seed ->
             handler(fixtureTitle(g, f), f.home == g.userClubId) { t, gf, ga -> g.halftimeTalk(f.id, t, gf, ga) }(hs, aws, seed)
         }
-        g.national.userMatchHandler = { f, hs, aws, seed -> handler("${f.comp.label}: ${f.stage}", f.home == g.national.userTeam, null)(hs, aws, seed) }
-        g.userSheet = sheet
+        g.national.userMatchHandler = { f, hs, aws, seed ->
+            handler("${f.comp.label}: ${f.stage}", f.home == g.national.userTeam) { t, gf, ga -> g.national.halftimeTalk(f, t, gf, ga) }(hs, aws, seed)
+        }
+        if (national) g.national.userSheet = sheet else g.userSheet = sheet
         val stop = try {
             g.continueGame(1)
         } finally {

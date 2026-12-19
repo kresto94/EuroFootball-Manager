@@ -326,6 +326,8 @@ class Game(
         data class MatchDay(val fixture: Fixture) : Stop()
         /** Dzień meczu reprezentacji prowadzonej przez gracza. */
         data class NationalMatchDay(val fixture: NationalFixture) : Stop()
+        /** Powołania do reprezentacji prowadzonej przez gracza (poniedziałek przed oknem): [size] miejsc w kadrze. */
+        data class NationalCallUps(val code: String, val size: Int) : Stop()
         data class Messages(val messages: List<Message>) : Stop()
         /** Limit dni bez zdarzeń (zabezpieczenie). */
         data object Limit : Stop()
@@ -333,6 +335,7 @@ class Game(
 
     private var matchDayShown: LocalDate? = null
     private var nationalDayShown: LocalDate? = null
+    private var callUpsShown: LocalDate? = null
 
     /**
      * Po wczytaniu zapisu: dzień meczu gracza znów zatrzymuje „Dalej” przed meczem (zapis powstaje po zatrzymaniu,
@@ -341,6 +344,7 @@ class Game(
     fun afterLoad() {
         matchDayShown = null
         nationalDayShown = null
+        callUpsShown = null
         // Zapis sprzed morale: pola liczbowe wczytują się jako 0.
         for (p in world.players) if (p.morale == 0.0) { p.morale = 4.0; p.playShare = 0.5 }
     }
@@ -359,6 +363,10 @@ class Game(
                     matchDayShown = date
                     return Stop.MatchDay(f)
                 }
+            }
+            if (callUpsShown != date) national.callUpSizeOn(date)?.let {
+                callUpsShown = date
+                return Stop.NationalCallUps(national.userTeam!!, it)
             }
             if (nationalDayShown != date) national.userFixtureOn(date)?.let {
                 nationalDayShown = date

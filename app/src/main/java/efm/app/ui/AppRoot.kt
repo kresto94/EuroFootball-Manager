@@ -48,6 +48,7 @@ fun AppRoot(c: GameController) {
                     is Screen.NewGame -> NewGameScreen(c, s.world)
                     Screen.Hub -> c.game?.let { HubScreen(c, it, version) }
                     is Screen.PreMatch -> c.game?.let { PreMatchScreen(c, it, s) }
+                    is Screen.CallUps -> c.game?.let { CallUpScreen(c, it, s.code, s.size) }
                     is Screen.Result -> ResultScreen(c, s)
                     is Screen.Live -> Unit
                 }

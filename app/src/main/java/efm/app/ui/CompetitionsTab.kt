@@ -164,6 +164,35 @@ private fun NationalPanel(g: Game) {
     val ranking = nt.ranking()
     val mine = g.userManager?.nationalTeam
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        if (mine != null) {
+            val name = g.world.countries[mine]?.name ?: mine
+            item { Text("Twoja reprezentacja: $name", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = Gold) }
+            item {
+                Text("Zaufanie federacji ${nt.federationConfidence.toInt()}/100 · cel: ${nt.federationObjective}", style = MaterialTheme.typography.bodySmall)
+            }
+            val next = nt.fixtures.filter { !it.played && it.involves(mine) }.sortedBy { it.date }.take(4)
+            val last = nt.fixtures.filter { it.played && it.involves(mine) }.sortedByDescending { it.date }.take(4)
+            if (next.isNotEmpty()) item { Text("Najbliższe mecze", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+            items(next.size) { i -> val f = next[i]
+                Text("${f.date.short()} · ${g.world.countries[f.home]?.name} – ${g.world.countries[f.away]?.name} · ${f.comp.label}", style = MaterialTheme.typography.bodySmall)
+            }
+            if (last.isNotEmpty()) item { Text("Ostatnie wyniki", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+            items(last.size) { i -> val f = last[i]
+                Text("${f.date.short()} · ${g.world.countries[f.home]?.name} ${f.homeGoals}:${f.awayGoals} ${g.world.countries[f.away]?.name}", style = MaterialTheme.typography.bodySmall)
+            }
+            val squad = nt.squad(mine)
+            if (squad.isNotEmpty()) {
+                item { Text("Kadra (${squad.size}) – powołania przed każdym oknem", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+                items(squad.size) { i -> val p = squad[i]
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                        Cell(p.mainPosition.label, 0.9f, color = MaterialTheme.colorScheme.secondary)
+                        Cell(p.name, 4f)
+                        Cell("${p.caps} wyst.", 1.4f, end = true)
+                        Cell("${p.ca}", 0.9f, bold = true, end = true)
+                    }
+                }
+            }
+        }
         item { Text("Ranking reprezentacji (Elo)", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
         items(ranking.size) { i ->
             val t = ranking[i]

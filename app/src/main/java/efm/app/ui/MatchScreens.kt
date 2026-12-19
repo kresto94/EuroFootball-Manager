@@ -60,18 +60,28 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
         title = "${n.comp.label}: ${n.stage}"
         home = g.world.countries[n.home]?.name ?: n.home; away = g.world.countries[n.away]?.name ?: n.away
     }
-    val editable = f != null && g.userClubId != null
-    var formation by remember { mutableStateOf(g.userFormation) }
+    val national = nf != null && g.national.userTeam != null
+    val nt = g.national
+    val editable = (f != null && g.userClubId != null) || national
+    var formation by remember { mutableStateOf(if (national) nt.userFormation else g.userFormation) }
     var reload by remember { mutableIntStateOf(0) }
-    var manual by remember { mutableStateOf(g.userLineup != null) }
-    val state = if (editable) remember(formation.name, reload) { g.userFormation = formation; LineupState.load(g) } else null
+    var manual by remember { mutableStateOf(if (national) nt.userLineup != null else g.userLineup != null) }
+    val state = if (editable) remember(formation.name, reload) {
+        if (national) { nt.userFormation = formation; LineupState.loadNational(g) } else { g.userFormation = formation; LineupState.load(g) }
+    } else null
     if (state != null) LaunchedEffect(state, state.changes) {
         // Zmiany z ekranu przedmeczowego też zostają zapamiętane na kolejne mecze.
-        if (state.changes > 0) { g.setUserLineup(state.eleven.toList(), state.bench.toList()); manual = true }
+        if (state.changes > 0) {
+            if (national) nt.setUserLineup(state.eleven.toList(), state.bench.toList()) else g.setUserLineup(state.eleven.toList(), state.bench.toList())
+            manual = true
+        }
     }
 
-    fun sheet(): TeamSheet? = if (state == null) null else
-        TeamSheet(g.world.club(g.userClubId!!).name, state.eleven.toList(), formation, instructions = g.userInstructions, bench = state.bench.toList())
+    fun sheet(): TeamSheet? = when {
+        state == null -> null
+        national -> TeamSheet(g.world.countries[nt.userTeam!!]?.name ?: nt.userTeam!!, state.eleven.toList(), formation, bench = state.bench.toList())
+        else -> TeamSheet(g.world.club(g.userClubId!!).name, state.eleven.toList(), formation, instructions = g.userInstructions, bench = state.bench.toList())
+    }
 
     Adaptive { wide ->
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -83,21 +93,29 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
                 Text("Rywal: reputacja ${opp.reputation}" + (row?.let { (pos, r) -> ", ${pos}. miejsce, forma " + r.recent.joinToString("") { p -> when (p) { 3 -> "W"; 1 -> "R"; else -> "P" } } } ?: ""),
                     style = MaterialTheme.typography.bodySmall)
             }
+            if (nf != null) {
+                val u = nt.userTeam
+                if (u != null) {
+                    val opp = if (nf.home == u) nf.away else nf.home
+                    Text("Rywal: ${nt.rank(opp)}. w rankingu (Elo ${nt.team(opp).elo.toInt()}), my: ${nt.rank(u)}. (Elo ${nt.team(u).elo.toInt()})",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
             if (editable) {
-                var talkText by remember { mutableStateOf(g.prematchTalkReaction) }
+                var talkText by remember { mutableStateOf(if (national) nt.prematchTalkReaction else g.prematchTalkReaction) }
                 val said = talkText
                 if (said == null) {
                     Text("Odprawa przed meczem", style = MaterialTheme.typography.titleSmall)
                     ChipRow(efm.season.TeamTalk.entries.filter { it.prematch }, null as efm.season.TeamTalk?, { it?.label ?: "" }) { t ->
-                        if (t != null) talkText = g.prematchTalk(f!!, t)
+                        if (t != null) talkText = if (national) nt.prematchTalk(nf!!, t) else g.prematchTalk(f!!, t)
                     }
                 } else Text("Odprawa: $said", style = MaterialTheme.typography.bodySmall)
                 ChipRow(Formation.ALL, Formation.ALL.firstOrNull { it.name == formation.name } ?: formation, { it.name }) { formation = it }
-                LineupEditor(state!!, formation, manual, onReset = { g.setUserLineup(null, null); manual = false; reload++ }, Modifier.weight(1f))
+                LineupEditor(state!!, formation, manual, onReset = { if (national) nt.setUserLineup(null, null) else g.setUserLineup(null, null); manual = false; reload++ }, Modifier.weight(1f))
             } else Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button({ c.playMatch(true, sheet()) }, Modifier.weight(1f)) { Text("Oglądaj mecz") }
-                OutlinedButton({ c.playMatch(false, sheet()) }, Modifier.weight(1f)) { Text("Wynik od razu") }
+                Button({ c.playMatch(true, sheet(), national) }, Modifier.weight(1f)) { Text("Oglądaj mecz") }
+                OutlinedButton({ c.playMatch(false, sheet(), national) }, Modifier.weight(1f)) { Text("Wynik od razu") }
             }
         }
     }

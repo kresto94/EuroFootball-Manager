@@ -84,6 +84,19 @@ class LineupState(
                 mutableStateListOf<Player>().apply { addAll(rest) },
             )
         }
+
+        /** Skład reprezentacji gracza: zapamiętany skład albo propozycja asystenta, rezerwa = reszta powołanych. */
+        fun loadNational(g: Game): LineupState {
+            val nt = g.national
+            val sheet = nt.suggestedSheet()
+            val rest = nt.squad(nt.userTeam!!).filter { it !in sheet.players && it !in sheet.bench }
+                .sortedWith(compareBy<Player> { !it.available }.thenBy { it.mainPosition.order() }.thenByDescending { it.ca })
+            return LineupState(
+                mutableStateListOf<Player>().apply { addAll(sheet.players) },
+                mutableStateListOf<Player>().apply { addAll(sheet.bench) },
+                mutableStateListOf<Player>().apply { addAll(rest) },
+            )
+        }
     }
 }
 

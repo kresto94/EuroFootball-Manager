@@ -612,6 +612,12 @@ Praca selekcjonera opiera się na powołaniach (kadra 23–26 zawodników), takt
 - **Mecze** liczy silnik meczowy (mecz reprezentacji gracza w trybie pełnym, z zatrzymaniem „Dalej”). Występy (`caps`) i gole w kadrze; reprezentant zyskuje do +20% wartości rynkowej. Urazy z kadry wracają do klubów.
 - **Selekcjonerzy AI**: brak awansu na ME przy miejscu w top 20 – zwolnienie z szansą 60%; odpadnięcie z ME wcześniej, niż wynika z rankingu – 40–80%. Wakat czeka 3 tygodnie (czas dla gracza), potem bierze go najlepszy wolny menedżer (rodak z premią).
 - **Gracz-selekcjoner**: progi reputacji jak w tabeli wyżej; reprezentację z miejsc 31+ można łączyć z klubem, wyższą tylko po odejściu z klubu. Federacja stawia cel z rankingu (od utrzymania w dywizji po półfinał ME) i ocenia mecze względem oczekiwań Elo; awans na ME +20, brak awansu −45, ME ±12 za każdą rundę względem celu. Zaufanie poniżej 20 – zwolnienie.
+- **Prowadzenie kadry przez gracza (etap 4)**:
+  - **Powołania**: w poniedziałek przed oknem (i 8 czerwca przed ME, jeśli kadra awansowała) „Dalej” zatrzymuje się na ekranie powołań. Lista 250 najlepszych zawodników z obywatelstwem kraju, filtr po formacjach, karta zawodnika po dotknięciu nazwiska. Kadra: 18–23 zawodników (na ME do 26), co najmniej 2 bramkarzy. Na start podpowiedź: poprzednie powołania gracza (zdolni do gry), dopełnione przez asystenta; przycisk „Propozycja asystenta” i „Niech wybierze asystent”.
+  - **Skład meczowy**: ekran przedmeczowy reprezentacji jak w klubie – ustawienie, jedenastka i ławka (9) z powołanych, zamiana dotknięciem; skład i ustawienie zapamiętywane między meczami kadry osobno od klubu. Niedostępnych zastępuje najlepszy wolny z kadry na tę pozycję.
+  - **Odprawy**: przed meczem (sytuacja z różnicy Elo: 40 punktów ≈ 1 poziom klubu, gospodarz ±2; na ME gospodarzem jest tylko kraj-organizator) i w przerwie meczu oglądanego na żywo; skuteczność zależy od Motywacji i znajomości języka kraju reprezentacji.
+  - **Wpływ selekcjonera**: Taktyka i Dyscyplina działają tak jak w klubach, także u selekcjonerów AI; u gracza bez języka kraju kadry skuteczność 80%.
+  - Zakładka Rozgrywki → Reprezentacje: zaufanie federacji i cel, najbliższe mecze, ostatnie wyniki, aktualna kadra z liczbą występów.
 
 ## Finanse, zarząd i kibice
 

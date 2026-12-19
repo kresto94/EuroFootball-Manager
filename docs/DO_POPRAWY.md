@@ -24,14 +24,18 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 13. W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji.
 14. AI nie korzysta z opcji wykupu (jej wypożyczenia są bez opcji); premie warunkowe pojawiają się tylko w transferach z udziałem gracza.
 15. Odpraw używa tylko gracz; menedżerowie AI ich nie robią. Kara za brak znajomości języka dotyczy tylko menedżera gracza.
-16. Odprawa w przerwie działa tylko w meczu oglądanym na żywo (przy „Wynik od razu” jest tylko odprawa przed meczem); w meczach reprezentacji nie ma odpraw.
+16. Odprawa w przerwie działa tylko w meczu oglądanym na żywo (przy „Wynik od razu” jest tylko odprawa przed meczem).
+
+22. Reprezentacja: brak dowołań w trakcie okna – kontuzjowanego powołanego nikt nie zastępuje (gdy w kadrze zostaje mniej niż 16 zdolnych do gry, asystent dobiera zawodników spoza kadry).
+23. Reprezentacja: gracz ustawia tylko formację i skład; instrukcji zespołowych i poleceń warunkowych dla kadry nie ma (gra z domyślnymi).
+24. Reprezentacja: powołania nie wpływają na morale zawodników ani nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika).
 
 ## Aplikacja
 
 17. Nabór do U19 klubu gracza jest automatyczny (AI wybiera), a według dokumentu wybór należy do gracza.
 18. Nowa gra nadpisuje poprzedni zapis (jeden slot, brak kopii).
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
-20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
+20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
 
 ## Wydajność
 

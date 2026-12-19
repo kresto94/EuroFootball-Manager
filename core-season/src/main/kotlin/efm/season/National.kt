@@ -4,8 +4,11 @@ import efm.model.Licence
 import efm.model.Line
 import efm.model.Player
 import efm.model.Position
+import efm.model.PositionRating
 import efm.model.Staff
 import efm.model.StaffRole
+import efm.model.StaffAttr
+import efm.sim.Formation
 import efm.sim.MatchEngine
 import efm.sim.MatchResult
 import efm.sim.SimMode
@@ -320,6 +323,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
             val mine = if (t.code == userTeam) userCallups?.mapNotNull { world.playerOrNull(it) }?.filter { it.nationality == t.code && !it.retired } else null
             t.callups += (mine?.takeIf { it.size >= 18 } ?: suggestedSquad(pool, size)).map { it.id }
             if (t.code == userTeam) {
+                if (mine != null && mine.size >= 18) _lastUserCallups = ArrayList(t.callups)
                 userCallups = null
                 game.inbox.post(today, MessageType.NATIONAL, "Powołania: ${t.callups.size} zawodników",
                     t.callups.mapNotNull { world.playerOrNull(it) }.joinToString { "${it.name} (${it.mainPosition})" })
@@ -334,6 +338,116 @@ class National(private val game: Game, private val engine: MatchEngine, private 
         }
     }
 
+    // ---------- Selekcjoner gracza: powołania, skład, odprawy ----------
+
+    /** Ostatnie powołania gracza: podpowiedź na kolejne okno. Pole nullowalne: zapisy sprzed etapu 4. */
+    private var _lastUserCallups: ArrayList<Int>? = null
+    private var _userFormation: Formation? = null
+    /** Ustawienie reprezentacji gracza, zapamiętywane między meczami. */
+    var userFormation: Formation
+        get() = _userFormation ?: Game.FORMATION
+        set(v) { _userFormation = v }
+    /** Skład reprezentacji ustawiony przez gracza (id w kolejności slotów) i ławka; null = asystent. */
+    var userLineup: List<Int>? = null
+        private set
+    var userBench: List<Int>? = null
+        private set
+    /** Skład z ekranu przedmeczowego na najbliższy mecz gracza (ustawia interfejs). */
+    @Transient var userSheet: TeamSheet? = null
+    @Transient private var prematchTalkFactor: Double? = null
+    @Transient var prematchTalkReaction: String? = null
+        private set
+
+    /** Liczba powołań, jeśli w dniu [d] gracz ma wysłać powołania (poniedziałek przed oknem, 8 czerwca przed ME). */
+    fun callUpSizeOn(d: LocalDate): Int? {
+        val u = userTeam ?: return null
+        if (NationalCalendar.windows(d.year).any { d == it.first.minusDays(3) }) return 23
+        if (NationalCalendar.isEuroYear(d.year) && d == LocalDate.of(d.year, 6, 8) && u in euroQualified) return 26
+        return null
+    }
+
+    /** Kandydaci do powołania: zawodnicy z obywatelstwem kraju, od najlepszych (najwyżej [limit]). */
+    fun callUpCandidates(code: String, limit: Int = 250): List<Player> =
+        world.players.filter { it.nationality == code && !it.retired && it.age >= 17 }.sortedByDescending { it.ca }.take(limit)
+
+    /** Propozycja kadry na okno: poprzednie powołania gracza (zdolni do gry), dopełnione przez asystenta. */
+    fun proposedCallUps(code: String, size: Int): List<Player> {
+        val pool = world.players.filter { it.nationality == code && !it.retired && it.age >= 17 }
+        val suggested = suggestedSquad(pool, size)
+        val last = _lastUserCallups?.mapNotNull { world.playerOrNull(it) }?.filter { it.nationality == code && !it.retired && it.injuryDays < 7 }
+            ?.take(size) ?: return suggested
+        if (last.size < 18) return suggested
+        val gk = last.count { it.mainPosition == Position.GK }
+        val out = LinkedHashSet(last)
+        if (gk < 3) suggested.filter { it.mainPosition == Position.GK && it !in out }.take(3 - gk).forEach { if (out.size < size) out += it }
+        for (p in suggested) { if (out.size >= size) break; out += p }
+        return out.toList()
+    }
+
+    /** Powołania gracza na najbliższe okno. Zwraca błąd albo null, gdy kadra jest poprawna. */
+    fun setUserCallUps(ids: List<Int>, size: Int): String? {
+        val code = userTeam ?: return "Nie prowadzisz reprezentacji"
+        val ps = ids.distinct().mapNotNull { world.playerOrNull(it) }.filter { it.nationality == code && !it.retired }
+        if (ps.size < 18) return "Powołaj co najmniej 18 zawodników (jest ${ps.size})"
+        if (ps.size > size) return "Najwyżej $size zawodników (jest ${ps.size})"
+        if (ps.count { it.mainPosition == Position.GK } < 2) return "Powołaj co najmniej 2 bramkarzy"
+        userCallups = ps.map { it.id }
+        _lastUserCallups = ArrayList(userCallups!!)
+        return null
+    }
+
+    /** Aktualna kadra reprezentacji (powołani). */
+    fun squad(code: String): List<Player> = team(code).callups.mapNotNull { world.playerOrNull(it) }.filter { !it.retired }
+
+    fun setUserLineup(eleven: List<Player>?, bench: List<Player>?) {
+        userLineup = eleven?.map { it.id }
+        userBench = bench?.map { it.id }
+    }
+
+    /** Proponowany skład reprezentacji gracza: zapamiętany skład (dostępni z kadry) albo wybór asystenta. */
+    fun suggestedSheet(): TeamSheet = sheet(checkNotNull(userTeam) { "Gracz nie prowadzi reprezentacji" })
+
+    private fun neutral(f: NationalFixture) = f.comp == NtComp.EURO && f.home != euroHost
+
+    /** Odprawa przed meczem reprezentacji (jedna na mecz); sytuacja z różnicy Elo (40 pkt ≈ 1 poziom klubu). */
+    fun prematchTalk(f: NationalFixture, talk: TeamTalk): String {
+        prematchTalkReaction?.let { return it }
+        val u = checkNotNull(userTeam)
+        val opp = if (f.home == u) f.away else f.home
+        val sit = TeamTalks.prematchSituation(team(u).elo / 40.0, team(opp).elo / 40.0, f.home == u && !neutral(f))
+        val out = TeamTalks.evaluate(talk, sit, motivation(), effectiveness(), Random(world.seed * 6151L + f.id * 17L))
+        prematchTalkFactor = out.factor
+        prematchTalkReaction = "Sytuacja: ${sit.label}. ${out.reaction}"
+        return prematchTalkReaction!!
+    }
+
+    fun halftimeTalk(f: NationalFixture, talk: TeamTalk, goalsFor: Int, goalsAgainst: Int): TalkOutcome {
+        val sit = TeamTalks.halftimeSituation(goalsFor, goalsAgainst)
+        val out = TeamTalks.evaluate(talk, sit, motivation(), effectiveness(), Random(world.seed * 92_821L + f.id * 29L + 3))
+        return TalkOutcome(out.factor, "Sytuacja: ${sit.label}. ${out.reaction}")
+    }
+
+    private fun motivation(): Int = game.userManager?.get(StaffAttr.MOTIVATION) ?: 10
+    /** Skuteczność selekcjonera gracza: 80% bez znajomości języka kraju reprezentacji. */
+    private fun effectiveness(): Double {
+        val u = userTeam ?: return 1.0
+        return if (game.career.knowsLanguageOf(u)) 1.0 else 0.8
+    }
+
+    /** Wpływ selekcjonera (Taktyka, u gracza także język), jak w klubach. */
+    private fun managerFactor(code: String): Double {
+        val m = manager(code) ?: return 0.99
+        val f = 1.0 + (m[StaffAttr.TACTICS] - 10) * 0.002
+        if (code != userTeam) return f
+        val eff = effectiveness()
+        return 1.0 + (f - 1.0) * eff - (1.0 - eff) * 0.05
+    }
+
+    private fun cardFactor(code: String): Double = manager(code)?.let { 1.0 - (it[StaffAttr.DISCIPLINE] - 10) * 0.018 } ?: 1.0
+
+    private fun managed(s: TeamSheet, code: String) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
+        managerFactor = managerFactor(code), talkFactor = if (code == userTeam) prematchTalkFactor ?: 1.0 else 1.0, cardFactor = cardFactor(code))
+
     // ---------- Mecz ----------
 
     private fun sheet(code: String): TeamSheet {
@@ -347,13 +461,40 @@ class National(private val game: Game, private val engine: MatchEngine, private 
         }
         val fresh = pool.filter { it.condition >= 0.7 }
         val first = if (fresh.size >= 11 && fresh.any { it.mainPosition == Position.GK }) fresh else pool
+        val name = world.countries.getValue(code).name
+        if (code == userTeam) {
+            val formation = userFormation
+            val lineup = userLineup
+            if (lineup != null) {
+                // Skład gracza: zawodnik zostaje w slocie, jeśli jest w kadrze i może grać; braki uzupełnia asystent.
+                val byId = pool.associateBy { it.id }
+                val used = HashSet<Int>()
+                val chosen = arrayOfNulls<Player>(11)
+                lineup.take(11).forEachIndexed { i, id -> val p = byId[id]; if (p != null && used.add(id)) chosen[i] = p }
+                for (i in 0 until 11) if (chosen[i] == null) {
+                    val pos = formation.slots[i].position
+                    val best = pool.filter { it.id !in used }.maxByOrNull { PositionRating.rating(it, pos) * (0.85 + 0.15 * it.condition) } ?: break
+                    chosen[i] = best; used += best.id
+                }
+                if (chosen.all { it != null }) {
+                    val eleven = chosen.map { it!! }
+                    val bench = (userBench ?: emptyList()).mapNotNull { byId[it] }.filter { it.id !in used }.distinct().take(9).toMutableList()
+                    if (bench.size < 9) bench += SquadSelector.bench(pool.filter { it !in bench && it.id !in used }, eleven, 9 - bench.size)
+                    return TeamSheet(name, eleven, formation, bench = bench)
+                }
+            }
+            val eleven = SquadSelector.bestEleven(first, formation)
+            return TeamSheet(name, eleven, formation, bench = SquadSelector.bench(pool, eleven))
+        }
         val eleven = SquadSelector.bestEleven(first, Game.FORMATION)
-        return TeamSheet(world.countries.getValue(code).name, eleven, Game.FORMATION, bench = SquadSelector.bench(pool, eleven))
+        return TeamSheet(name, eleven, Game.FORMATION, bench = SquadSelector.bench(pool, eleven))
     }
 
     private fun play(f: NationalFixture, rng: Random) {
-        val hs = sheet(f.home)
-        val aws = sheet(f.away)
+        val user0 = userTeam
+        val mine = userSheet?.takeIf { user0 != null && f.involves(user0) }
+        val hs = managed(if (f.home == user0 && mine != null) mine else sheet(f.home), f.home)
+        val aws = managed(if (f.away == user0 && mine != null) mine else sheet(f.away), f.away)
         val seed = world.seed * 999_983L + f.id * 7L + 13
         val user = userTeam
         val isUser = user != null && f.involves(user)
@@ -388,7 +529,12 @@ class National(private val game: Game, private val engine: MatchEngine, private 
             when { gf > ga -> t.won++; gf < ga -> t.lost++; else -> t.drawn++ }
         }
         groupOf(f)?.record(f.home, f.away, f.homeGoals, f.awayGoals)
-        if (isUser) userResult(f)
+        if (isUser) {
+            userSheet = null
+            prematchTalkFactor = null
+            prematchTalkReaction = null
+            userResult(f)
+        }
     }
 
     private fun groupOf(f: NationalFixture): NtGroup? = when (f.comp) {
