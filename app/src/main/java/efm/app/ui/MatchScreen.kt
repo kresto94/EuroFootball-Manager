@@ -88,6 +88,7 @@ fun MatchScreen(c: GameController, s: LiveSession) {
     var subDialog by remember { mutableStateOf(false) }
     var tacticsDialog by remember { mutableStateOf(false) }
     var paused by remember { mutableStateOf(s.paused) }
+    var halftime by remember { mutableStateOf(false) }
     var speedLabel by remember { mutableStateOf(SPEEDS.first { it.first == s.speed }.second) }
 
     LaunchedEffect(s) { while (true) withFrameNanos { nanos = it } }
@@ -112,6 +113,7 @@ fun MatchScreen(c: GameController, s: LiveSession) {
                 subsLeft = s.subsLeft,
                 mentality = s.mentality,
             )
+            halftime = s.halfTimeWaiting
             s.error?.let { c.toast("Błąd meczu: ${it.message}") }
             kotlinx.coroutines.delay(150)
         }
@@ -205,6 +207,18 @@ fun MatchScreen(c: GameController, s: LiveSession) {
     }
 
     if (subDialog) SubstitutionDialog(c, s) { subDialog = false }
+    if (halftime) AlertDialog(
+        onDismissRequest = {},
+        title = { Text("Przerwa ${hud.score.first}:${hud.score.second} – odprawa") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                efm.season.TeamTalk.entries.filter { it.halftime }.forEach { t ->
+                    OutlinedButton({ c.toast(s.giveHalftimeTalk(t)); halftime = false }, Modifier.fillMaxWidth()) { Text(t.label) }
+                }
+            }
+        },
+        confirmButton = { TextButton({ s.resumeAfterHalftime(); halftime = false }) { Text("Bez odprawy") } },
+    )
     if (tacticsDialog) AlertDialog(
         onDismissRequest = { tacticsDialog = false },
         title = { Text("Nastawienie drużyny") },

@@ -147,6 +147,10 @@ class Game(
     val stopOn: MutableSet<MessageType> = MessageType.entries.filter { it.stopsByDefault }.toMutableSet()
     /** Skład gracza na najbliższy mecz; null = asystent wybiera sam. Kasowany po meczu. */
     var userSheet: TeamSheet? = null
+    /** Odprawa przed najbliższym meczem gracza: mnożnik i reakcja drużyny (null = jeszcze nie było). */
+    private var prematchTalkFactor: Double? = null
+    var prematchTalkReaction: String? = null
+        private set
     /** Ustawienie i instrukcje gracza (ekran taktyki), zapamiętywane między meczami. */
     var userFormation: Formation = FORMATION
     var userInstructions: TeamInstructions = TeamInstructions()
@@ -440,6 +444,8 @@ class Game(
             userFixture?.let { outcomes += play(it, sheets) }
             outcomes += if (parallel) others.parallelStream().map { play(it, sheets) }.collect(java.util.stream.Collectors.toList()) else others.map { play(it, sheets) }
             userSheet = null
+            prematchTalkFactor = null
+            prematchTalkReaction = null
             for (o in outcomes) {
                 apply(o, sheets)
                 count.merge(o.level, 1, Int::plus)
@@ -783,6 +789,48 @@ class Game(
         }
     }
 
+    // ---------- Wpływ menedżera na mecz ----------
+
+    /**
+     * Wpływ menedżera na siłę drużyny: Taktyka ±2% (1..20). Menedżer gracza bez znajomości języka kraju klubu:
+     * 80% tego wpływu i dodatkowo −1% (gorsza komunikacja). Klub bez menedżera: −1%.
+     */
+    fun managerFactor(clubId: Int): Double {
+        val m = world.manager(world.club(clubId)) ?: return 0.99
+        val f = 1.0 + (m[efm.model.StaffAttr.TACTICS] - 10) * 0.002
+        if (clubId != userClubId) return f
+        val eff = career.effectiveness()
+        return 1.0 + (f - 1.0) * eff - (1.0 - eff) * 0.05
+    }
+
+    /** Dyscyplina menedżera: szansa na żółtą kartkę ±18% (1..20). */
+    fun cardFactor(clubId: Int): Double =
+        world.manager(world.club(clubId))?.let { 1.0 - (it[efm.model.StaffAttr.DISCIPLINE] - 10) * 0.018 } ?: 1.0
+
+    private fun managed(s: TeamSheet, clubId: Int) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
+        managerFactor = managerFactor(clubId), talkFactor = if (clubId == userClubId) prematchTalkFactor ?: 1.0 else 1.0, cardFactor = cardFactor(clubId))
+
+    private fun motivation(): Int = userManager?.get(efm.model.StaffAttr.MOTIVATION) ?: 10
+
+    /** Odprawa przed meczem gracza (jedna na mecz). Sytuacja z poziomu obu klubów i boiska. */
+    fun prematchTalk(f: Fixture, talk: TeamTalk): String {
+        prematchTalkReaction?.let { return it }
+        val u = checkNotNull(userClubId) { "Gracz nie prowadzi klubu" }
+        val opp = if (f.home == u) f.away else f.home
+        val sit = TeamTalks.prematchSituation(lifecycle.clubLevel(world.club(u)), lifecycle.clubLevel(world.club(opp)), f.home == u && !f.neutral)
+        val out = TeamTalks.evaluate(talk, sit, motivation(), career.effectiveness(), Random(world.seed * 7919L + f.id * 13L))
+        prematchTalkFactor = out.factor
+        prematchTalkReaction = "Sytuacja: ${sit.label}. ${out.reaction}"
+        return prematchTalkReaction!!
+    }
+
+    /** Odprawa w przerwie meczu na żywo: wynik zastępuje efekt odprawy przed meczem (stosuje go widok meczu). */
+    fun halftimeTalk(fixtureId: Int, talk: TeamTalk, goalsFor: Int, goalsAgainst: Int): TalkOutcome {
+        val sit = TeamTalks.halftimeSituation(goalsFor, goalsAgainst)
+        val out = TeamTalks.evaluate(talk, sit, motivation(), career.effectiveness(), Random(world.seed * 104_723L + fixtureId * 31L + 7))
+        return TalkOutcome(out.factor, "Sytuacja: ${sit.label}. ${out.reaction}")
+    }
+
     /**
      * Proponowany skład gracza pod jego ustawienie i instrukcje: jedenastka (w kolejności slotów) i ławka.
      * Ekran przedmeczowy pokazuje go i pozwala zamieniać zawodników; zmieniony skład trafia do [userSheet].
@@ -943,6 +991,8 @@ class Game(
                     instructions = if (f.away == user) userInstructions else TeamInstructions())
                 val isUser = user != null && (f.home == user || f.away == user)
                 if (isUser) userSheet?.let { if (f.home == user) hs = it else aws = it }
+                hs = managed(hs, f.home)
+                aws = managed(aws, f.away)
                 val handler = userMatchHandler
                 val r = when {
                     isUser && handler != null -> handler(f, hs, aws, seed)
@@ -955,11 +1005,11 @@ class Game(
             }
             SimLevel.INTERMEDIATE -> {
                 val rng = Random(seed)
-                val (hg, ag) = quick.score(strength(home.eleven), strength(away.eleven), rng)
+                val (hg, ag) = quick.score(strength(home.eleven) * managerFactor(f.home), strength(away.eleven) * managerFactor(f.away), rng)
                 Outcome(f, level, hg, ag, intermediateLines(home, hg, rng) + intermediateLines(away, ag, rng))
             }
             SimLevel.BACKGROUND -> {
-                val (hg, ag) = quick.score(strength(home.eleven), strength(away.eleven), Random(seed))
+                val (hg, ag) = quick.score(strength(home.eleven) * managerFactor(f.home), strength(away.eleven) * managerFactor(f.away), Random(seed))
                 // Tło: tylko minuty (dla treningu), bez kartek i urazów.
                 Outcome(f, level, hg, ag, (home.eleven + away.eleven).map { Entry(it.id, 90, 0, 0, Double.NaN) })
             }

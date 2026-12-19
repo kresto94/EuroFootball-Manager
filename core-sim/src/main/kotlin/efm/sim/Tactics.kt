@@ -122,6 +122,12 @@ class TeamSheet(
     val orders: List<MatchOrder> = emptyList(),
     /** Asystent sam robi zmiany (zmęczenie, wynik) i zmienia nastawienie. Kontuzje zmienia zawsze. */
     val autoManage: Boolean = true,
+    /** Wpływ menedżera (Taktyka, język): mnożnik atrybutów całej drużyny, ok. 0,97–1,02. */
+    val managerFactor: Double = 1.0,
+    /** Odprawa przed meczem: mnożnik atrybutów do przerwy (odprawa w przerwie go zastępuje). */
+    val talkFactor: Double = 1.0,
+    /** Dyscyplina menedżera: mnożnik szansy na żółtą kartkę, ok. 0,8–1,2. */
+    val cardFactor: Double = 1.0,
 ) {
     init { require(players.size == 11) }
 }

@@ -1,6 +1,8 @@
 package efm.app
 
 import efm.model.Player
+import efm.season.TalkOutcome
+import efm.season.TeamTalk
 import efm.sim.EventType
 import efm.sim.LiveMatch
 import efm.sim.MatchEngine
@@ -68,6 +70,12 @@ class LiveSession(
     /** Do końca bez rysowania. */
     @Volatile var instant: Boolean = false
 
+    /** Odprawa w przerwie (null = mecz bez odprawy, np. reprezentacja): talk, gole drużyny gracza, gole rywala. */
+    var halftimeTalk: ((TeamTalk, Int, Int) -> TalkOutcome)? = null
+    /** Przerwa: mecz stoi i czeka na odprawę gracza. */
+    @Volatile var halfTimeWaiting: Boolean = false
+        private set
+
     private val numbers = HashMap<Int, Int>()
     private val live: LiveMatch = engine.start(home, away, seed, SimMode.FULL, this)
     private val commands = ConcurrentLinkedQueue<(LiveMatch) -> Unit>()
@@ -106,6 +114,20 @@ class LiveSession(
         commands += { m -> onResult(m.substitute(userTeam, outId, inId)) }
     }
 
+    /** Odprawa w przerwie: efekt zastępuje odprawę przed meczem; mecz rusza dalej. Zwraca reakcję drużyny. */
+    fun giveHalftimeTalk(t: TeamTalk): String {
+        val (own, other) = if (userTeam == 0) score else score.second to score.first
+        val out = checkNotNull(halftimeTalk)(t, own, other)
+        commands += { m -> m.teamTalk(userTeam, out.factor) }
+        resumeAfterHalftime()
+        return out.reaction
+    }
+
+    fun resumeAfterHalftime() {
+        halfTimeWaiting = false
+        paused = false
+    }
+
     fun setMentality(value: Int) {
         commands += { m -> m.setInstructions(userTeam, m.instructions(userTeam).copy(mentality = value)) }
     }
@@ -132,7 +154,7 @@ class LiveSession(
                 }
                 val target = anchorGame + (System.nanoTime() - anchorReal) / 1e9 * speed
                 var steps = 0
-                while (live.second < target && !live.finished && steps < 600) {
+                while (live.second < target && !live.finished && steps < 600 && !paused) {
                     live.advance(0.1)
                     steps++
                 }
@@ -173,6 +195,11 @@ class LiveSession(
     override fun onEvent(event: MatchEvent) {
         events = events + event
         if (event.type == EventType.GOAL) score = live.score
+        if (event.type == EventType.HALF_TIME && !instant && halftimeTalk != null) {
+            score = live.score
+            halfTimeWaiting = true
+            paused = true
+        }
     }
 
     fun number(playerId: Int): Int = numbers[playerId] ?: 0

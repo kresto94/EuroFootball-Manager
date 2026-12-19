@@ -185,7 +185,8 @@ class MoraleSystem(private val game: Game) {
         if (talkWait(p) > 0) return "${p.name} nie chce teraz kolejnej rozmowy (za ${talkWait(p)} dni)."
         talkCooldown[p.id] = game.date.toEpochDay() + 14
         val motivation = game.userManager?.get(StaffAttr.MOTIVATION) ?: 10
-        val chance = (0.45 + (motivation - 10) * 0.03 + (p[Hidden.PROFESSIONALISM] - 10) * 0.01).coerceIn(0.15, 0.9)
+        // Bez znajomości języka kraju klubu rozmowa jest mniej skuteczna (80%).
+        val chance = ((0.45 + (motivation - 10) * 0.03 + (p[Hidden.PROFESSIONALISM] - 10) * 0.01) * game.career.effectiveness()).coerceIn(0.15, 0.9)
         return when (kind) {
             MoraleTalk.PRAISE -> {
                 if (p.form >= 7 || p.morale >= 4.5) { p.morale = (p.morale + 0.4).coerceAtMost(7.0); "${p.name} cieszy się z pochwały." }

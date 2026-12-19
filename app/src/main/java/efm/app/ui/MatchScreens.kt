@@ -84,6 +84,14 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
                     style = MaterialTheme.typography.bodySmall)
             }
             if (editable) {
+                var talkText by remember { mutableStateOf(g.prematchTalkReaction) }
+                val said = talkText
+                if (said == null) {
+                    Text("Odprawa przed meczem", style = MaterialTheme.typography.titleSmall)
+                    ChipRow(efm.season.TeamTalk.entries.filter { it.prematch }, null as efm.season.TeamTalk?, { it?.label ?: "" }) { t ->
+                        if (t != null) talkText = g.prematchTalk(f!!, t)
+                    }
+                } else Text("Odprawa: $said", style = MaterialTheme.typography.bodySmall)
                 ChipRow(Formation.ALL, Formation.ALL.firstOrNull { it.name == formation.name } ?: formation, { it.name }) { formation = it }
                 LineupEditor(state!!, formation, manual, onReset = { g.setUserLineup(null, null); manual = false; reload++ }, Modifier.weight(1f))
             } else Spacer(Modifier.weight(1f))

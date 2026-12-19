@@ -796,6 +796,25 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 - **Historia**: kluby i reprezentacje z bilansem, trofea (mistrzostwa, awanse, puchary), osiągnięcia (np. trofea w 3 krajach, 10 trofeów).
 - **Jeszcze nie działa**: atrybuty menedżera (poza Negocjacjami) i skuteczność 80% nie wpływają na mecz; brak interfejsu.
 
+### Wpływ menedżera na mecz (stan implementacji)
+
+- **Taktyka** menedżera mnoży atrybuty całej drużyny od 0,982 (1) do 1,02 (20); działa dla wszystkich klubów i we wszystkich trybach symulacji. Klub bez menedżera: 0,99. W teście 40 meczów skrajności (1,02 wobec 0,98) dały ok. 0,45 gola różnicy na mecz; typowa różnica w jednej lidze jest kilka razy mniejsza.
+- **Dyscyplina** zmienia szansę na żółtą kartkę od +18% (1) do −18% (20).
+- **Motywacja** decyduje o sile odpraw i skuteczności rozmów z zawodnikami.
+- **Język**: menedżer gracza bez znajomości języka kraju klubu ma 80% wpływu Taktyki, dodatkowo −1% siły, a odprawy i rozmowy działają w 80%.
+- **Odprawy** (jedna przed meczem na ekranie przedmeczowym, jedna w przerwie meczu na żywo – mecz sam staje w przerwie):
+
+| Sytuacja | Trafione (+2) | Dobre (+1) | Chybione |
+| --- | --- | --- | --- |
+| Faworyt | Spokojnie | Zmotywuj, Wymagam zwycięstwa | Bez presji (−1) |
+| Mecz wyrównany | Zmotywuj | Spokojnie | – |
+| Słabszy | Zmotywuj, Bez presji | – | Wymagam zwycięstwa (−2) |
+| Prowadzenie (przerwa) | Pochwal | Spokojnie, Zmotywuj | Wymagam (−1), Skrytykuj (−2) |
+| Remis (przerwa) | Zmotywuj | Wymagam, Pochwal | – |
+| Przegrywacie (przerwa) | Zmotywuj, Skrytykuj | Wymagam | Pochwal (−2) |
+
+Efekt: mnożnik atrybutów ±0,8% na punkt × jakość (0,6 przy Motywacji 1, 1,4 przy 20, × 0,8 bez języka), czyli do ok. ±2,2%. Co siódma odprawa wypada o punkt gorzej. Odprawa w przerwie zastępuje efekt odprawy przed meczem. Faworyt i słabszy: różnica poziomu klubów większa niż 5 pkt (gospodarz +2).
+
 ## Upływ czasu
 
 Przycisk „Dalej” działa jak w FM: przewija grę dzień po dniu, aż do najbliższego zdarzenia, które wymaga decyzji gracza. Bez takich zdarzeń leci nawet kilka tygodni naraz (np. przerwa zimowa).

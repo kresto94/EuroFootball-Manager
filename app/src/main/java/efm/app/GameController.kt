@@ -222,17 +222,20 @@ class GameController(private val dir: File) {
     fun playMatch(watch: Boolean, sheet: TeamSheet?) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
         val g = checkNotNull(game)
         var outcome: Screen.Result? = null
-        fun handler(title: String, userIsHome: Boolean): (TeamSheet, TeamSheet, Long) -> MatchResult = { hs, aws, seed ->
+        fun handler(title: String, userIsHome: Boolean, talk: ((efm.season.TeamTalk, Int, Int) -> efm.season.TalkOutcome)?): (TeamSheet, TeamSheet, Long) -> MatchResult = { hs, aws, seed ->
             val userTeam = if (userIsHome) 0 else 1
             val r = if (watch) {
                 val session = LiveSession(engine, hs, aws, seed, userTeam, title, teamColor(g, hs.name, true), teamColor(g, aws.name, false))
+                session.halftimeTalk = talk
                 session.runBlocking { scope.launch { screen.value = Screen.Live(session) } }
             } else engine.play(hs, aws, seed, SimMode.FULL)
             outcome = Screen.Result(title, r, userTeam)
             r
         }
-        g.userMatchHandler = { f, hs, aws, seed -> handler(fixtureTitle(g, f), f.home == g.userClubId)(hs, aws, seed) }
-        g.national.userMatchHandler = { f, hs, aws, seed -> handler("${f.comp.label}: ${f.stage}", f.home == g.national.userTeam)(hs, aws, seed) }
+        g.userMatchHandler = { f, hs, aws, seed ->
+            handler(fixtureTitle(g, f), f.home == g.userClubId) { t, gf, ga -> g.halftimeTalk(f.id, t, gf, ga) }(hs, aws, seed)
+        }
+        g.national.userMatchHandler = { f, hs, aws, seed -> handler("${f.comp.label}: ${f.stage}", f.home == g.national.userTeam, null)(hs, aws, seed) }
         g.userSheet = sheet
         val stop = try {
             g.continueGame(1)

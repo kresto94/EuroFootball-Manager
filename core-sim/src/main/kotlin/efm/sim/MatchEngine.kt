@@ -85,6 +85,9 @@ class LiveMatch internal constructor(private val sim: Sim) {
     fun substitute(team: Int, outPlayerId: Int, inPlayerId: Int): Boolean = sim.queueSub(team, outPlayerId, inPlayerId)
 
     fun setInstructions(team: Int, instructions: TeamInstructions) = sim.setInstructions(team, instructions, live = true)
+
+    /** Odprawa (np. w przerwie): nowy mnożnik atrybutów drużyny w miejsce poprzedniej odprawy. */
+    fun teamTalk(team: Int, factor: Double) = sim.teamTalk(team, factor)
     fun instructions(team: Int): TeamInstructions = sim.instructionsOf(team)
 
     /** Zawodnik w slocie 0..21 (0–10 gospodarze, 11–21 goście, kolejność ramek [MatchObserver.onFrame]); po zmianie slot zajmuje wchodzący. */
@@ -107,6 +110,8 @@ internal class Sim(
     private val observer: MatchObserver?,
 ) {
     private val sheets = arrayOf(home, away)
+    /** Bieżący efekt odprawy każdej drużyny. */
+    private val talk = doubleArrayOf(home.talkFactor, away.talkFactor)
     private val n = 22
     private val people: Array<Player> = (home.players + away.players).toTypedArray()
     private val benches = arrayOf(home.bench.toMutableList(), away.bench.toMutableList())
@@ -206,7 +211,7 @@ internal class Sim(
 
     private fun loadPlayer(i: Int, p: Player) {
         people[i] = p
-        val boost = if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0
+        val boost = (if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0) * sheets[team(i)].managerFactor * talk[team(i)]
         // Forma 1..10 -> 0,87..1,08; morale 1..7 -> 0,96..1,04 (4 = bez zmian).
         val formFactor = (0.85 + 0.023 * p.form) * (0.96 + (p.morale.coerceIn(1.0, 7.0) - 1.0) / 6.0 * 0.08)
         for (attr in Attr.entries) a[attr.ordinal][i] = (p[attr] + shift[attr.ordinal]).coerceIn(1.0, 25.0) * boost * formFactor
@@ -321,6 +326,12 @@ internal class Sim(
         giveBall(taker)
         decisionTimer = 0.5
         emit(EventType.KICKOFF, kickingTeam, null, "Rozpoczęcie gry: ${sheets[kickingTeam].name}.")
+    }
+
+    fun teamTalk(t: Int, factor: Double) {
+        val k = factor / talk[t]
+        talk[t] = factor
+        for (i in t * 11 until t * 11 + 11) for (arr in a) arr[i] *= k
     }
 
     private fun halfTime() {
@@ -683,6 +694,7 @@ internal class Sim(
         p += (10.0 - attr(Attr.TACKLING, fouler)) * 0.006
         // Zawodnik z żółtą kartką gra ostrożniej.
         if (acc(fouler).yellow > 0) p *= 0.45
+        p *= sheets[team(fouler)].cardFactor
         return p.coerceIn(0.03, 0.9)
     }
 
