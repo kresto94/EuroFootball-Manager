@@ -29,6 +29,8 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 22. Reprezentacja: brak dowołań w trakcie okna – kontuzjowanego powołanego nikt nie zastępuje (gdy w kadrze zostaje mniej niż 16 zdolnych do gry, asystent dobiera zawodników spoza kadry).
 23. Reprezentacja: gracz ustawia tylko formację i skład; instrukcji zespołowych i poleceń warunkowych dla kadry nie ma (gra z domyślnymi).
 24. Reprezentacja: powołania nie wpływają na morale zawodników ani nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika).
+25. Mecz na żywo: zmiana ustawienia tylko między 3 formacjami; AI nigdy nie zmienia ustawienia w trakcie meczu (tylko nastawienie i zmiany).
+26. „Tylko akcje”: klipy wybierane po rodzaju zdarzenia (każdy strzał), bez oceny groźności akcji; przy wielu strzałach mecz trwa dłużej (do ok. 4 minut).
 
 ## Aplikacja
 
@@ -36,6 +38,8 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 18. Nowa gra nadpisuje poprzedni zapis (jeden slot, brak kopii).
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
+27. Powtórki: numery i obecność zawodników na boisku są z chwili oglądania, nie z chwili akcji (po zmianie w powtórce widać numer zmiennika); brak zwolnionego tempa i przybliżenia.
+28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania).
 
 ## Wydajność
 

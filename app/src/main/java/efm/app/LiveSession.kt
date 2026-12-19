@@ -11,6 +11,8 @@ import efm.sim.MatchObserver
 import efm.sim.MatchResult
 import efm.sim.SimMode
 import efm.sim.TeamSheet
+import efm.sim.TeamStats
+import efm.sim.Formation
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 
@@ -33,7 +35,12 @@ class LiveSession(
 ) : MatchObserver {
 
     /** Pozycje w metrach (boisko 105 × 68), sloty 0–10 gospodarze, 11–21 goście. */
-    class Frame(val second: Double, val xs: FloatArray, val ys: FloatArray, val bx: Float, val by: Float, val bz: Float, val nanos: Long)
+    class Frame(val second: Double, val xs: FloatArray, val ys: FloatArray, val bx: Float, val by: Float, val bz: Float, val nanos: Long, val owner: Int = -1) {
+        fun at(n: Long) = Frame(second, xs, ys, bx, by, bz, n, owner)
+    }
+
+    /** Klip do powtórki: ramki od ok. 10 s przed zdarzeniem do ok. 2,5 s po nim. */
+    class Clip(val label: String, val minute: Int, val team: Int, val goal: Boolean, val frames: List<Frame>)
 
     /** Stan slotu dla rysowania i listy zawodników. */
     data class SlotInfo(val playerId: Int, val number: Int, val name: String, val active: Boolean, val condition: Double)
@@ -70,6 +77,31 @@ class LiveSession(
     /** Do końca bez rysowania. */
     @Volatile var instant: Boolean = false
 
+    /**
+     * Tryb „Tylko akcje”: mecz liczy się bez rysowania, a ekran pokazuje tylko akcje bramkowe, strzały,
+     * karne i czerwone kartki (klipy z bufora ramek, odtwarzane 2× szybciej niż na żywo).
+     */
+    @Volatile var highlights: Boolean = false
+        set(value) { field = value; reanchor = true }
+    /** Trwa powtórka / klip: podpis do wyświetlenia; null = obraz na żywo. */
+    @Volatile var replayLabel: String? = null
+        private set
+    /** Gracz pomija bieżący klip. */
+    @Volatile var skipClip = false
+    /** Klipy goli (do powtórek w trakcie i po meczu). */
+    @Volatile var goalClips: List<Clip> = emptyList()
+        private set
+    /** Statystyki na żywo: gospodarze, goście (kopie). */
+    @Volatile var stats: Pair<TeamStats, TeamStats> = TeamStats() to TeamStats()
+        private set
+    @Volatile var formationName: String = ""
+        private set
+    @Volatile var pressing: Double = 0.5
+        private set
+    /** Sekunda meczu (także w trybie „Tylko akcje”, gdy ramki nie są pokazywane). */
+    @Volatile var clock: Double = 0.0
+        private set
+
     /** Odprawa w przerwie (null = mecz bez odprawy, np. reprezentacja): talk, gole drużyny gracza, gole rywala. */
     var halftimeTalk: ((TeamTalk, Int, Int) -> TalkOutcome)? = null
     /** Przerwa: mecz stoi i czeka na odprawę gracza. */
@@ -82,6 +114,13 @@ class LiveSession(
     private val closed = CountDownLatch(1)
     private var result: MatchResult? = null
     @Volatile private var reanchor = true
+
+    // Bufor ramek i klipy: tylko wątek meczu.
+    private class PendingClip(var label: String, val minute: Int, val team: Int, val from: Double, var to: Double, var goal: Boolean, var priority: Int)
+    private val buffer = ArrayDeque<Frame>()
+    private val pending = ArrayList<PendingClip>()
+    private val readyHighlights = ArrayDeque<Clip>()
+    private var lastLive: Frame? = null
 
     init {
         // Numery: pierwsza jedenastka 1–11 według slotów, rezerwowi od 12.
@@ -132,6 +171,42 @@ class LiveSession(
         commands += { m -> m.setInstructions(userTeam, m.instructions(userTeam).copy(mentality = value)) }
     }
 
+    fun setPressing(value: Double) {
+        commands += { m -> m.setInstructions(userTeam, m.instructions(userTeam).copy(pressing = value)) }
+    }
+
+    fun setFormation(f: Formation) {
+        commands += { m -> m.changeFormation(userTeam, f) }
+    }
+
+    /** Powtórka klipu (gola). W trakcie meczu odtwarza go wątek meczu, po meczu osobny wątek. */
+    fun replay(clip: Clip) {
+        if (replayLabel != null) return
+        if (simFinished) Thread({ playClip(clip, 1.0, "Powtórka") }, "efm-replay").start()
+        else commands += { _ -> playClip(clip, 1.0, "Powtórka") }
+    }
+
+    /** Odtwarza klip: publikuje ramki w tempie [speed] (sekundy gry na sekundę), potem wraca obraz na żywo. */
+    private fun playClip(clip: Clip, speed: Double, prefix: String) {
+        replayLabel = "$prefix · ${clip.minute}' ${clip.label}"
+        skipClip = false
+        val stepNanos = (100_000_000L / speed).toLong()
+        var prev: Frame? = null
+        for (f in clip.frames) {
+            if (skipClip || instant) break
+            val now = System.nanoTime()
+            val shown = f.at(now)
+            previous = prev ?: shown
+            current = shown
+            prev = shown
+            Thread.sleep(stepNanos / 1_000_000L, (stepNanos % 1_000_000L).toInt())
+        }
+        replayLabel = null
+        skipClip = false
+        lastLive?.let { previous = it.at(System.nanoTime()); current = previous }
+        reanchor = true
+    }
+
     private fun loop() {
         try {
             var anchorReal = System.nanoTime()
@@ -147,6 +222,13 @@ class LiveSession(
                     Thread.sleep(30)
                     continue
                 }
+                if (highlights) {
+                    val clip = readyHighlights.removeFirstOrNull()
+                    if (clip != null) { playClip(clip, 2.0, if (clip.goal) "Gol" else "Akcja"); continue }
+                    live.advance(1.0)
+                    continue
+                }
+                readyHighlights.clear()
                 if (reanchor) {
                     reanchor = false
                     anchorReal = System.nanoTime()
@@ -160,6 +242,9 @@ class LiveSession(
                 }
                 if (steps == 0) Thread.sleep(4)
             }
+            cutClips(Double.MAX_VALUE)
+            // Ostatnie akcje meczu w trybie „Tylko akcje”.
+            while (highlights && !instant) playClip(readyHighlights.removeFirstOrNull() ?: break, 2.0, "Akcja")
             refresh()
             result = live.result()
         } catch (e: Throwable) {
@@ -167,6 +252,20 @@ class LiveSession(
             closed.countDown()
         } finally {
             simFinished = true
+        }
+    }
+
+    /** Tnie z bufora klipy, których koniec już minął (wątek meczu). */
+    private fun cutClips(upTo: Double) {
+        val done = pending.filter { it.to <= upTo }
+        if (done.isEmpty()) return
+        pending.removeAll(done.toSet())
+        for (p in done) {
+            val frames = buffer.filter { it.second >= p.from && it.second <= p.to }
+            if (frames.size < 5) continue
+            val clip = Clip(p.label, p.minute, p.team, p.goal, frames)
+            if (p.goal) goalClips = goalClips + clip
+            if (highlights) readyHighlights.addLast(clip)
         }
     }
 
@@ -178,6 +277,10 @@ class LiveSession(
         bench = live.bench(userTeam)
         subsLeft = live.substitutionsLeft(userTeam)
         mentality = live.instructions(userTeam).mentality
+        pressing = live.instructions(userTeam).pressing
+        formationName = live.formation(userTeam).name
+        stats = live.stats(0).copy() to live.stats(1).copy()
+        clock = live.second
         ballOwner = live.ballOwner
         score = live.score
     }
@@ -187,7 +290,12 @@ class LiveSession(
     override fun onFrame(second: Double, xs: DoubleArray, ys: DoubleArray, ballX: Double, ballY: Double, ballZ: Double) {
         if (instant) return
         val f = Frame(second, FloatArray(22) { xs[it].toFloat() }, FloatArray(22) { ys[it].toFloat() },
-            ballX.toFloat(), ballY.toFloat(), ballZ.toFloat(), System.nanoTime())
+            ballX.toFloat(), ballY.toFloat(), ballZ.toFloat(), System.nanoTime(), live.ballOwner)
+        buffer.addLast(f)
+        while (buffer.size > BUFFER_FRAMES) buffer.removeFirst()
+        lastLive = f
+        cutClips(second)
+        if (highlights) return
         previous = current
         current = f
     }
@@ -195,6 +303,17 @@ class LiveSession(
     override fun onEvent(event: MatchEvent) {
         events = events + event
         if (event.type == EventType.GOAL) score = live.score
+        val priority = CLIP_PRIORITY[event.type]
+        if (priority != null && !instant) {
+            val last = pending.lastOrNull()
+            if (last != null && last.to >= event.second - 3.0) {
+                // Ta sama akcja (dobitka, rzut karny po faulu): klip się wydłuża, podpis bierze ważniejsze zdarzenie.
+                last.to = event.second + 2.5
+                if (priority >= last.priority) { last.label = event.text; last.priority = priority }
+                last.goal = last.goal || event.type == EventType.GOAL
+            } else pending += PendingClip(event.text, event.minute, event.team, event.second - 10.0, event.second + 2.5,
+                event.type == EventType.GOAL, priority)
+        }
         if (event.type == EventType.HALF_TIME && !instant && halftimeTalk != null) {
             score = live.score
             halfTimeWaiting = true
@@ -203,4 +322,13 @@ class LiveSession(
     }
 
     fun number(playerId: Int): Int = numbers[playerId] ?: 0
+
+    companion object {
+        /** 14 s ramek co 0,1 s. */
+        private const val BUFFER_FRAMES = 140
+        /** Zdarzenia, które tworzą klip, i ich waga (podpis klipu bierze najważniejsze). */
+        private val CLIP_PRIORITY = mapOf(
+            EventType.MISS to 1, EventType.SAVE to 2, EventType.RED_CARD to 3, EventType.PENALTY to 3, EventType.GOAL to 4,
+        )
+    }
 }

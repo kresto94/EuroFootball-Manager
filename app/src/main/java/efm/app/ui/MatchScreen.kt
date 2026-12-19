@@ -10,6 +10,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,6 +74,8 @@ private data class Hud(
     val finished: Boolean,
     val subsLeft: Int,
     val mentality: Int,
+    val replay: String?,
+    val goalClips: Int,
 )
 
 /**
@@ -83,7 +86,10 @@ private data class Hud(
 @Composable
 fun MatchScreen(c: GameController, s: LiveSession) {
     var nanos by remember { mutableLongStateOf(0L) }
-    var hud by remember { mutableStateOf(Hud(1, 0 to 0, emptyList(), null, false, 0, 3)) }
+    var hud by remember { mutableStateOf(Hud(1, 0 to 0, emptyList(), null, false, 0, 3, null, 0)) }
+    var statsDialog by remember { mutableStateOf(false) }
+    var replayDialog by remember { mutableStateOf(false) }
+    var highlights by remember { mutableStateOf(s.highlights) }
     var showControls by remember { mutableStateOf(true) }
     var subDialog by remember { mutableStateOf(false) }
     var tacticsDialog by remember { mutableStateOf(false) }
@@ -99,19 +105,20 @@ fun MatchScreen(c: GameController, s: LiveSession) {
         while (true) {
             val events = s.events
             if (events.size > seen) {
-                events.subList(seen, events.size).lastOrNull { it.type in BANNER }?.let { banner = it; bannerUntil = System.nanoTime() + 3_500_000_000L }
+                events.subList(seen, events.size).lastOrNull { it.type in BANNER && (!s.highlights || it.type == EventType.HALF_TIME) }?.let { banner = it; bannerUntil = System.nanoTime() + 3_500_000_000L }
                 seen = events.size
             }
             if (System.nanoTime() > bannerUntil) banner = null
-            val cur = s.current
             hud = Hud(
-                minute = cur?.let { (it.second / 60).toInt() + 1 }?.coerceAtMost(90) ?: 1,
+                minute = ((s.clock / 60).toInt() + 1).coerceAtMost(90),
                 score = s.score,
                 lastEvents = events.filter { it.type in KEY_EVENTS || it.type == EventType.TACTICS }.takeLast(6),
                 banner = banner,
                 finished = s.simFinished,
                 subsLeft = s.subsLeft,
                 mentality = s.mentality,
+                replay = s.replayLabel,
+                goalClips = s.goalClips.size,
             )
             halftime = s.halfTimeWaiting
             s.error?.let { c.toast("Błąd meczu: ${it.message}") }
@@ -149,23 +156,38 @@ fun MatchScreen(c: GameController, s: LiveSession) {
 
     val controls: @Composable () -> Unit = {
         Column(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xCC0F1A14)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (hud.replay != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(hud.replay!!, Modifier.weight(1f), color = Gold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                    TextButton({ s.skipClip = true }) { Text("Pomiń") }
+                }
+            }
             if (hud.finished) {
                 Text("Koniec meczu ${hud.score.first}:${hud.score.second}", fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton({ statsDialog = true }) { Text("Statystyki") }
+                    OutlinedButton({ replayDialog = true }, enabled = hud.goalClips > 0) { Text("Powtórki goli") }
+                }
                 Button({ c.leaveLive(s) }, Modifier.fillMaxWidth()) { Text("Zakończ") }
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     item {
                         FilterChip(paused, { paused = !paused; s.paused = paused }, label = { Text(if (paused) "▶ Wznów" else "❚❚ Pauza") })
                     }
-                    SPEEDS.forEach { (v, label) ->
+                    item { FilterChip(highlights, { highlights = !highlights; s.highlights = highlights }, label = { Text("Tylko akcje") }) }
+                    if (!highlights) SPEEDS.forEach { (v, label) ->
                         item { FilterChip(speedLabel == label, { s.speed = v; speedLabel = label }, label = { Text(label) }) }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton({ subDialog = true }, enabled = hud.subsLeft > 0) { Text("Zmiany (${hud.subsLeft})") }
-                    OutlinedButton({ tacticsDialog = true }) { Text("Nastawienie") }
+                    OutlinedButton({ tacticsDialog = true }) { Text("Taktyka") }
+                    OutlinedButton({ statsDialog = true }) { Text("Statystyki") }
+                    if (hud.goalClips > 0) OutlinedButton({ replayDialog = true }, enabled = hud.replay == null) { Text("Powtórki") }
                     TextButton({ s.instant = true }) { Text("Do końca") }
                 }
+                if (highlights && hud.replay == null) Text("Tylko akcje: mecz biegnie w tle, ${hud.minute}. minuta…", style = MaterialTheme.typography.bodySmall, color = Muted)
             }
         }
     }
@@ -219,20 +241,97 @@ fun MatchScreen(c: GameController, s: LiveSession) {
         },
         confirmButton = { TextButton({ s.resumeAfterHalftime(); halftime = false }) { Text("Bez odprawy") } },
     )
-    if (tacticsDialog) AlertDialog(
-        onDismissRequest = { tacticsDialog = false },
-        title = { Text("Nastawienie drużyny") },
+    if (tacticsDialog) TacticsDialog(s, hud.mentality) { tacticsDialog = false }
+    if (statsDialog) StatsDialog(s) { statsDialog = false }
+    if (replayDialog) AlertDialog(
+        onDismissRequest = { replayDialog = false },
+        title = { Text("Powtórki goli") },
         text = {
-            Column {
-                MENTALITY.forEachIndexed { i, label ->
-                    TextButton({ s.setMentality(i + 1); tacticsDialog = false }) {
-                        Text(label, fontWeight = if (hud.mentality == i + 1) FontWeight.Bold else null, color = if (hud.mentality == i + 1) Gold else Color.Unspecified)
-                    }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                s.goalClips.forEach { clip ->
+                    TextButton({ s.replay(clip); replayDialog = false }) { Text("${clip.minute}'  ${clip.label}") }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton({ tacticsDialog = false }) { Text("Zamknij") } },
+        dismissButton = { TextButton({ replayDialog = false }) { Text("Zamknij") } },
+    )
+}
+
+private val PRESSING = listOf(0.25 to "Niski", 0.5 to "Średni", 0.8 to "Wysoki")
+
+/** Taktyka w trakcie meczu: nastawienie, pressing i ustawienie (zmiana ustawienia przydziela nowe role od razu). */
+@Composable
+private fun TacticsDialog(s: LiveSession, mentality: Int, onClose: () -> Unit) {
+    var m by remember { mutableIntStateOf(mentality) }
+    var press by remember { mutableStateOf(PRESSING.minBy { abs(it.first - s.pressing) }.first) }
+    var formation by remember { mutableStateOf(s.formationName) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Taktyka") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Nastawienie", style = MaterialTheme.typography.titleSmall)
+                MENTALITY.forEachIndexed { i, label ->
+                    FilterChip(m == i + 1, { m = i + 1 }, label = { Text(label) })
+                }
+                Text("Pressing", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PRESSING.forEach { (v, label) -> FilterChip(press == v, { press = v }, label = { Text(label) }) }
+                }
+                Text("Ustawienie", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    efm.sim.Formation.ALL.forEach { f -> FilterChip(formation == f.name, { formation = f.name }, label = { Text(f.name) }) }
+                }
+            }
+        },
+        confirmButton = {
+            Button({
+                if (m != mentality) s.setMentality(m)
+                if (abs(press - s.pressing) > 0.01) s.setPressing(press)
+                if (formation != s.formationName) efm.sim.Formation.ALL.firstOrNull { it.name == formation }?.let { s.setFormation(it) }
+                onClose()
+            }) { Text("Zastosuj") }
+        },
+        dismissButton = { TextButton(onClose) { Text("Anuluj") } },
+    )
+}
+
+/** Statystyki na żywo (odświeżane co pół sekundy). */
+@Composable
+private fun StatsDialog(s: LiveSession, onClose: () -> Unit) {
+    var st by remember { mutableStateOf(s.stats) }
+    LaunchedEffect(s) { while (true) { st = s.stats; kotlinx.coroutines.delay(500) } }
+    val (h, a) = st
+    val poss = if (h.possessionSeconds + a.possessionSeconds > 0) h.possessionSeconds / (h.possessionSeconds + a.possessionSeconds) else 0.5
+    fun pct(done: Int, all: Int) = if (all == 0) "–" else "${done * 100 / all}%"
+    val rows = listOf(
+        Triple("Posiadanie piłki", "${(poss * 100).toInt()}%", "${100 - (poss * 100).toInt()}%"),
+        Triple("Strzały (celne)", "${h.shots} (${h.shotsOnTarget})", "${a.shots} (${a.shotsOnTarget})"),
+        Triple("Oczekiwane gole (xG)", "%.2f".format(h.xg), "%.2f".format(a.xg)),
+        Triple("Podania (celne)", "${h.passes} (${pct(h.passesCompleted, h.passes)})", "${a.passes} (${pct(a.passesCompleted, a.passes)})"),
+        Triple("Odbiory", "${h.tacklesWon}", "${a.tacklesWon}"),
+        Triple("Rzuty rożne", "${h.corners}", "${a.corners}"),
+        Triple("Faule", "${h.fouls}", "${a.fouls}"),
+        Triple("Spalone", "${h.offsides}", "${a.offsides}"),
+        Triple("Kartki (ż/cz)", "${h.yellowCards}/${h.redCards}", "${a.yellowCards}/${a.redCards}"),
+        Triple("Zmiany", "${h.substitutions}", "${a.substitutions}"),
+    )
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("${s.home.name} – ${s.away.name}", maxLines = 2) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                rows.forEach { (label, hv, av) ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(hv, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                        Text(label, Modifier.weight(2f), style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        Text(av, Modifier.weight(1f), fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Zamknij") } },
     )
 }
 
@@ -337,7 +436,7 @@ private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, away
         val p = pt(x, y)
         drawCircle(Color(0x66000000), radius, p + Offset(radius * 0.15f, radius * 0.2f))
         drawCircle(color, radius, p)
-        drawCircle(if (i == s.ballOwner) Gold else Color(0x99000000), radius, p, style = Stroke(if (i == s.ballOwner) radius * 0.28f else radius * 0.12f))
+        drawCircle(if (i == cur.owner) Gold else Color(0x99000000), radius, p, style = Stroke(if (i == cur.owner) radius * 0.28f else radius * 0.12f))
         val lum = 0.3f * color.red + 0.59f * color.green + 0.11f * color.blue
         numberPaint.color = (if (lum > 0.55f) Color.Black else Color.White).toArgb()
         drawIntoCanvas { it.nativeCanvas.drawText("${info.number}", p.x, p.y + numberPaint.textSize * 0.36f, numberPaint) }

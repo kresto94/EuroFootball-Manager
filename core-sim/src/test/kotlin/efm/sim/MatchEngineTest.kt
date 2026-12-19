@@ -81,6 +81,21 @@ class MatchEngineTest {
     }
 
     @Test
+    fun `zmiana ustawienia na zywo przydziela nowe role i mecz trwa dalej`() {
+        val live = engine.start(sheet(0, auto = false), sheet(1, auto = false), seed = 9, mode = SimMode.FULL)
+        live.advance(30 * 60.0)
+        val target = Formation.ALL.first { it.name != Formation.F4231.name }
+        live.changeFormation(0, target)
+        assertEquals(target.name, live.formation(0).name)
+        live.setInstructions(0, live.instructions(0).copy(pressing = 0.85))
+        live.runToEnd()
+        val r = live.result()
+        assertTrue(r.events.any { it.type == EventType.TACTICS && target.name in it.text })
+        assertTrue(r.events.any { it.type == EventType.TACTICS && "pressing" in it.text })
+        assertTrue(r.home.shots + r.away.shots > 5)
+    }
+
+    @Test
     fun `polecenie przedmeczowe wykonuje sie po 60 minucie`() {
         val base = sheet(0, auto = false)
         val out = base.players[9]

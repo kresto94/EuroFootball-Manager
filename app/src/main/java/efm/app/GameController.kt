@@ -235,7 +235,7 @@ class GameController(private val dir: File) {
         return null
     }
 
-    fun playMatch(watch: Boolean, sheet: TeamSheet?, national: Boolean = false) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
+    fun playMatch(watch: Boolean, sheet: TeamSheet?, national: Boolean = false, highlights: Boolean = false) = work(if (watch) "Mecz…" else "Mecz: symulacja…") {
         val g = checkNotNull(game)
         var outcome: Screen.Result? = null
         fun handler(title: String, userIsHome: Boolean, talk: ((efm.season.TeamTalk, Int, Int) -> efm.season.TalkOutcome)?): (TeamSheet, TeamSheet, Long) -> MatchResult = { hs, aws, seed ->
@@ -243,6 +243,7 @@ class GameController(private val dir: File) {
             val r = if (watch) {
                 val session = LiveSession(engine, hs, aws, seed, userTeam, title, teamColor(g, hs.name, true), teamColor(g, aws.name, false))
                 session.halftimeTalk = talk
+                session.highlights = highlights
                 session.runBlocking { scope.launch { screen.value = Screen.Live(session) } }
             } else engine.play(hs, aws, seed, SimMode.FULL)
             outcome = Screen.Result(title, r, userTeam)

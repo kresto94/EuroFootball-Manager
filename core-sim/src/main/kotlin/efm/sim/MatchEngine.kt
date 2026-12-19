@@ -85,6 +85,9 @@ class LiveMatch internal constructor(private val sim: Sim) {
     fun substitute(team: Int, outPlayerId: Int, inPlayerId: Int): Boolean = sim.queueSub(team, outPlayerId, inPlayerId)
 
     fun setInstructions(team: Int, instructions: TeamInstructions) = sim.setInstructions(team, instructions, live = true)
+    /** Zmiana ustawienia w trakcie meczu (zawodnicy z pola dostają nowe role). */
+    fun changeFormation(team: Int, formation: Formation) = sim.changeFormation(team, formation)
+    fun formation(team: Int): Formation = sim.formationOf(team)
 
     /** Odprawa (np. w przerwie): nowy mnożnik atrybutów drużyny w miejsce poprzedniej odprawy. */
     fun teamTalk(team: Int, factor: Double) = sim.teamTalk(team, factor)
@@ -112,6 +115,11 @@ internal class Sim(
     private val sheets = arrayOf(home, away)
     /** Bieżący efekt odprawy każdej drużyny. */
     private val talk = doubleArrayOf(home.talkFactor, away.talkFactor)
+    /** Ustawienie i mapa taktyczna drużyn (zmienne w trakcie meczu). */
+    private val formations = arrayOf(home.formation, away.formation)
+    private val maps = arrayOf(home.map, away.map)
+    /** Slot ustawienia zawodnika [i] (po zmianie ustawienia zawodnicy dostają nowe role; bramkarz zawsze 0). */
+    private val role = IntArray(22) { it % 11 }
     private val n = 22
     private val people: Array<Player> = (home.players + away.players).toTypedArray()
     private val benches = arrayOf(home.bench.toMutableList(), away.bench.toMutableList())
@@ -312,7 +320,7 @@ internal class Sim(
         for (i in 0 until n) {
             if (!active[i]) continue
             val t = team(i)
-            val s = sheets[t].formation.slots[slot(i)]
+            val s = formations[t].slots[role[i]]
             val rx = min(s.x * 0.6, 0.47)
             x[i] = absX(t, rx)
             y[i] = absY(t, s.y)
@@ -430,7 +438,6 @@ internal class Sim(
     private fun computeTargets() {
         val possTeam = if (owner >= 0) team(owner) else if (lastTouch >= 0) team(lastTouch) else 0
         for (t in 0..1) {
-            val sheet = sheets[t]
             val brx = relX(t, bx).coerceIn(0.0, 1.0)
             val bry = relY(t, by).coerceIn(0.0, 1.0)
             val attacking = t == possTeam
@@ -439,7 +446,7 @@ internal class Sim(
             for (s in 0 until 11) {
                 val i = t * 11 + s
                 if (!active[i]) continue
-                sheet.map.target(brx, bry, s, tmp)
+                maps[t].target(brx, bry, role[i], tmp)
                 var rx = tmp[0] + mentalityShift
                 var ry = tmp[1]
                 if (s != 0) {
@@ -823,9 +830,31 @@ internal class Sim(
         return true
     }
 
+    fun formationOf(t: Int): Formation = formations[t]
+
+    /**
+     * Zmiana ustawienia w trakcie meczu: bramkarz zostaje, zawodnicy z pola dostają nowe sloty według
+     * dopasowania do pozycji (zachłannie, od najlepiej pasujących par).
+     */
+    fun changeFormation(t: Int, f: Formation) {
+        if (f.name == formations[t].name) return
+        val outfield = (t * 11 + 1 until t * 11 + 11).toList()
+        val pairs = outfield.flatMap { i -> (1 until 11).map { s -> Triple(i, s, PositionRating.rating(people[i], f.slots[s].position)) } }
+            .sortedByDescending { it.third }
+        val usedI = HashSet<Int>(); val usedS = HashSet<Int>()
+        for ((i, s, _) in pairs) if (i !in usedI && s !in usedS) { role[i] = s; usedI += i; usedS += s }
+        formations[t] = f
+        maps[t] = TacticalMap(f)
+        emit(EventType.TACTICS, t, null, "${sheets[t].name} zmienia ustawienie na ${f.name}.")
+    }
+
     fun setInstructions(t: Int, i: TeamInstructions, live: Boolean, reason: String = if (live) "" else " (polecenie przedmeczowe)") {
+        val before = instr[t]
         instr[t] = i
-        emit(EventType.TACTICS, t, null, "${sheets[t].name} zmienia nastawienie na ${MENTALITY[i.mentality - 1]}$reason.")
+        if (before.mentality != i.mentality || before.pressing == i.pressing)
+            emit(EventType.TACTICS, t, null, "${sheets[t].name} zmienia nastawienie na ${MENTALITY[i.mentality - 1]}$reason.")
+        if (before.pressing != i.pressing)
+            emit(EventType.TACTICS, t, null, "${sheets[t].name}: ${if (i.pressing > before.pressing) "wyższy" else "niższy"} pressing$reason.")
     }
 
     /**
@@ -858,7 +887,7 @@ internal class Sim(
             // 1. Kontuzje.
             for (i in members(t)) {
                 if (!injuredOnPitch[i]) continue
-                val pos = sheets[t].formation.slots[slot(i)].position
+                val pos = formations[t].slots[role[i]].position
                 val sub = bestFor(t, pos) ?: continue
                 trySub(i, sub, " (kontuzja)")
             }
@@ -899,7 +928,7 @@ internal class Sim(
             var made = 0
             for (i in outfield(t).sortedBy { condition[it] }) {
                 if (made >= 2 || condition[i] > 0.66) break
-                val pos = sheets[t].formation.slots[slot(i)].position
+                val pos = formations[t].slots[role[i]].position
                 val sub = bestFor(t, pos) ?: continue
                 if (PositionRating.rating(sub, pos) < 0.8 * PositionRating.rating(people[i], pos)) continue
                 if (trySub(i, sub, " (zmęczenie)")) made++

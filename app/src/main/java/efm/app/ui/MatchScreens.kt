@@ -117,6 +117,7 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
                 Button({ c.playMatch(true, sheet(), national) }, Modifier.weight(1f)) { Text("Oglądaj mecz") }
                 OutlinedButton({ c.playMatch(false, sheet(), national) }, Modifier.weight(1f)) { Text("Wynik od razu") }
             }
+            OutlinedButton({ c.playMatch(true, sheet(), national, highlights = true) }, Modifier.fillMaxWidth()) { Text("Tylko najważniejsze akcje") }
         }
     }
 }

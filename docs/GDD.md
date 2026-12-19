@@ -474,6 +474,13 @@ Można trenować 3 taktyki naraz, z podziałem 60/20/20 jak w FM24. Zgranie roś
 
 W trakcie meczu gracz może zrobić 5 zmian w 3 okienkach, zmienić mentalność, instrukcje i taktykę na jedną z wytrenowanych oraz dać krótkie polecenie (“spokojnie”, “naciskać”). Zmiana działa od razu i jest widoczna na boisku, bo zawodnicy przesuwają się do nowych pozycji.
 
+### Widok meczu (stan implementacji, etap 5)
+
+- **Tryb „Tylko akcje”** (przycisk na ekranie przedmeczowym albo przełącznik w trakcie meczu): mecz liczy się w tle bez rysowania, a ekran odtwarza 2× szybciej klipy akcji – gole, obrony bramkarza, niecelne strzały, rzuty karne i czerwone kartki. Klip obejmuje ok. 10 s przed zdarzeniem i 2,5 s po nim; dobitki i karne po faulu łączą się w jeden klip z podpisem najważniejszego zdarzenia. W meczu jest ok. 20–35 klipów, czyli 2,5–4 minuty oglądania. Klip można pominąć. Na komputerze sam mecz liczy się w 1–2 s.
+- **Powtórki goli**: sesja trzyma w buforze ostatnie 14 s ramek (co 0,1 s). Każdy gol zapisuje klip (ok. 125 ramek, ok. 25 KB) i można go obejrzeć w tempie 1× w trakcie meczu („Powtórki”) i po końcowym gwizdku („Powtórki goli”).
+- **Statystyki na żywo** (odświeżane co pół sekundy): posiadanie, strzały i celne, xG, podania i ich celność, odbiory, rożne, faule, spalone, kartki, zmiany.
+- **Taktyka z boiska**: nastawienie (5 poziomów), pressing (niski, średni, wysoki) i ustawienie (4-4-2, 4-2-3-1, 4-3-3). Zmiana ustawienia działa od razu: bramkarz zostaje, a zawodnicy z pola dostają nowe role według dopasowania do pozycji (zachłannie, od najlepiej pasujących par). W relacji pojawia się wpis o zmianie ustawienia i pressingu.
+
 ### Zmiany: na żywo i polecenia warunkowe
 
 Decyzja: model hybrydowy. Mecz oglądany jest liczony na bieżąco, więc zmiany na żywo działają jak w FM. Zmiana zgłoszona w trakcie akcji wchodzi przy najbliższej przerwie w grze (aut, faul, gol), jak w prawdziwym meczu. Meczów, których gracz nie ogląda, nie da się prowadzić ręcznie, więc przed meczem ustawia polecenia warunkowe w stylu Sokkera:
