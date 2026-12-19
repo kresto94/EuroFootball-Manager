@@ -101,6 +101,13 @@ class Game(
     /** Zdobywca ostatniego rozstrzygniętego pucharu krajowego. */
     val lastCupWinner = HashMap<String, Int>()
     val cupHistory = ArrayList<CupResult>()
+    /** Awans z eliminacji regionalnych do Pucharu Polski następnego sezonu. Nullowalne: zapisy sprzed etapu 6. */
+    private var _ppWinners: ArrayList<Int>? = null
+    private var _ppRunnersUp: ArrayList<Int>? = null
+    private val ppWinners: ArrayList<Int> get() = _ppWinners ?: ArrayList<Int>().also { _ppWinners = it }
+    private val ppRunnersUp: ArrayList<Int> get() = _ppRunnersUp ?: ArrayList<Int>().also { _ppRunnersUp = it }
+    /** Kluby z awansem z eliminacji regionalnych (zwycięzcy, potem finaliści) czekające na Puchar Polski. */
+    val polishCupQualifiers: List<Int> get() = ppWinners + ppRunnersUp
     val europe = Europe(this, russiaInEurope)
 
     fun nextFixtureId() = fixtureSeq++
@@ -436,6 +443,7 @@ class Game(
         }
         market.aiDay(today, rng)
         if (today.monthValue == 7 && today.dayOfMonth == 1) europe.newSeason(today.year, rng)
+        if (today.monthValue == 1 && today.dayOfMonth == 2) createWinterCups(today.year, rng)
 
         val count = HashMap<SimLevel, Int>()
         val fixtures = todaysFixtures(today)
@@ -443,8 +451,9 @@ class Game(
             val sheets = HashMap<Int, Selection>(fixtures.size * 2)
             for (f in fixtures) {
                 val level = fixtureLevel(f)
-                sheets[f.home] = select(f.home, level)
-                sheets[f.away] = select(f.away, level)
+                val comp = compOf(f)
+                sheets[f.home] = select(f.home, level, comp)
+                sheets[f.away] = select(f.away, level, comp)
             }
             val userFixture = fixtures.firstOrNull { it.home == userClubId || it.away == userClubId }
             val others = fixtures - setOfNotNull(userFixture)
@@ -669,6 +678,7 @@ class Game(
     private fun priority(f: Fixture): Int = when {
         !f.isCup -> 2
         cup(f.cupId).kind.european -> 0
+        cup(f.cupId).kind == CupKind.WINTER -> 3
         else -> 1
     }
 
@@ -720,6 +730,17 @@ class Game(
                 world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, (base * 0.5).toLong())
                 if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, (base * 0.25).toLong())
             }
+            CupKind.REGIONAL -> {
+                // Zwycięzca i finalista grają w Pucharze Polski następnego sezonu (finaliści uzupełniają do 10 miejsc).
+                ppWinners += cup.winner
+                if (cup.runnerUp >= 0) ppRunnersUp += cup.runnerUp
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, 30_000L)
+            }
+            CupKind.WINTER -> {
+                world.club(cup.winner).record(efm.model.FinanceItem.PRIZES, WINTER_WINNER)
+                if (cup.runnerUp >= 0) world.club(cup.runnerUp).record(efm.model.FinanceItem.PRIZES, WINTER_WINNER / 2)
+                world.club(cup.winner).let { it.reputation = (it.reputation + 1).coerceAtMost(100) }
+            }
             else -> europe.finished(cup)
         }
         val u = userClubId
@@ -751,9 +772,17 @@ class Game(
         fun levelOfClub(id: Int) = world.league(world.club(id)).level
         val entrants: List<Int> = if (country.code == "POL") {
             val main = leagues.filter { it.level <= 3 }.flatMap { it.clubIds }
-            val regional = leagues.filter { it.level >= 4 }.flatMap { it.clubIds }
-                .map { it to world.club(it).reputation + rng.nextDouble() * 25 }.sortedByDescending { it.second }.take(10).map { it.first }
-            main + regional
+            // 10 miejsc z eliminacji regionalnych poprzedniego sezonu: zwycięzcy, potem finaliści (wyżej w piramidzie
+            // i z wyższą reputacją). Klub, który w międzyczasie awansował do II ligi, gra już jako jej członek.
+            val lower = leagues.filter { it.level >= 4 }.flatMap { it.clubIds }.toSet()
+            fun ranked(ids: List<Int>) = ids.filter { it in lower }.distinct()
+                .sortedWith(compareBy<Int> { levelOfClub(it) }.thenByDescending { world.club(it).reputation })
+            val qualified = (ranked(ppWinners) + ranked(ppRunnersUp)).distinct().take(10).toMutableList()
+            ppWinners.clear(); ppRunnersUp.clear()
+            // Pierwszy sezon gry (brak eliminacji): losowanie z wagą reputacji.
+            if (qualified.size < 10) qualified += lower.filter { it !in qualified }
+                .map { it to world.club(it).reputation + rng.nextDouble() * 25 }.sortedByDescending { it.second }.take(10 - qualified.size).map { it.first }
+            main + qualified
         } else leagues.flatMap { it.clubIds }
         val seeded = entrants.sortedWith(compareBy<Int> { levelOfClub(it) }.thenByDescending { world.club(it).reputation })
         var size = 1
@@ -771,6 +800,7 @@ class Game(
             host = { a, b -> val la = levelOfClub(a); val lb = levelOfClub(b); if (la > lb) a else if (lb > la) b else null })
         registerCup(cup)
         cup.start(this, rng)
+        if (country.code == "POL") createRegionalQualifiers(country, year, first, last, rng)
 
         val table = lastTopStandings[country.code] ?: return
         val champion = table.first()
@@ -783,6 +813,69 @@ class Game(
             neutralFinal = false, host = { _, _ -> champion })
         registerCup(sc)
         sc.start(this, rng)
+    }
+
+    /**
+     * Eliminacje regionalne do Pucharu Polski (GDD: Puchary krajowe): w każdej z 8 grup IV ligi puchar dla jej klubów
+     * i klubów III ligi z tych województw. Pojedyncze mecze w środy, u klubu z niższej ligi, finał w maju.
+     * Zwycięzcy (8) i najlepsi finaliści (2) grają w Pucharze Polski następnego sezonu.
+     */
+    private fun createRegionalQualifiers(country: Country, year: Int, first: LocalDate, last: LocalDate, rng: Random) {
+        val leagues = world.leaguesOf(country.code)
+        val third = leagues.filter { it.level == 4 }.flatMap { it.clubIds }
+        fun levelOfClub(id: Int) = world.league(world.club(id)).level
+        val start = maxOf(first.plusDays(10), date.plusDays(1))
+        val wednesdays = MatchCalendar.days(start, last.minusDays(3), DayOfWeek.WEDNESDAY).filter { MatchCalendar.allowed(country, it) }
+        for (group in leagues.filter { it.level == 5 }) {
+            val entrants = (group.clubIds + third.filter { world.club(it).region in group.regions })
+                .sortedWith(compareBy<Int> { levelOfClub(it) }.thenByDescending { world.club(it).reputation })
+            if (entrants.size < 2) continue
+            var rounds = 0
+            while ((1 shl rounds) < entrants.size) rounds++
+            if (wednesdays.size < rounds) continue
+            val cup = KnockoutCup(nextCupId(), CupKind.REGIONAL, "Eliminacje PP: ${group.group ?: group.name}", year, country.code,
+                entrants, MatchCalendar.spread(wednesdays, rounds), neutralFinal = false,
+                host = { a, b -> val la = levelOfClub(a); val lb = levelOfClub(b); if (la > lb) a else if (lb > la) b else null })
+            registerCup(cup)
+            cup.start(this, rng)
+        }
+    }
+
+    /**
+     * Turnieje zimowe (GDD: Turnieje regionalne w przerwie zimowej), styczeń sezonu [year]−1/[year]: zaproszenie dostaje
+     * najlepszy klub najwyższej ligi kraju, który nie gra w fazie ligowej pucharów europejskich; gdy krajów jest mniej niż 8,
+     * resztę miejsc biorą kolejne kluby z najsilniejszych lig. Neutralny teren, nagrody bez punktów do rankingu.
+     */
+    private fun createWinterCups(year: Int, rng: Random) {
+        val inEurope = cups.filterIsInstance<EuroCup>().filter { it.year == year - 1 }.flatMap { it.leagueTeams }.toSet()
+        val used = HashSet<Int>(inEurope)
+        val groupDays = listOf(LocalDate.of(year, 1, 14), LocalDate.of(year, 1, 17), LocalDate.of(year, 1, 20))
+        val finalDay = LocalDate.of(year, 1, 23)
+        for ((name, codes) in WINTER_TOURNAMENTS) {
+            val countries = codes.filter { it in world.countries && !europe.excluded(it) }
+            fun candidates(code: String) = world.leaguesOf(code).firstOrNull { it.level == 1 }?.clubIds.orEmpty()
+                .filter { it !in used }.sortedByDescending { world.club(it).reputation }
+            val picked = ArrayList<Int>()
+            for (code in countries) candidates(code).firstOrNull()?.let { picked += it; used += it }
+            val byStrength = countries.sortedByDescending { world.countries.getValue(it).strength }
+            var i = 0
+            while (picked.size < 8 && i < byStrength.size * 3) {
+                candidates(byStrength[i % byStrength.size]).firstOrNull()?.let { picked += it; used += it }
+                i++
+            }
+            if (picked.size < 4) continue
+            // Rozstawienie: najsilniejsze kluby w różnych grupach (węże 1-2-2-1-1-2-2-1).
+            val seeded = picked.sortedByDescending { world.club(it).reputation }
+            val a = ArrayList<Int>(); val b = ArrayList<Int>()
+            seeded.forEachIndexed { k, id -> if (k % 4 == 0 || k % 4 == 3) a += id else b += id }
+            val cup = WinterCup(nextCupId(), name, year - 1, listOf(a.shuffled(rng), b.shuffled(rng)).filter { it.size >= 2 }, groupDays, finalDay)
+            registerCup(cup)
+            cup.start(this)
+            for (id in picked) {
+                world.club(id).record(efm.model.FinanceItem.PRIZES, WINTER_FEE)
+                announce(id, "$name: zaproszenie do turnieju (${groupDays.first().dayOfMonth}–${finalDay.dayOfMonth} stycznia, neutralny teren)")
+            }
+        }
     }
 
     /** Stadion w pucharach europejskich (GDD: Wymogi stadionu): bez spełnienia wymogów mecz na wynajętym obiekcie. */
@@ -845,7 +938,7 @@ class Game(
      */
     fun suggestedSheet(): TeamSheet {
         val club = checkNotNull(userClubId) { "Gracz nie prowadzi klubu" }
-        val sel = select(club, SimLevel.FULL)
+        val sel = select(club, SimLevel.FULL, nextUserComp())
         return TeamSheet(world.club(club).name, sel.eleven, userFormation, instructions = userInstructions, bench = sel.bench)
     }
 
@@ -853,10 +946,10 @@ class Game(
      * Skład gracza z [userLineup]: zawodnik zostaje w swoim slocie, jeśli może grać; puste sloty uzupełnia
      * najlepszy wolny na tę pozycję. Ławka z [userBench], dopełniona do 9 przez asystenta.
      */
-    private fun userSelection(squad: List<Player>, pool: List<Player>, suspended: List<Player>): Selection {
+    private fun userSelection(squad: List<Player>, pool: List<Player>, suspended: List<Player>, comp: Int): Selection {
         val formation = userFormation
         val byId = squad.associateBy { it.id }
-        val ok = { p: Player? -> p != null && p.available && p.clubId == userClubId }
+        val ok = { p: Player? -> p != null && p.availableIn(comp) && p.clubId == userClubId }
         val chosen = arrayOfNulls<Player>(11)
         val used = HashSet<Int>()
         userLineup!!.take(11).forEachIndexed { i, id -> val p = byId[id]; if (ok(p) && used.add(id)) chosen[i] = p }
@@ -892,20 +985,34 @@ class Game(
      * Skład na mecz: bez kontuzjowanych i zawieszonych; zmęczeni (kondycja < 72%) siadają na ławce, jeśli jest kim ich zastąpić.
      * Przy brakach kadrowych dochodzą juniorzy U19. W trybie tła ławka nie jest potrzebna.
      */
-    private fun select(clubId: Int, level: SimLevel): Selection {
+    /** Rozgrywki meczu dla zawieszeń: liga, puchar krajowy albo europejski. */
+    fun compOf(f: Fixture): Int {
+        if (f.cupId < 0) return efm.model.COMP_LEAGUE
+        return if (cupMap[f.cupId]?.kind?.european == true) efm.model.COMP_EUROPE else efm.model.COMP_DOMESTIC_CUP
+    }
+
+    /** Rozgrywki najbliższego meczu klubu gracza (dla składu na ekranie przedmeczowym i w Kadrze). */
+    fun nextUserComp(): Int {
+        val u = userClubId ?: return efm.model.COMP_LEAGUE
+        val f = userFixtureOn(date) ?: (seasons.values.flatMap { it.fixtures } + cups.flatMap { it.fixtures })
+            .filter { !it.played && it.involves(u) && !it.date.isBefore(date) }.minByOrNull { it.date }
+        return f?.let { compOf(it) } ?: efm.model.COMP_LEAGUE
+    }
+
+    private fun select(clubId: Int, level: SimLevel, comp: Int = efm.model.COMP_LEAGUE): Selection {
         val squad = world.squad(world.club(clubId))
-        val suspended = squad.filter { it.suspendedMatches > 0 }
-        var pool = squad.filter { !it.isYouth && it.available }
+        val suspended = squad.filter { it.ban(comp) > 0 }
+        var pool = squad.filter { !it.isYouth && it.availableIn(comp) }
         if (pool.size < 16 || pool.none { it.mainPosition == Position.GK }) {
-            val youth = squad.filter { it.isYouth && it.available }.sortedByDescending { it.ca }
+            val youth = squad.filter { it.isYouth && it.availableIn(comp) }.sortedByDescending { it.ca }
             val gk = if (pool.none { it.mainPosition == Position.GK }) youth.filter { it.mainPosition == Position.GK }.take(1) else emptyList()
             pool = pool + gk + (youth - gk.toSet()).take(maxOf(0, 16 - pool.size - gk.size))
         }
-        if (pool.size < 11) pool = pool + squad.filter { it !in pool && it.suspendedMatches == 0 }.sortedBy { it.injuryDays }.take(11 - pool.size)
+        if (pool.size < 11) pool = pool + squad.filter { it !in pool && it.ban(comp) == 0 }.sortedBy { it.injuryDays }.take(11 - pool.size)
         if (pool.size < 11) pool = squad
         val fresh = pool.filter { it.condition >= 0.72 }
         val firstPick = if (fresh.size >= 11 && fresh.any { it.mainPosition == Position.GK }) fresh else pool
-        if (clubId == userClubId && userLineup != null) return userSelection(squad, pool, suspended)
+        if (clubId == userClubId && userLineup != null) return userSelection(squad, pool, suspended, comp)
         val eleven = SquadSelector.bestEleven(firstPick, formationOf(clubId))
         val bench = if (level == SimLevel.BACKGROUND) emptyList() else SquadSelector.bench(pool, eleven)
         return Selection(eleven, bench, suspended)
@@ -1098,6 +1205,9 @@ class Game(
         }
         if (cup != null) {
             if (f.decider) cup.ties[f.tieId]?.winner = o.winner
+            if (cup is WinterCup && f.tieId < 0) cup.record(f)
+            if (cup.kind == CupKind.WINTER) world.club(f.home).record(efm.model.FinanceItem.PRIZES, if (o.hg > o.ag) WINTER_WIN else 0L)
+            if (cup.kind == CupKind.WINTER) world.club(f.away).record(efm.model.FinanceItem.PRIZES, if (o.ag > o.hg) WINTER_WIN else 0L)
             if (cup.kind.european) europe.onResult(cup, f)
             else if (cup.kind == CupKind.DOMESTIC && f.decider) {
                 // Nagroda za awans do kolejnej rundy rośnie z rundą.
@@ -1113,9 +1223,8 @@ class Game(
         // Występy w klubie (premie warunkowe): wypożyczony nie zalicza występów dla klubu macierzystego.
         for (l in o.lines) if (l.minutes > 0) world.playerOrNull(l.playerId)?.let { if (it.loan == null) it.clubApps++ }
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
-        for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) {
-            if (p.suspendedMatches > 0) p.suspendedMatches--
-        }
+        val comp = compOf(f)
+        for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) p.addBan(comp, -1)
         if (o.level == SimLevel.BACKGROUND) return
         val stats = ls?.playerStats ?: cup!!.playerStats
         // Zawieszenie za kartki: co 4. żółta w lidze, co 3. w pucharze.
@@ -1135,18 +1244,19 @@ class Game(
                 if (p.clubId == userClubId) inbox.post(f.date, MessageType.INJURY, "${p.name}: kontuzja, ok. ${l.injuryDays} dni")
             }
             val secondYellow = l.red && l.yellow >= 2
-            val suspendedBefore = p.suspendedMatches
+            val suspendedBefore = p.ban(comp)
             if (l.red) {
                 s.reds++
-                p.suspendedMatches += if (secondYellow) 1 else 2
+                p.addBan(comp, if (secondYellow) 1 else 2)
             }
             if (l.yellow > 0 && !secondYellow) {
                 val before = s.yellows
                 s.yellows += l.yellow
-                if (s.yellows / yellowLimit > before / yellowLimit) p.suspendedMatches++
+                if (s.yellows / yellowLimit > before / yellowLimit) p.addBan(comp, 1)
             }
-            if (p.suspendedMatches > suspendedBefore && p.clubId == userClubId) {
-                inbox.post(f.date, MessageType.SUSPENSION, "${p.name}: zawieszenie na ${p.suspendedMatches} mecz(e)")
+            if (p.ban(comp) > suspendedBefore && p.clubId == userClubId) {
+                val where = when (comp) { efm.model.COMP_LEAGUE -> "w lidze"; efm.model.COMP_DOMESTIC_CUP -> "w pucharze krajowym"; else -> "w pucharach europejskich" }
+                inbox.post(f.date, MessageType.SUSPENSION, "${p.name}: zawieszenie $where na ${p.ban(comp)} mecz(e)")
             }
         }
     }
@@ -1285,6 +1395,16 @@ class Game(
     }
 
     companion object {
+        /** Turnieje zimowe i kraje zapraszane (GDD). */
+        val WINTER_TOURNAMENTS = listOf(
+            "Puchar Bałtycki" to listOf("POL", "LTU", "LVA", "EST", "FIN", "SWE", "DEN", "BLR"),
+            "Puchar Dunaju" to listOf("AUT", "HUN", "SVK", "CZE", "SRB", "CRO", "ROU", "BUL"),
+            "Puchar Wschodu" to listOf("RUS", "UKR", "BLR", "MDA", "TUR"),
+        )
+        /** Nagrody turniejów zimowych: za udział, za wygraną, dla zwycięzcy (finalista połowa). */
+        const val WINTER_FEE = 150_000L
+        const val WINTER_WIN = 50_000L
+        const val WINTER_WINNER = 400_000L
         val FORMATION = Formation.F4231
     }
 }

@@ -124,6 +124,23 @@ class Player(
 
     val available: Boolean get() = injuryDays == 0 && suspendedMatches == 0
 
+    /**
+     * Zawieszenia w pucharach liczone osobno od ligi: [0] puchar krajowy (z superpucharem), [1] puchary europejskie.
+     * Pole nullowalne: zapisy sprzed etapu 6 (zawieszenia pucharowe wliczały się do ligowych).
+     */
+    private var _cupBans: IntArray? = null
+
+    /** Zawieszenie w rozgrywkach [comp] (0 liga, 1 puchar krajowy, 2 puchary europejskie). */
+    fun ban(comp: Int): Int = if (comp == COMP_LEAGUE) suspendedMatches else _cupBans?.getOrNull(comp - 1) ?: 0
+
+    fun addBan(comp: Int, matches: Int) {
+        if (comp == COMP_LEAGUE) { suspendedMatches = (suspendedMatches + matches).coerceAtLeast(0); return }
+        val b = _cupBans ?: IntArray(2).also { _cupBans = it }
+        b[comp - 1] = (b[comp - 1] + matches).coerceAtLeast(0)
+    }
+
+    fun availableIn(comp: Int): Boolean = injuryDays == 0 && ban(comp) == 0
+
     val name: String get() = "$firstName $lastName"
     val shortName: String get() = "${firstName.first()}. $lastName"
 
@@ -137,3 +154,8 @@ class Player(
         val MORALE_LABELS = listOf("fatalne", "bardzo słabe", "słabe", "w porządku", "dobre", "bardzo dobre", "znakomite")
     }
 }
+
+/** Rozgrywki dla zawieszeń za kartki. */
+const val COMP_LEAGUE = 0
+const val COMP_DOMESTIC_CUP = 1
+const val COMP_EUROPE = 2

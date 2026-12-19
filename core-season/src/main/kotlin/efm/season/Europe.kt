@@ -69,7 +69,7 @@ class Europe(private val game: Game, val russiaAndBelarus: Boolean = true) {
         return c.reputation + coefficient(c.countryCode) * 0.3
     }
 
-    private fun excluded(code: String) = !russiaAndBelarus && (code == "RUS" || code == "BLR")
+    fun excluded(code: String) = !russiaAndBelarus && (code == "RUS" || code == "BLR")
 
     // ---------- Nowy sezon ----------
 

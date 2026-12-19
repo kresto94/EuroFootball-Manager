@@ -55,9 +55,36 @@ class CupTest {
         val (elite, cont, fed) = game.europe.cups
         assertTrue(elite.entrants.size >= 70, "Liga Elity: ${elite.entrants.size} uczestników")
         var leagueSizes = emptyList<Int>()
+        var nextPolishCup: KnockoutCup? = null
+        val winterSeen = LinkedHashSet<WinterCup>()
         run(game, 364) { d ->
+            winterSeen += game.cups.filterIsInstance<WinterCup>()
             if (d == LocalDate.of(2026, 9, 20)) leagueSizes = game.europe.cups.map { it.leagueTeams.size }
+            if (nextPolishCup == null) nextPolishCup = game.cups.filterIsInstance<KnockoutCup>()
+                .firstOrNull { it.kind == CupKind.DOMESTIC && it.countryCode == "POL" && it.year == 2027 }
         }
+        // Turnieje zimowe: 3 turnieje po 8 klubów, bez klubów z fazy ligowej pucharów, każdy z mistrzem.
+        val winter = winterSeen.toList()
+        assertEquals(3, winter.size)
+        val inLeaguePhase = game.europe.cups.flatMap { it.leagueTeams }.toSet()
+        val winterClubs = winter.flatMap { it.groups.flatten() }
+        assertEquals(24, winterClubs.size)
+        assertEquals(24, winterClubs.toSet().size)
+        assertTrue(winterClubs.none { it in inLeaguePhase })
+        assertTrue(winter.all { it.finished && it.fixtures.all { f -> f.played && f.neutral } })
+        assertTrue(winter.all { it.fixtures.all { f -> f.date.monthValue == 1 } })
+        // Eliminacje regionalne do Pucharu Polski: 8 grup, 8 zwycięzców i finalistów czeka na następny sezon.
+        val regional = game.cupHistory.filter { it.kind == CupKind.REGIONAL }
+        assertEquals(8, regional.size)
+        assertTrue(regional.all { r -> w.league(w.club(r.winner)).level >= 4 })
+        // Puchar Polski 2027/28: 10 klubów spoza trzech szczebli, prawie wszyscy z finałów eliminacji
+        // (klub, który awansował do II ligi, gra już jako jej członek, a jego miejsce dostaje kolejny finalista).
+        val pp = assertNotNull(nextPolishCup, "brak Pucharu Polski 2027")
+        val finalists = regional.flatMap { listOf(it.winner, it.runnerUp) }.toSet()
+        val lower = pp.entrants.filter { w.league(w.club(it)).level >= 4 }
+        assertEquals(10, lower.size)
+        assertTrue(lower.count { it in finalists } >= 8, "z eliminacji: ${lower.count { it in finalists }}")
+        assertTrue(game.polishCupQualifiers.isEmpty())
         assertEquals(listOf(36, 36, 36), leagueSizes)
         for (k in listOf(CupKind.ELITE, CupKind.CONTINENTAL, CupKind.FEDERATION)) {
             assertNotNull(game.cupHistory.firstOrNull { it.kind == k && it.year == 2026 }, "brak zwycięzcy: $k")
@@ -90,5 +117,25 @@ class CupTest {
         assertTrue(game.inbox.since(0).any { it.type == MessageType.CUP && it.title.startsWith("Losowanie") })
         game.continueGame()
         assertTrue(f.played && (f.winner == f.home || f.winner == f.away))
+    }
+
+    @Test
+    fun `zawieszenia w lidze i pucharze licza sie osobno`() {
+        val w = WorldGenerator(5).generatePoland()
+        val game = Game(w, LocalDate.of(2026, 7, 1), parallel = false)
+        val club = w.leagues.first { it.level == 1 }.clubIds.first()
+        game.takeControl(club)
+        val star = w.squad(w.club(club)).filter { !it.isYouth }.maxBy { it.ca }
+        star.addBan(efm.model.COMP_DOMESTIC_CUP, 2)
+        assertTrue(star.availableIn(efm.model.COMP_LEAGUE) && !star.availableIn(efm.model.COMP_DOMESTIC_CUP))
+        assertEquals(efm.model.COMP_LEAGUE, game.nextUserComp())
+        assertTrue(star in game.suggestedSheet().players, "zawieszenie w pucharze nie dotyczy ligi")
+        star.addBan(efm.model.COMP_DOMESTIC_CUP, -2)
+        star.addBan(efm.model.COMP_LEAGUE, 1)
+        assertTrue(star !in game.suggestedSheet().players, "zawieszony w lidze nie gra w lidze")
+        // Mecz pucharowy: zawieszenie ligowe nie obowiązuje, a kara odbywa się tylko w lidze.
+        val cupFixture = game.cups.first { it.kind == CupKind.DOMESTIC }.fixtures.first()
+        assertEquals(efm.model.COMP_DOMESTIC_CUP, game.compOf(cupFixture))
+        assertEquals(1, star.ban(efm.model.COMP_LEAGUE))
     }
 }

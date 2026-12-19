@@ -18,9 +18,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 ## Uproszczenia w symulacji
 
-10. Kartki z lig i pucharów liczą się razem do zawieszeń.
 11. Gole w dogrywce nie mają strzelców.
-12. 10 klubów z niższych lig do Pucharu Polski jest losowanych zamiast eliminacji regionalnych.
 13. W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji.
 14. AI nie korzysta z opcji wykupu (jej wypożyczenia są bez opcji); premie warunkowe pojawiają się tylko w transferach z udziałem gracza.
 15. Odpraw używa tylko gracz; menedżerowie AI ich nie robią. Kara za brak znajomości języka dotyczy tylko menedżera gracza.
@@ -30,6 +28,8 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 23. Reprezentacja: gracz ustawia tylko formację i skład; instrukcji zespołowych i poleceń warunkowych dla kadry nie ma (gra z domyślnymi).
 24. Reprezentacja: powołania nie wpływają na morale zawodników ani nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika).
 25. Mecz na żywo: zmiana ustawienia tylko między 3 formacjami; AI nigdy nie zmienia ustawienia w trakcie meczu (tylko nastawienie i zmiany).
+29. Turnieje zimowe: kluby z krajów spoza trzech turniejów (np. Niemcy, Hiszpania, Anglia) nie grają zimą nic; kluby AI nie biorą też udziału w obozach ani sparingach.
+30. Turnieje zimowe: w zakładce Puchary widać mecze i zwycięzcę, ale nie tabele grup.
 26. „Tylko akcje”: klipy wybierane po rodzaju zdarzenia (każdy strzał), bez oceny groźności akcji; przy wielu strzałach mecz trwa dłużej (do ok. 4 minut).
 
 ## Aplikacja
@@ -40,6 +40,8 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
 27. Powtórki: numery i obecność zawodników na boisku są z chwili oglądania, nie z chwili akcji (po zmianie w powtórce widać numer zmiennika); brak zwolnionego tempa i przybliżenia.
 28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania).
+
+31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
 
 ## Wydajność
 

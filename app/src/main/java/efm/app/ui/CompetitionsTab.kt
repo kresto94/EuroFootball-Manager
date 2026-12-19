@@ -135,7 +135,9 @@ private fun FixturesPanel(g: Game) {
 private fun CupsPanel(g: Game) {
     val user = g.userClubId
     val country = user?.let { g.world.club(it).countryCode } ?: g.userManager?.nationality
-    val cups = g.cups.filter { it.countryCode == null || it.countryCode == country }
+    // 8 grup eliminacji regionalnych PP pokazujemy tylko klubowi, który w nich gra.
+    val cups = g.cups.filter { (it.countryCode == null || it.countryCode == country) &&
+        (it.kind != efm.season.CupKind.REGIONAL || (user != null && it.fixtures.any { f -> f.involves(user) })) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("") }
         items(cups, key = { it.id }) { cup ->
@@ -150,7 +152,7 @@ private fun CupsPanel(g: Game) {
         }
         if (g.cupHistory.isNotEmpty()) item {
             SectionCard("Historia") {
-                g.cupHistory.filter { (it.countryCode == null || it.countryCode == country) && it.winner >= 0 && it.runnerUp >= 0 }.takeLast(12).asReversed().forEach {
+                g.cupHistory.filter { (it.countryCode == null || it.countryCode == country) && it.kind != efm.season.CupKind.REGIONAL && it.winner >= 0 && it.runnerUp >= 0 }.takeLast(12).asReversed().forEach {
                     Text("${it.year}/${(it.year + 1) % 100} ${it.name}: ${g.world.club(it.winner).name} (finał z ${g.world.club(it.runnerUp).name})", style = MaterialTheme.typography.bodySmall)
                 }
             }

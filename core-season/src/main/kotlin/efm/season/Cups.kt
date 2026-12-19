@@ -13,6 +13,10 @@ enum class CupKind(val label: String, val european: Boolean, val importance: Dou
     CONTINENTAL("Puchar Kontynentalny", true, 1.35),
     FEDERATION("Trofeum Federacji", true, 1.2),
     EURO_SUPER("Superpuchar Europy", true, 1.5),
+    /** Regionalne eliminacje do Pucharu Polski (III i IV liga). */
+    REGIONAL("Eliminacje regionalne", false, 0.5),
+    /** Zaproszeniowy turniej w przerwie zimowej (neutralny teren, bez punktów do rankingu). */
+    WINTER("Turniej zimowy", false, 0.0),
 }
 
 /** Dwumecz albo pojedynczy mecz pucharowy. Klub [a] jest gospodarzem pierwszego meczu. */
@@ -97,7 +101,7 @@ class KnockoutCup(
     year: Int,
     countryCode: String?,
     /** Uczestnicy od najwyżej rozstawionego. */
-    private val entrants: List<Int>,
+    val entrants: List<Int>,
     /** Daty kolejnych rund (tyle, ile rund). */
     private val dates: List<LocalDate>,
     private val neutralFinal: Boolean,
@@ -369,4 +373,49 @@ class EuroCup(
     val inQualifying: Boolean get() = phase == Phase.QUALIFYING
     val currentQualifyingDone: Boolean get() = phase == Phase.QUALIFYING && current.isEmpty()
     fun continueQualifying(game: Game, rng: Random) = nextQualifying(game, rng)
+}
+
+/**
+ * Turniej zimowy (GDD: Turnieje regionalne w przerwie zimowej): 8 klubów w 2 grupach po 4 (każdy z każdym,
+ * jeden mecz), finał zwycięzców grup. Wszystkie mecze na neutralnym terenie.
+ */
+class WinterCup(
+    id: Int,
+    name: String,
+    year: Int,
+    val groups: List<List<Int>>,
+    private val groupDates: List<LocalDate>,
+    private val finalDate: LocalDate,
+) : Cup(id, CupKind.WINTER, name, year, null) {
+    val tables: List<LeagueTable> = groups.map { LeagueTable(it) }
+    private var finalTie: CupTie? = null
+
+    fun start(game: Game) {
+        stage = "Faza grupowa"
+        val pairs = listOf(listOf(0 to 1, 2 to 3), listOf(0 to 2, 1 to 3), listOf(0 to 3, 1 to 2))
+        for ((g, teams) in groups.withIndex()) for ((md, list) in pairs.withIndex()) for ((x, y) in list) {
+            if (x >= teams.size || y >= teams.size) continue
+            fixtures += Fixture(game.nextFixtureId(), -1, md + 1, groupDates[md], teams[x], teams[y], id, -1,
+                neutral = true, stage = "Grupa ${'A' + g}, ${md + 1}. kolejka")
+        }
+        roundNo = 3
+    }
+
+    fun record(f: Fixture) {
+        val g = groups.indexOfFirst { f.home in it }
+        if (g >= 0) tables[g].record(f.home, f.away, f.homeGoals, f.awayGoals)
+    }
+
+    override fun afterDay(game: Game, date: LocalDate, rng: Random) {
+        if (finished) return
+        val ft = finalTie
+        if (ft == null) {
+            if (fixtures.any { !it.played }) return
+            val a = tables[0].standings().first().clubId
+            val b = tables.getOrNull(1)?.standings()?.first()?.clubId ?: return finish(game, a, -1)
+            roundNo = 4
+            stage = "Finał"
+            finalTie = tie(game, a, b, "Finał", listOf(maxOf(finalDate, date.plusDays(1))), neutral = true)
+        } else if (ft.decided) finish(game, ft)
+    }
 }

@@ -30,7 +30,9 @@ val MENTALITY = listOf("Bardzo defensywne", "Defensywne", "Zrównoważone", "Ofe
 
 fun Player.status(): String = buildString {
     if (injuryDays > 0) append("uraz ${injuryDays} d. ")
-    if (suspendedMatches > 0) append("zawieszony (${suspendedMatches}) ")
+    if (suspendedMatches > 0) append("zawieszony w lidze (${suspendedMatches}) ")
+    if (ban(efm.model.COMP_DOMESTIC_CUP) > 0) append("zawieszony w pucharze (${ban(efm.model.COMP_DOMESTIC_CUP)}) ")
+    if (ban(efm.model.COMP_EUROPE) > 0) append("zawieszony w Europie (${ban(efm.model.COMP_EUROPE)}) ")
 }.trim()
 
 /** Kolejność na liście kadry: bramkarze, obrońcy, pomocnicy, napastnicy. */

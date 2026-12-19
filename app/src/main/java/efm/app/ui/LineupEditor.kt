@@ -52,6 +52,8 @@ class LineupState(
     val eleven: SnapshotStateList<Player>,
     val bench: SnapshotStateList<Player>,
     val reserves: SnapshotStateList<Player>,
+    /** Zdolny do gry w najbliższym meczu (zawieszenia liczą się osobno w lidze i pucharach). */
+    val canPlay: (Player) -> Boolean = { it.available },
 ) {
     var selected by mutableStateOf<Player?>(null)
     /** Licznik zmian: ekran zapisuje skład po każdej zamianie. */
@@ -59,13 +61,13 @@ class LineupState(
 
     fun tap(p: Player) {
         val sel = selected
-        if (sel == null) { if (p.available || p !in reserves) selected = p; return }
+        if (sel == null) { if (canPlay(p) || p !in reserves) selected = p; return }
         if (sel == p) { selected = null; return }
         val lists = listOf(eleven, bench, reserves)
         val a = lists.first { sel in it }; val ai = a.indexOf(sel)
         val b = lists.first { p in it }; val bi = b.indexOf(p)
         // Niedostępny zawodnik (kontuzja, zawieszenie) nie wchodzi do kadry meczowej.
-        if ((a === reserves && !sel.available && b !== reserves) || (b === reserves && !p.available && a !== reserves)) { selected = null; return }
+        if ((a === reserves && !canPlay(sel) && b !== reserves) || (b === reserves && !canPlay(p) && a !== reserves)) { selected = null; return }
         a[ai] = p; b[bi] = sel
         selected = null
         changes++
@@ -74,14 +76,17 @@ class LineupState(
     companion object {
         /** Skład z gry: zapamiętany skład gracza albo propozycja asystenta. */
         fun load(g: Game): LineupState {
+            val comp = g.nextUserComp()
+            val ok: (Player) -> Boolean = { it.availableIn(comp) }
             val sheet = g.suggestedSheet()
             val squad = g.world.squad(g.world.club(g.userClubId!!))
             val rest = squad.filter { it !in sheet.players && it !in sheet.bench && !it.isYouth }
-                .sortedWith(compareBy<Player> { !it.available }.thenBy { it.mainPosition.order() }.thenByDescending { it.ca })
+                .sortedWith(compareBy<Player> { !ok(it) }.thenBy { it.mainPosition.order() }.thenByDescending { it.ca })
             return LineupState(
                 mutableStateListOf<Player>().apply { addAll(sheet.players) },
                 mutableStateListOf<Player>().apply { addAll(sheet.bench) },
                 mutableStateListOf<Player>().apply { addAll(rest) },
+                ok,
             )
         }
 
@@ -124,7 +129,7 @@ fun LineupPitch(state: LineupState, formation: Formation, modifier: Modifier = M
             Column(
                 Modifier.width(chipW).offset(cx - chipW / 2, cy - 22.dp)
                     .background(if (sel) Gold.copy(alpha = 0.9f) else Color(0xCC0E1A12), RoundedCornerShape(6.dp))
-                    .border(1.dp, if (!p.available) Bad else if (p.condition < 0.75) Bad.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(6.dp))
+                    .border(1.dp, if (!state.canPlay(p)) Bad else if (p.condition < 0.75) Bad.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(6.dp))
                     .clickable { state.tap(p) }.padding(horizontal = 3.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
