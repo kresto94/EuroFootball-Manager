@@ -59,6 +59,12 @@ class AppFlowTest {
         rule.onNodeWithText("Imię").performTextInput("Jan")
         rule.onNodeWithText("Nazwisko").performTextInput("Testowy")
         rule.mainClock.advanceTimeBy(100)
+        // Punkty: na start rozdane po równo; „−” oddaje punkt do puli, „+” go zabiera.
+        rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
+        rule.onAllNodesWithText("−").onFirst().performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Umiejętności: do rozdania 1 z", substring = true).assertExists()
+        rule.onAllNodesWithText("+").onFirst().performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
         click("Dalej: wybór klubu")
         val league = world.leaguesOf("POL").first()
         val club = league.clubIds.map { world.club(it) }.maxBy { it.reputation }

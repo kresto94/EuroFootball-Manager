@@ -133,15 +133,24 @@ fun ManagerCreator(world: World, st: CreatorState, modifier: Modifier = Modifier
         }
 
         SectionCard("Umiejętności: do rozdania ${setup.remaining} z ${setup.pool} pkt") {
-            Text("Pula = ${ManagerSetup.BASE_POINTS} bazowe + ${ManagerSetup.backgroundBonus(st.background)} za karierę piłkarską + ${ManagerSetup.licenceBonus(st.licence)} za licencję. „+” przy atrybucie bierze punkt z puli, „−” go oddaje.",
+            Text("Pula = ${ManagerSetup.BASE_POINTS} bazowe + ${ManagerSetup.backgroundBonus(st.background)} za karierę piłkarską + ${ManagerSetup.licenceBonus(st.licence)} za licencję. " +
+                "Wydane: ${setup.spent}. „+” przy atrybucie bierze punkt z puli, „−” oddaje go do puli. " +
+                "Na start punkty są rozdane po równo – żeby podnieść jeden atrybut, najpierw obniż inny.",
                 style = MaterialTheme.typography.bodySmall, color = Muted)
             for (a in ManagerSetup.ATTRS) {
                 val v = st.attrs[a] ?: ManagerSetup.MIN_ATTR
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(a.label, Modifier.weight(1f))
-                    FilledTonalIconButton({ if (v > ManagerSetup.MIN_ATTR) st.attrs[a] = v - 1 }) { Text("−") }
+                    FilledTonalIconButton({
+                        val now = st.attrs[a] ?: ManagerSetup.MIN_ATTR
+                        if (now > ManagerSetup.MIN_ATTR) st.attrs[a] = now - 1
+                    }, enabled = v > ManagerSetup.MIN_ATTR) { Text("−") }
                     Text("$v", Modifier.width(36.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold, color = attrColor(v))
-                    FilledTonalIconButton({ if (v < ManagerSetup.MAX_ATTR && setup.remaining > 0) st.attrs[a] = v + 1 }) { Text("+") }
+                    // Stan liczony w chwili stuknięcia (szybkie stuknięcia nie przekroczą puli).
+                    FilledTonalIconButton({
+                        val now = st.attrs[a] ?: ManagerSetup.MIN_ATTR
+                        if (now < ManagerSetup.MAX_ATTR && st.setup().remaining > 0) st.attrs[a] = now + 1
+                    }, enabled = v < ManagerSetup.MAX_ATTR && setup.remaining > 0) { Text("+") }
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
