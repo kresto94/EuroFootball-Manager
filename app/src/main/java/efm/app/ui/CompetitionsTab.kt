@@ -97,6 +97,27 @@ private fun TablePanel(g: Game) {
     }
 }
 
+/** Mała tabela grupy (turnieje zimowe): zwycięzca grupy gra w finale. */
+@Composable
+private fun GroupTable(g: Game, title: String, table: efm.season.LeagueTable, user: Int?) {
+    Text(title, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall)
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Cell("#", 0.6f, color = Muted); Cell("Klub", 4f, color = Muted); Cell("M", 0.8f, color = Muted, end = true)
+        Cell("Bramki", 1.5f, color = Muted, end = true); Cell("Pkt", 0.9f, color = Muted, end = true)
+    }
+    table.standings().forEachIndexed { i, r ->
+        val club = g.world.club(r.clubId)
+        Row(Modifier.fillMaxWidth().background(if (i == 0 && r.played > 0) Good.copy(alpha = 0.18f) else Color.Transparent).padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Cell("${i + 1}", 0.6f)
+            Cell(club.name, 4f, bold = club.id == user, color = if (club.id == user) Gold else Color.Unspecified)
+            Cell("${r.played}", 0.8f, end = true)
+            Cell("${r.goalsFor}:${r.goalsAgainst}", 1.5f, end = true)
+            Cell("${r.points}", 0.9f, bold = true, end = true)
+        }
+    }
+}
+
 @Composable
 fun FixtureRow(g: Game, f: Fixture, user: Int?, title: String) {
     val home = g.world.club(f.home); val away = g.world.club(f.away)
@@ -143,6 +164,7 @@ private fun CupsPanel(g: Game) {
         items(cups, key = { it.id }) { cup ->
             SectionCard(cup.name) {
                 if (cup.winner >= 0) KeyValue("Zwycięzca", g.world.club(cup.winner).name, Gold)
+                if (cup is efm.season.WinterCup) cup.tables.forEachIndexed { i, t -> GroupTable(g, "Grupa ${'A' + i}", t, user) }
                 val own = if (user != null) cup.fixtures.filter { it.involves(user) } else emptyList()
                 val shown = own.ifEmpty { cup.fixtures.filter { it.played }.sortedByDescending { it.date }.take(6) }
                 if (shown.isEmpty()) Text("Mecze jeszcze nie rozlosowane.", color = Muted)

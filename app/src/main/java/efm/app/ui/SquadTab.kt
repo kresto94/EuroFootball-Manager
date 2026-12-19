@@ -34,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -64,7 +65,7 @@ fun SquadTab(c: GameController, g: Game, v: Int) {
             }
             1 -> LineupPanel(g, v)
             2 -> TacticsPanel(c, g, v)
-            3 -> AcademyPanel(g, v) { selected = it }
+            3 -> AcademyPanel(c, g, v) { selected = it }
             4 -> TrainingPanel(c, g, v)
         }
     }
@@ -160,14 +161,48 @@ private fun LineupPanel(g: Game, v: Int) {
 }
 
 @Composable
-private fun AcademyPanel(g: Game, v: Int, onClick: (Player) -> Unit) {
+private fun AcademyPanel(c: GameController, g: Game, v: Int, onClick: (Player) -> Unit) {
     val club = g.world.club(g.userClubId!!)
     Column(Modifier.fillMaxSize()) {
         Text(
             "Drużyna U19 (${g.world.squad(club).count { it.isYouth }}) · szkółka 12–15 lat: ${club.school.size} juniorów · nabór 1 kwietnia, przejście do seniorów 1 lipca.",
             Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall, color = Muted,
         )
+        if (g.intakePending != null) { IntakePanel(c, g, onClick); return@Column }
         PlayerList(g, g.world.squad(club).filter { it.isYouth }, v, onClick = onClick)
+    }
+}
+
+/** Nabór do U19: gracz zaznacza, kogo zatrzymać z rocznika; reszta odchodzi z akademii. */
+@Composable
+private fun IntakePanel(c: GameController, g: Game, onClick: (Player) -> Unit) {
+    val cands = remember(g.intakePending) { g.intakeCandidates.sortedByDescending { it.ca * 2 + it.pa } }
+    val room = g.intakeRoom
+    var keep by remember(g.intakePending) { mutableStateOf(cands.take(minOf(room, efm.season.Lifecycle.MAX_INTAKE)).map { it.id }.toSet()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+        SectionCard("Nabór do U19: wybierz juniorów") {
+            Text("Zaznaczonych: ${keep.size} z $room miejsc. Niezaznaczeni odejdą z akademii. " +
+                "Bez decyzji do ${g.intakeDeadline} wybierze asystent.", style = MaterialTheme.typography.bodySmall, color = Muted)
+            error?.let { Text(it, color = Bad) }
+            androidx.compose.material3.Button({
+                error = g.decideIntake(keep)
+                if (error == null) c.changed()
+            }, enabled = keep.isNotEmpty() && keep.size <= room) { Text("Zatwierdź nabór (${keep.size})") }
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(cands, key = { it.id }) { p ->
+                Row(Modifier.fillMaxWidth().clickable { onClick(p) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(p.id in keep, { on -> keep = if (on) keep + p.id else keep - p.id },
+                        Modifier.testTag("nabor_${p.id}"))
+                    Cell(p.mainPosition.label, 0.9f, color = MaterialTheme.colorScheme.secondary)
+                    Text(p.name, Modifier.weight(4f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    Cell("${p.ca}", 1.1f, bold = true, end = true)
+                    Cell("ok. ${(p.pa + 5) / 10 * 10}", 1.6f, end = true, color = Muted)
+                }
+                HorizontalDivider()
+            }
+        }
     }
 }
 

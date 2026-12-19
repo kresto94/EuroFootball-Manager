@@ -31,6 +31,9 @@ enum class NtComp(val label: String) {
     EURO("Mistrzostwa Europy"),
 }
 
+/** Uraz od tylu dni wyklucza z reszty okna reprezentacyjnego i powoduje dowołanie. */
+private const val REPLACE_INJURY_DAYS = 7
+
 class NationalTeam(val code: String, var elo: Double) {
     /** Selekcjoner (id sztabu); −1 = wakat. */
     var managerId = -1
@@ -318,10 +321,12 @@ class National(private val game: Game, private val engine: MatchEngine, private 
         val byNation = nationals()
         for (t in teams.values) {
             if (euroOnly && t.code !in euroQualified) continue
+            val previous = t.callups.toHashSet()
             t.callups.clear()
             val pool = byNation[t.code].orEmpty()
             val mine = if (t.code == userTeam) userCallups?.mapNotNull { world.playerOrNull(it) }?.filter { it.nationality == t.code && !it.retired } else null
             t.callups += (mine?.takeIf { it.size >= 18 } ?: suggestedSquad(pool, size)).map { it.id }
+            moraleAfterCallUps(previous, t.callups)
             if (t.code == userTeam) {
                 if (mine != null && mine.size >= 18) _lastUserCallups = ArrayList(t.callups)
                 userCallups = null
@@ -336,6 +341,43 @@ class National(private val game: Game, private val engine: MatchEngine, private 
                     ours.joinToString { it.name })
             }
         }
+    }
+
+    /**
+     * Powołanie podnosi morale (debiutantowi bardziej), pominięcie ambitnego reprezentanta je obniża.
+     * Efekt wygasa w kilka tygodni, bo morale co tydzień wraca do wartości docelowej.
+     */
+    private fun moraleAfterCallUps(previous: Set<Int>, now: List<Int>) {
+        val called = now.toHashSet()
+        for (id in now) {
+            val p = world.playerOrNull(id) ?: continue
+            p.morale = (p.morale + if (p.caps == 0) 0.6 else 0.3).coerceAtMost(7.0)
+        }
+        for (id in previous) {
+            if (id in called) continue
+            val p = world.playerOrNull(id) ?: continue
+            if (p.retired || p.injuryDays > 0) continue
+            p.morale = (p.morale - 0.15 * p[efm.model.Hidden.AMBITION] / 10.0).coerceAtLeast(1.0)
+        }
+    }
+
+    /**
+     * Dowołanie: zawodnik z urazem wykluczającym go z reszty okna wypada z kadry, a na jego miejsce
+     * przychodzi najlepszy zdrowy rodak z tej samej formacji (w kadrze gracza dowołuje asystent).
+     */
+    internal fun replaceInjured(p: Player, date: LocalDate) {
+        val t = teams[p.nationality] ?: return
+        if (!t.callups.remove(p.id)) return
+        val called = t.callups.toHashSet()
+        val sub = world.players.asSequence()
+            .filter { it.nationality == t.code && !it.retired && it.age >= 17 && it.injuryDays == 0 && it.id !in called &&
+                it.mainPosition.line == p.mainPosition.line }
+            .maxByOrNull { it.ca } ?: return
+        t.callups += sub.id
+        if (t.code == userTeam) game.inbox.post(date, MessageType.NATIONAL, "Dowołanie: ${sub.name} za ${p.name}",
+            "${p.name} ma uraz na ${p.injuryDays} dni. Asystent dowołał ${sub.name} (${sub.mainPosition.label}, ${sub.ca}).")
+        else if (sub.clubId >= 0 && sub.clubId == game.userClubId) game.inbox.post(date, MessageType.NATIONAL,
+            "${sub.name} dowołany do reprezentacji ${world.countries.getValue(t.code).name}", "Za kontuzjowanego ${p.name}.")
     }
 
     // ---------- Selekcjoner gracza: powołania, skład, odprawy ----------
@@ -514,6 +556,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
             if (pr.injuryDays > 0) {
                 p.injuryDays = maxOf(p.injuryDays, pr.injuryDays)
                 if (p.clubId >= 0 && p.clubId == game.userClubId) game.inbox.post(f.date, MessageType.INJURY, "${p.name}: uraz w reprezentacji, ${pr.injuryDays} dni")
+                if (pr.injuryDays >= REPLACE_INJURY_DAYS) replaceInjured(p, f.date)
             }
         }
         f.winner = when {

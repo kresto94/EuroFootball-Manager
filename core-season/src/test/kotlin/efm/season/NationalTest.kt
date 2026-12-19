@@ -39,6 +39,19 @@ class NationalTest {
         // Najlepsi Anglicy grają w kadrze.
         val englandBest = w.players.filter { it.nationality == "ENG" }.sortedByDescending { it.ca }.take(5)
         assertTrue(englandBest.count { it.caps > 0 } >= 3)
+
+        // Dowołanie za kontuzjowanego: ta sama formacja, kadra tej samej wielkości, bez powtórek.
+        val eng = nt.teams.getValue("ENG")
+        val size = eng.callups.size
+        val hurt = eng.callups.map { w.player(it) }.first { it.mainPosition != efm.model.Position.GK }
+        hurt.injuryDays = 30
+        nt.replaceInjured(hurt, game.date)
+        assertTrue(hurt.id !in eng.callups)
+        assertEquals(size, eng.callups.size)
+        assertEquals(size, eng.callups.toSet().size)
+        val sub = w.player(eng.callups.last())
+        assertEquals(hurt.mainPosition.line, sub.mainPosition.line)
+        assertTrue(sub.nationality == "ENG" && sub.injuryDays == 0)
     }
 
     @Test

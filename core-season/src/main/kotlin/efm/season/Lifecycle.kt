@@ -71,10 +71,13 @@ class Lifecycle(private val game: Game) {
             if (ready.isEmpty()) continue
             club.school.removeAll(ready.toSet())
             val youth = world.squad(club).count { it.isYouth }
+            val isUser = club.id == game.userClubId
             val room = (U19_LIMIT - youth).coerceIn(1, MAX_INTAKE)
             val hasYouthGk = world.squad(club).any { it.isYouth && it.mainPosition == Position.GK }
-            val kept = ready.sortedByDescending { it.level * 10 + it.pa / 10 }.take(room)
+            // Klub gracza: odsłaniamy cały rocznik, a gracz wybiera (GDD: Akademia); AI bierze najlepszych.
+            val kept = ready.sortedByDescending { it.level * 10 + it.pa / 10 }.let { if (isUser) it else it.take(room) }
             val names = ArrayList<String>()
+            val ids = ArrayList<Int>()
             for ((i, pr) in kept.withIndex()) {
                 val pos = if (i == 0 && !hasYouthGk) Position.GK else OUTFIELD.random(rng)
                 // Poziom szkółki 0–15 przekłada się na CA ok. 25–85 przy wejściu do U19, nie wyżej niż PA.
@@ -82,10 +85,15 @@ class Lifecycle(private val game: Game) {
                 val p = newPlayer(pos, ca, pr.age, nationality(club, rng), club, isYouth = true, pa = pr.pa, today = today)
                 p.homegrownClubId = club.id
                 names += "${p.name} (${p.mainPosition.label})"
+                ids += p.id
                 report.intake++
             }
-            if (club.id == game.userClubId) game.inbox.post(today, MessageType.ACADEMY, "Nabór do U19: ${names.size} juniorów",
-                names.joinToString("\n"))
+            if (isUser) {
+                game.openIntake(club.id, ids, today.plusDays(INTAKE_DAYS))
+                game.inbox.post(today, MessageType.ACADEMY, "Nabór do U19: wybierz z ${names.size} juniorów",
+                    "Kadra → Akademia. Miejsc w U19: ${game.intakeRoom}. Bez decyzji do ${today.plusDays(INTAKE_DAYS)} wybierze asystent.\n\n" +
+                        names.joinToString("\n"))
+            }
         }
     }
 
@@ -281,6 +289,8 @@ class Lifecycle(private val game: Game) {
         const val U19_LIMIT = 12
         /** Najwięcej juniorów przyjmowanych do U19 w jednym naborze. */
         const val MAX_INTAKE = 5
+        /** Dni na decyzję gracza o naborze. */
+        const val INTAKE_DAYS = 14L
         private val OUTFIELD = Position.entries.filter { it != Position.GK }
         /** Minimum na pozycji w kadrze seniorów (wynika z szablonu generatora świata). */
         val TEMPLATE: Map<Position, Int> = WorldGenerator.SQUAD_TEMPLATE.groupingBy { it }.eachCount()

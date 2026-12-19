@@ -186,6 +186,62 @@ class Game(
     /** Raport ostatniego przełomu roku i naboru (do testów i harness). */
     var lastLifecycle = LifecycleReport()
         private set
+
+    // ---------- Nabór do U19 klubu gracza (decyzja gracza, GDD: Akademia) ----------
+
+    /** Juniorzy rocznika czekający na decyzję gracza; null, gdy nie ma otwartego naboru. */
+    var intakePending: IntArray? = null
+        private set
+    var intakeDeadline: LocalDate? = null
+        private set
+    private var intakeClubId: Int = 0
+
+    internal fun openIntake(clubId: Int, ids: List<Int>, deadline: LocalDate) {
+        intakePending = ids.toIntArray(); intakeDeadline = deadline; intakeClubId = clubId
+    }
+
+    /** Kandydaci, którzy nadal są w klubie (mogli zostać np. sprzedani przed decyzją). */
+    val intakeCandidates: List<Player>
+        get() = intakePending?.toList()?.mapNotNull { id -> world.playerOrNull(id)?.takeIf { it.clubId == intakeClubId } } ?: emptyList()
+
+    /** Ile juniorów z rocznika zmieści się w U19 (limit 12, co najmniej 1). */
+    val intakeRoom: Int
+        get() {
+            val pending = intakePending?.toSet() ?: emptySet()
+            val club = world.clubs.firstOrNull { it.id == (if (intakePending != null) intakeClubId else userClubId) } ?: return 0
+            val youth = world.squad(club).count { it.isYouth && it.id !in pending }
+            return (Lifecycle.U19_LIMIT - youth).coerceAtLeast(1)
+        }
+
+    /** Gracz zatrzymuje wybranych; reszta odchodzi z akademii. Zwraca błąd albo null. */
+    fun decideIntake(keep: Collection<Int>): String? {
+        val cands = intakeCandidates
+        if (intakePending == null) return "Nie ma otwartego naboru."
+        val keepSet = keep.toSet()
+        if (keepSet.any { id -> cands.none { it.id == id } }) return "Wybrany junior nie należy do naboru."
+        if (keepSet.isEmpty()) return "Zatrzymaj co najmniej jednego juniora."
+        if (keepSet.size > intakeRoom) return "W U19 jest miejsce tylko dla $intakeRoom."
+        val club = world.club(intakeClubId)
+        val gone = cands.filter { it.id !in keepSet }
+        for (p in gone) {
+            club.playerIds.remove(p.id)
+            p.clubId = -1; p.contract = null
+            world.removePlayer(p.id)
+        }
+        lastLifecycle.intake -= gone.size
+        intakePending = null; intakeDeadline = null
+        return null
+    }
+
+    /** Termin minął: asystent zatrzymuje najlepszych (tak jak AI). */
+    private fun autoIntake() {
+        val cands = intakeCandidates
+        if (cands.isEmpty()) { intakePending = null; intakeDeadline = null; return }
+        val keep = cands.sortedByDescending { it.ca * 2 + it.pa }.take(minOf(intakeRoom, Lifecycle.MAX_INTAKE)).map { it.id }
+        decideIntake(keep)
+        if (intakeClubId == userClubId) inbox.post(date, MessageType.ACADEMY, "Nabór do U19: wybrał asystent",
+            "Zatrzymani: " + keep.mapNotNull { world.playerOrNull(it)?.name }.joinToString())
+    }
     val finances = Finances(this)
     val board = Board(this)
     /** Oferty sponsora głównego czekające na wybór gracza (14 dni, potem asystent bierze stałą kwotę). */
@@ -443,6 +499,7 @@ class Game(
             lastLifecycle.intake = 0
             lifecycle.intakeDay(rng, lastLifecycle, today)
         }
+        intakeDeadline?.let { if (!today.isBefore(it)) autoIntake() }
         if (today.monthValue == 7 && today.dayOfMonth == 1) {
             lastLifecycle = LifecycleReport(intake = lastLifecycle.intake)
             lifecycle.rollover(rng, lastLifecycle, today)
