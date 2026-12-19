@@ -462,7 +462,10 @@ class Game(
             market.processExpiries(today, rng)
             staffMarket.processExpiries(today, rng)
         }
-        if (today.dayOfWeek == DayOfWeek.MONDAY) staffMarket.midSeasonReview(rng)
+        if (today.dayOfWeek == DayOfWeek.MONDAY) {
+            staffMarket.midSeasonReview(rng)
+            lifecycle.weeklyFreeAgents(rng, lastLifecycle)
+        }
         if (today.dayOfWeek == DayOfWeek.SUNDAY) endOfWeek(rng)
 
         daysPlayed++

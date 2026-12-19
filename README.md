@@ -105,7 +105,7 @@ Znane braki:
 - W I lidze pensje dochodzą do 64–73% przychodu, a 2–4 kluby z 18 są na minusie.
 - Brak jeszcze interfejsu do próśb do zarządu i podziału budżetu transfery/pensje.
 - Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.
-- Liczba zawodników w pamięci rośnie wolno (60 → 72 tys. w 3 lata), głównie przez wolnych zawodników.
+- Liczba zawodników w pamięci jest stabilna: 60,5 tys. na starcie, ok. 63,8 tys. po 4–5 latach (limit kadr 28 seniorów + 12 juniorów). Wolnych zawodników jest ok. 600–1000: kto nie znajdzie klubu, kończy z zawodową piłką (szybko po 31–34 latach, młodsi po 3–12 miesiącach, po roku bez klubu każdy).
 - Wypożyczenia, premie warunkowe w transferach, obietnice i morale nie są jeszcze zaimplementowane.
 - Atrybuty menedżera nie wpływają jeszcze na mecz (tylko Negocjacje na rozmowy), tak samo kara 80% skuteczności bez znajomości języka.
 - Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz); ogólna siła drużyny działa mocno.

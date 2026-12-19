@@ -295,7 +295,7 @@ private fun years(n: Int) {
     fun snapshot(label: String) {
         val active = w.players.filter { it.clubId >= 0 }
         val byAge = active.filter { !it.isYouth }.groupBy { (it.age / 3) * 3 }.toSortedMap()
-        println("== $label: zawodników w klubach ${active.size}, wolnych ${w.freeAgents.size}, w pamięci ${w.players.size}")
+        println("== $label: zawodników w klubach ${active.size} (juniorów ${active.count { it.isYouth }}), wolnych ${w.freeAgents.size}, w pamięci ${w.players.size}; wolni rezygnujący w sezonie ${game.lastLifecycle.freeQuit}")
         println("   CA wg wieku: " + byAge.entries.joinToString { (a, l) -> "$a–${a + 2}: %.0f (%d)".format(l.map { it.ca }.average(), l.size) })
         for (code in listOf("POL", "ENG")) {
             for (league in w.leaguesOf(code).filter { it.level == 1 || (code == "POL" && it.level == 5) }.take(2)) {

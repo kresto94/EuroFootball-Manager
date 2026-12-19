@@ -29,6 +29,8 @@ data class LifecycleReport(
     var intake: Int = 0,
     /** Licencje trenerskie zdobyte przez czynnych zawodników. */
     var licences: Int = 0,
+    /** Wolni zawodnicy, którzy w trakcie sezonu skończyli z zawodową piłką (nikt ich nie chciał). */
+    var freeQuit: Int = 0,
 )
 
 /**
@@ -148,6 +150,30 @@ class Lifecycle(private val game: Game) {
     }
 
     /** Emerytura: zawodnik znika ze świata; z szansą [staffChance] zaczyna pracę w sztabie (jako bezrobotny). */
+    /**
+     * Co tydzień: wolni zawodnicy, których nikt nie bierze, kończą z zawodową piłką (gra amatorska, inna praca).
+     * Starsi odchodzą szybko, młodsi po kilku miesiącach bez klubu, a po roku bez klubu każdy. Dobrzy zawodnicy
+     * zwykle znajdują klub wcześniej, więc to głównie czyści ogon rynku i trzyma liczbę zawodników w pamięci w ryzach.
+     */
+    fun weeklyFreeAgents(rng: Random, report: LifecycleReport) {
+        val quitting = world.freeAgents.mapNotNull { world.playerOrNull(it) }.filter { p ->
+            if (p.preContractClubId >= 0) return@filter false
+            val chance = when {
+                p.weeksFree >= 52 -> 1.0
+                p.age >= 34 -> 0.25
+                p.age >= 31 && p.weeksFree >= 8 -> 0.10
+                p.weeksFree >= 26 -> 0.08
+                p.weeksFree >= 12 -> 0.02
+                else -> 0.0
+            }
+            chance > 0 && rng.nextDouble() < chance
+        }
+        for (p in quitting) {
+            retire(p, rng, report)
+            report.freeQuit++
+        }
+    }
+
     fun retire(p: Player, rng: Random, report: LifecycleReport) {
         if (p.clubId >= 0) world.club(p.clubId).playerIds.remove(p.id) else world.freeAgents.remove(p.id)
         p.clubId = -1
@@ -202,7 +228,7 @@ class Lifecycle(private val game: Game) {
             var have = world.squad(club).count { !it.isYouth && it.mainPosition == pos }
             while (have < need) {
                 val free = world.freeAgents.asSequence().map { world.player(it) }
-                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 25)..(target + 5) && it.injuryDays < 30 }
+                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 30)..(target + 10) && it.injuryDays < 30 && it.preContractClubId < 0 }
                     .maxByOrNull { it.ca }
                 if (free != null) {
                     game.market.complete(free, club, TransferOffer(0), game.market.demand(free, club), today)
