@@ -44,8 +44,8 @@ fun AppRoot(c: GameController) {
                 live != null -> MatchScreen(c, live.session)
                 busy != null && screen !is Screen.Title && screen !is Screen.NewGame -> Unit
                 else -> when (val s = screen) {
-                    is Screen.Title -> TitleScreen(c, s.save)
-                    is Screen.NewGame -> NewGameScreen(c, s.world)
+                    is Screen.Title -> TitleScreen(c, s.slots)
+                    is Screen.NewGame -> NewGameScreen(c, s.world, s.continuing)
                     Screen.Hub -> c.game?.let { HubScreen(c, it, version) }
                     is Screen.PreMatch -> c.game?.let { PreMatchScreen(c, it, s) }
                     is Screen.CallUps -> c.game?.let { CallUpScreen(c, it, s.code, s.size) }

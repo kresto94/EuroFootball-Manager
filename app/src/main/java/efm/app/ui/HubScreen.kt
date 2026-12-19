@@ -68,7 +68,9 @@ fun HubScreen(c: GameController, g: Game, v: Int) {
     var tab by rememberSaveable { mutableStateOf(Tab.DASH) }
     if (tab !in tabs) tab = Tab.DASH
     val content: @Composable (Modifier) -> Unit = { m ->
-        Box(m) {
+        Column(m) {
+            TipCard(c, tab.label)
+            Box(Modifier.weight(1f)) {
             when (tab) {
                 Tab.DASH -> DashboardTab(c, g, v) { tab = it }
                 Tab.SQUAD -> SquadTab(c, g, v)
@@ -76,6 +78,7 @@ fun HubScreen(c: GameController, g: Game, v: Int) {
                 Tab.MARKET -> MarketTab(c, g, v)
                 Tab.CLUB -> ClubTab(c, g, v)
                 Tab.CAREER -> CareerTab(c, g, v)
+            }
             }
         }
     }

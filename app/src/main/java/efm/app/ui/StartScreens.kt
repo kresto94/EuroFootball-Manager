@@ -45,40 +45,128 @@ import efm.app.GameController
 import efm.model.Club
 import efm.model.World
 import efm.season.ManagerBackground
-import efm.season.SaveInfo
+import efm.app.SlotInfo
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
-fun TitleScreen(c: GameController, save: SaveInfo?) {
+fun TitleScreen(c: GameController, slots: List<SlotInfo>) {
+    val context = LocalContext.current
+    var pending by remember { mutableIntStateOf(1) }
+    var confirmNew by remember { mutableStateOf<Int?>(null) }
+    var confirmDelete by remember { mutableStateOf<Int?>(null) }
+    var backups by remember { mutableStateOf<SlotInfo?>(null) }
+    var hall by remember { mutableStateOf(false) }
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) c.exportSlot(pending) { context.contentResolver.openOutputStream(uri) }
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) c.importSlot(pending) { context.contentResolver.openInputStream(uri) }
+    }
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.widthIn(max = 420.dp).padding(24.dp).verticalScroll(rememberScrollState()),
+            Modifier.widthIn(max = 460.dp).padding(24.dp).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("EuroFootball", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary)
             Text("MANAGER", style = MaterialTheme.typography.titleLarge, color = Gold, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            if (save != null) {
-                Button({ c.load() }, Modifier.fillMaxWidth()) { Text("Kontynuuj karierę") }
-                Text(
-                    listOfNotNull(save.managerName, save.clubName ?: "bez klubu", save.date.pl()).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center,
-                )
+            Spacer(Modifier.height(8.dp))
+            for (s in slots) SectionCard("Kariera ${s.slot}") {
+                val save = s.save
+                if (save != null) {
+                    Text(listOfNotNull(save.managerName, save.clubName ?: "bez klubu", save.date.pl()).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Button({ c.load(s.slot) }, Modifier.fillMaxWidth()) { Text("Wczytaj") }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton({ confirmNew = s.slot }) { Text("Nowa gra") }
+                        if (s.backups.isNotEmpty()) TextButton({ backups = s }) { Text("Kopie (${s.backups.size})") }
+                        TextButton({ pending = s.slot; exporter.launch("kariera${s.slot}_${save.date}.efm") }) { Text("Eksportuj") }
+                        TextButton({ pending = s.slot; importer.launch(arrayOf("*/*")) }) { Text("Importuj") }
+                        TextButton({ confirmDelete = s.slot }) { Text("Usuń") }
+                    }
+                } else {
+                    Text("Pusty slot", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton({ c.newWorld(s.slot) }) { Text("Nowa gra") }
+                        TextButton({ pending = s.slot; importer.launch(arrayOf("*/*")) }) { Text("Importuj") }
+                        if (s.backups.isNotEmpty()) TextButton({ backups = s }) { Text("Kopie") }
+                    }
+                }
             }
-            OutlinedButton({ c.newWorld() }, Modifier.fillMaxWidth()) { Text("Nowa gra") }
-            if (save != null) Text("Nowa gra zastąpi obecny zapis po rozpoczęciu sezonu.", style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(12.dp))
+            Row {
+                TextButton({ hall = true }) { Text("Galeria sław") }
+                TextButton({ c.tips.reset(); c.toast("Podpowiedzi pokażą się ponownie.") }) { Text("Pokaż podpowiedzi") }
+            }
             Text(
-                "Świat jest losowany przy każdej nowej grze: kluby w prawdziwych miastach, zawodnicy i sztab wygenerowani od zera.",
+                "Świat jest losowany przy każdej nowej grze: kluby w prawdziwych miastach, zawodnicy i sztab wygenerowani od zera. " +
+                    "Gra zapisuje się po każdym „Dalej” i trzyma 3 kopie z poprzednich tygodni.",
                 style = MaterialTheme.typography.bodySmall, color = Muted, textAlign = TextAlign.Center,
             )
         }
     }
+    confirmNew?.let { slot ->
+        AlertDialog(
+            onDismissRequest = { confirmNew = null },
+            title = { Text("Nowa gra w slocie $slot") },
+            text = { Text("Obecna kariera w tym slocie zostanie zastąpiona po rozpoczęciu sezonu (zostanie jako najnowsza kopia).") },
+            confirmButton = { Button({ confirmNew = null; c.newWorld(slot) }) { Text("Nowa gra") } },
+            dismissButton = { TextButton({ confirmNew = null }) { Text("Anuluj") } },
+        )
+    }
+    confirmDelete?.let { slot ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text("Usunąć karierę $slot?") },
+            text = { Text("Zapis i wszystkie jego kopie zostaną usunięte. Tego nie da się cofnąć.") },
+            confirmButton = { Button({ confirmDelete = null; c.deleteSlot(slot) }) { Text("Usuń") } },
+            dismissButton = { TextButton({ confirmDelete = null }) { Text("Anuluj") } },
+        )
+    }
+    backups?.let { s ->
+        AlertDialog(
+            onDismissRequest = { backups = null },
+            title = { Text("Kopie kariery ${s.slot}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Przywrócona kopia staje się zapisem głównym, a obecny zapis – najnowszą kopią.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    s.backups.forEachIndexed { i, b ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${b.date.pl()} · ${b.clubName ?: "bez klubu"}", Modifier.weight(1f))
+                            TextButton({ backups = null; c.restoreBackup(s.slot, i + 1) }) { Text("Przywróć") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ backups = null }) { Text("Zamknij") } },
+        )
+    }
+    if (hall) HallOfFameDialog(c.hallOfFame.entries()) { hall = false }
 }
 
 @Composable
-fun NewGameScreen(c: GameController, world: World) {
-    val creator = remember(world) { CreatorState(world, java.time.LocalDate.of(2026, 7, 1)) }
+fun HallOfFameDialog(entries: List<String>, onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Galeria sław") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (entries.isEmpty()) Text("Pusto. Kariera trafia tu po przejściu menedżera na emeryturę.", color = Muted)
+                entries.asReversed().forEach { Text(it, style = MaterialTheme.typography.bodySmall); HorizontalDivider() }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Zamknij") } },
+    )
+}
+
+@Composable
+fun NewGameScreen(c: GameController, world: World, continuing: Boolean = false) {
+    val today = if (continuing) c.game?.date ?: java.time.LocalDate.of(2026, 7, 1) else java.time.LocalDate.of(2026, 7, 1)
+    val creator = remember(world) { CreatorState(world, today) }
     var step by remember { mutableIntStateOf(0) }
     var unemployed by remember { mutableStateOf(false) }
     val active = world.activeCountries.toList()
@@ -95,7 +183,7 @@ fun NewGameScreen(c: GameController, world: World) {
                 ManagerCreator(world, creator, Modifier.weight(1f).verticalScroll(rememberScrollState()))
                 val problem = creator.setup().problem(creator.today)
                 Button({ step = 1 }, Modifier.fillMaxWidth(), enabled = problem == null) { Text("Dalej: wybór klubu") }
-                OutlinedButton({ c.toTitle() }, Modifier.fillMaxWidth()) { Text("Wróć") }
+                OutlinedButton({ if (continuing) c.backToHub() else c.toTitle() }, Modifier.fillMaxWidth()) { Text("Wróć") }
                 return@Column
             }
             val setup = creator.setup()

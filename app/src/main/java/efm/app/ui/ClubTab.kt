@@ -57,7 +57,7 @@ fun ClubTab(c: GameController, g: Game, v: Int) {
     var sub by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(selectedTabIndex = sub, edgePadding = 8.dp) {
-            listOf("Finanse", "Stadion", "Sztab", "Herb", "Kariera").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
+            listOf("Finanse", "Stadion", "Sztab", "Herb", "Kariera", "Nazwy klubów").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
         }
         val club = g.world.club(g.userClubId!!)
         when (sub) {
@@ -66,6 +66,7 @@ fun ClubTab(c: GameController, g: Game, v: Int) {
             2 -> StaffPanel(c, g, club, v)
             3 -> CrestEditor(c, g, club)
             4 -> CareerTab(c, g, v)
+            5 -> NamesEditor(c, g, v)
         }
     }
 }

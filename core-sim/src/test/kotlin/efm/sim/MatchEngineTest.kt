@@ -37,6 +37,31 @@ class MatchEngineTest {
     }
 
     @Test
+    fun `nawyki zmieniaja zachowanie zawodnikow`() {
+        class R(val shots: Int, val passes: Int, val completed: Int, val goals: Int) {
+            val accuracy get() = completed.toDouble() / passes
+            override fun toString() = "strzały $shots, podania $passes (celne ${"%.1f".format(accuracy * 100)}%), gole $goals"
+        }
+        fun run(habit: efm.model.Habit?): R {
+            val home = sheet(4)
+            val saved = home.players.map { it.habits }
+            home.players.forEach { if (it.mainPosition != Position.GK) it.habits = habit?.bit ?: 0 }
+            var shots = 0; var passes = 0; var completed = 0; var goals = 0
+            for (seed in 1L..30L) {
+                val r = engine.play(home, sheet(5), seed, SimMode.COARSE)
+                shots += r.home.shots; passes += r.home.passes; completed += r.home.passesCompleted; goals += r.homeGoals
+            }
+            home.players.forEachIndexed { i, p -> p.habits = saved[i] }
+            return R(shots, passes, completed, goals)
+        }
+        val none = run(null)
+        val results = efm.model.Habit.entries.associateWith { run(it) }
+        println("Nawyki, 30 meczów: bez nawyków: $none; " + results.entries.joinToString("; ") { "${it.key.label}: ${it.value}" })
+        assertTrue(results.getValue(efm.model.Habit.SHOOTS_FROM_DISTANCE).shots > none.shots * 1.15)
+        assertTrue(results.getValue(efm.model.Habit.PLAYS_SIMPLE).accuracy > none.accuracy)
+    }
+
+    @Test
     fun `mecz konczy sie z sensownymi statystykami`() {
         val r = engine.play(sheet(0), sheet(1), seed = 1)
         assertTrue(r.homeGoals in 0..12 && r.awayGoals in 0..12, r.toString())

@@ -144,6 +144,8 @@ class Game(
     val morale: MoraleSystem get() = _morale ?: MoraleSystem(this).also { _morale = it }
     private var _loans: LoanMarket? = null
     val loans: LoanMarket get() = _loans ?: LoanMarket(this).also { _loans = it }
+    private var _mentoring: MentoringSystem? = null
+    val mentoring: MentoringSystem get() = _mentoring ?: MentoringSystem(this).also { _mentoring = it }
     val staffMarket = StaffMarket(this)
     /** Klub gracza; null = sama symulacja świata (harness, testy). */
     var userClubId: Int? = null
@@ -194,7 +196,8 @@ class Game(
     /** Reprezentacje (GDD: Reprezentacje). */
     val national = National(this, engine, russiaInEurope)
     /** Kariera menedżera gracza (GDD: Kariera menedżera). */
-    val career = ManagerCareer(this)
+    var career = ManagerCareer(this)
+        private set
 
     /** Gracz opuszcza klub (rezygnacja, koniec kontraktu, nowa praca): menedżer zostaje bez klubu. */
     internal fun leaveClub() {
@@ -249,9 +252,21 @@ class Game(
         } else {
             takeControl(clubId, m)
             career.startAtClub(world.club(clubId), setup.extraLanguages)
-            if (setup.background == ManagerBackground.INTERNATIONAL) career.achievements += "Były reprezentant kraju"
+            if (setup.background == ManagerBackground.INTERNATIONAL) career.award(Achievements.EX_INTERNATIONAL)
         }
         return m
+    }
+
+    /**
+     * Nowa kariera w tym samym świecie (GDD: po emeryturze można zacząć nowym menedżerem): poprzedni menedżer zostaje
+     * w historii (galeria sław), nowy dostaje świeżą karierę – w wolnym klubie albo bez pracy.
+     */
+    fun newCareer(setup: ManagerSetup, clubId: Int?): Staff {
+        check(career.retired) { "Nowa kariera dopiero po emeryturze obecnego menedżera." }
+        userManager?.isUser = false
+        userManager = null
+        career = ManagerCareer(this)
+        return startWithManager(setup, clubId)
     }
 
     /** Zwolnienie gracza przez zarząd: menedżer zostaje bezrobotny (szukanie pracy – moduł kariery). */
@@ -510,6 +525,7 @@ class Game(
         morale.week(weekMinutes, rng)
         market.processAddOns(date)
         trainingWeek(weekMinutes, weekRating, rng)
+        mentoring.week(rng)
         weekMinutes.clear()
         weekRating.clear()
         lifecycle.academyWeek(rng)
@@ -624,6 +640,22 @@ class Game(
 
     fun respondToBid(bidId: Int, accept: Boolean, counterFee: Long? = null): String = market.respondToBid(bidId, accept, counterFee)
 
+    /**
+     * Edytor nazw (GDD: plik nazw do edycji przez gracza): nowa nazwa i skrót dowolnego klubu. Zwraca powód odmowy
+     * albo null. Nazwa 3–40 znaków, unikalna; skrót 2–4 litery lub cyfry (zapisywany wielkimi literami).
+     */
+    fun renameClub(clubId: Int, name: String, shortName: String): String? {
+        val n = name.trim().replace(Regex("\\s+"), " ")
+        val s = shortName.trim().uppercase()
+        if (n.length !in 3..40) return "Nazwa musi mieć od 3 do 40 znaków."
+        if (s.length !in 2..4 || !s.all { it.isLetterOrDigit() }) return "Skrót to 2–4 litery lub cyfry."
+        if (world.clubs.any { it.id != clubId && it.name.equals(n, ignoreCase = true) }) return "Klub o tej nazwie już istnieje."
+        val club = world.club(clubId)
+        club.name = n
+        club.shortName = s
+        return null
+    }
+
     fun releasePlayer(p: Player) {
         require(p.clubId == userClubId && p.loan == null)
         market.release(p, date)
@@ -716,7 +748,7 @@ class Game(
 
     fun cupFinished(cup: Cup) {
         cupHistory += CupResult(cup.year, cup.kind, cup.name, cup.countryCode, cup.winner, cup.runnerUp)
-        if (cup.winner >= 0 && cup.winner == userClubId) career.cupWon("${cup.name} ${cup.year}", cup.kind.european, world.club(cup.winner).countryCode)
+        if (cup.winner >= 0 && cup.winner == userClubId) career.cupWon("${cup.name} ${cup.year}", cup.kind.european, world.club(cup.winner).countryCode, cup.kind)
         when (cup.kind) {
             CupKind.DOMESTIC -> {
                 lastCupWinner[cup.countryCode!!] = cup.winner

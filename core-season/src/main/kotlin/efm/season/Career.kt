@@ -166,10 +166,22 @@ class ManagerCareer(private val game: Game) {
     val spells = ArrayList<CareerSpell>()
     val offers = ArrayList<JobOffer>()
     val achievements = LinkedHashSet<String>()
+    /** Daty zdobycia osiągnięć (zapisy sprzed etapu 7: brak dat). */
+    private var _achievementDates: HashMap<String, LocalDate>? = null
+    fun achievedOn(title: String): LocalDate? = _achievementDates?.get(title)
+
+    /** Nowe osiągnięcie: data i wiadomość w skrzynce (raz). */
+    internal fun award(a: Achievement) {
+        if (!achievements.add(a.title)) return
+        (_achievementDates ?: HashMap<String, LocalDate>().also { _achievementDates = it })[a.title] = game.date
+        game.inbox.post(game.date, MessageType.CAREER, "Osiągnięcie: ${a.title}", a.description)
+    }
     var retired = false
         private set
     var hallOfFame: String? = null
         private set
+    /** Wpis trafił już do galerii sław aplikacji (wspólnej dla karier). */
+    var hallOfFameRecorded: Boolean = false
     var weeksUnemployed = 0
         private set
     private val applied = HashMap<Int, LocalDate>()
@@ -194,7 +206,7 @@ class ManagerCareer(private val game: Game) {
         repEurope = background.reputation * 0.5
         languages += language(nationality)
         languages += nativeLanguages
-        if (background == ManagerBackground.INTERNATIONAL) achievements += "Były reprezentant kraju"
+        if (background == ManagerBackground.INTERNATIONAL) award(Achievements.EX_INTERNATIONAL)
     }
 
     // ---------- Reputacja ----------
@@ -410,6 +422,7 @@ class ManagerCareer(private val game: Game) {
         game.national.userTeam?.let { closeSpell(null, it, "zmiana reprezentacji"); game.national.userLeaves() }
         game.national.appointUser(code, m)
         openSpell(-1, code)
+        award(Achievements.NATIONAL)
         return JobResult.Hired("Selekcjoner: ${world.countries.getValue(code).name}")
     }
 
@@ -426,6 +439,10 @@ class ManagerCareer(private val game: Game) {
         spell.played++
         when { gf > ga -> spell.won++; gf < ga -> spell.lost++; else -> spell.drawn++ }
         if (!national) seasonMatches++
+        if (!national && gf > ga) award(Achievements.FIRST_WIN)
+        val total = spells.sumOf { it.played }
+        if (total >= 100) award(Achievements.MATCHES_100)
+        if (total >= 500) award(Achievements.MATCHES_500)
     }
 
     internal fun sacked() {
@@ -449,7 +466,8 @@ class ManagerCareer(private val game: Game) {
         if (pos == 0) trophy("Mistrzostwo: ${world.league(club).fullName} ${game.date.year}", club.countryCode)
         if (seasonMatches >= 20) manager?.let { it.experience = minOf(20, it.experience + 1) }
         seasonMatches = 0
-        if (level >= 5 && pos == 0) achievements += "Pierwszy krok: awans z najniższej ligi"
+        if (pos == 0 && world.leagues.none { it.countryCode == club.countryCode && it.level > level }) award(Achievements.FIRST_STEP)
+        if (pos == 0 && level == 1) award(Achievements.CHAMPION)
     }
 
     internal fun promoted(clubId: Int, toLevel: Int) {
@@ -457,11 +475,18 @@ class ManagerCareer(private val game: Game) {
         trophy("Awans do ${world.leagues.first { it.countryCode == club.countryCode && it.level == toLevel }.name}", club.countryCode)
         addRep(club.countryCode, 4.0)
         val spell = spells.lastOrNull { it.clubId == clubId && it.to == null }
-        if (spell != null && toLevel == 1 && spell.trophies.count { it.startsWith("Awans") } >= 3) achievements += "Od niższych lig do elity z jednym klubem"
+        if (spell != null && toLevel == 1 && spell.trophies.count { it.startsWith("Awans") } >= 3) award(Achievements.CLIMB)
     }
 
-    internal fun cupWon(name: String, european: Boolean, countryCode: String) {
+    internal fun cupWon(name: String, european: Boolean, countryCode: String, kind: CupKind? = null) {
         trophy(name, countryCode)
+        when (kind) {
+            CupKind.DOMESTIC -> award(Achievements.DOMESTIC_CUP)
+            CupKind.WINTER -> award(Achievements.WINTER)
+            CupKind.ELITE -> { award(Achievements.EUROPE); award(Achievements.ELITE) }
+            CupKind.CONTINENTAL, CupKind.FEDERATION -> award(Achievements.EUROPE)
+            else -> {}
+        }
         if (european) repEurope = (repEurope + 10).coerceAtMost(100.0) else addRep(countryCode, 4.0)
     }
 
@@ -470,8 +495,9 @@ class ManagerCareer(private val game: Game) {
         spell.trophies += name
         game.inbox.post(game.date, MessageType.CAREER, "Trofeum: $name")
         val countries = spells.filter { it.trophies.isNotEmpty() }.map { it.countryCode }.toSet()
-        if (countries.size >= 3) achievements += "Trofea w 3 krajach"
-        if (spells.sumOf { it.trophies.size } >= 10) achievements += "10 trofeów"
+        award(Achievements.FIRST_TROPHY)
+        if (countries.size >= 3) award(Achievements.THREE_COUNTRIES)
+        if (spells.sumOf { it.trophies.size } >= 10) award(Achievements.TEN_TROPHIES)
     }
 
     private fun openSpell(clubId: Int, nt: String?) {
@@ -512,6 +538,7 @@ class ManagerCareer(private val game: Game) {
                 m.licence = l
                 course = null
                 game.inbox.post(game.date, MessageType.CAREER, "Kurs ukończony: licencja ${l.label}")
+                if (l == Licence.PRO) award(Achievements.PRO)
             }
         }
         learning?.let { lang ->
@@ -519,6 +546,7 @@ class ManagerCareer(private val game: Game) {
                 languages += lang
                 learning = null
                 game.inbox.post(game.date, MessageType.CAREER, "Nauczyłeś się nowego języka ($lang)")
+                if (languages.size >= 4) award(Achievements.POLYGLOT)
             }
         }
         offers.removeAll { it.expires.isBefore(game.date) }
@@ -583,6 +611,7 @@ class ManagerCareer(private val game: Game) {
             val focus = listOf(StaffAttr.TACTICS, StaffAttr.MOTIVATION, StaffAttr.JUDGING_ABILITY, StaffAttr.YOUTH, StaffAttr.NEGOTIATION, StaffAttr.DISCIPLINE)
             if (m.age < 60) repeat(2) { if (rng.nextDouble() < 0.5) focus.random(rng).let { a -> m.attrs[a.ordinal] = minOf(20, m.attrs[a.ordinal] + 1) } }
         }
+        spells.lastOrNull { it.to == null && it.nationalTeam == null }?.let { if (game.date.year - it.from.year >= 10) award(Achievements.LOYAL) }
         if (m.age >= 85) retire("obowiązkowa emerytura (85 lat)")
     }
 

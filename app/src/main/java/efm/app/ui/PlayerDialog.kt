@@ -138,6 +138,38 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                     }
                                 }
                             }
+                            SectionCard("Nawyki") {
+                                androidx.compose.runtime.key(tick) {
+                                    if (p.habitList.isEmpty()) Text("Brak.", color = Muted)
+                                    p.habitList.forEach { h ->
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Column(Modifier.weight(1f)) {
+                                                Text(h.label)
+                                                Text(h.description, style = MaterialTheme.typography.bodySmall, color = Muted)
+                                            }
+                                            if (own) TextButton({ g.mentoring.forgetHabit(p, h); tick++; c.changed() }) { Text("Oducz") }
+                                        }
+                                    }
+                                    val learning = p.habitInTraining
+                                    if (learning != null) {
+                                        Text("Nauka: ${learning.label}, zostało ${p.habitWeeks} tyg. (szansa ${(g.mentoring.habitChance(p) * 100).toInt()}%)",
+                                            color = MaterialTheme.colorScheme.secondary)
+                                        if (own) TextButton({ g.mentoring.stopHabit(p); tick++; c.changed() }) { Text("Przerwij naukę") }
+                                    } else if (own && !p.isYouth && p.habitList.size < efm.model.Habit.MAX) {
+                                        Text("Naucz nawyku (${g.mentoring.habitWeeks(p)} tyg., szansa ${(g.mentoring.habitChance(p) * 100).toInt()}%):",
+                                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                                        ChipRow<efm.model.Habit?>(efm.model.Habit.entries.filter { !p.has(it) }, null, { it?.label ?: "" }) { h ->
+                                            if (h != null) g.mentoring.startHabit(p, h)?.let { c.toast(it) }
+                                            tick++; c.changed()
+                                        }
+                                    }
+                                    g.mentoring.groupOf(p.id)?.let { grp ->
+                                        val mentor = g.world.playerOrNull(grp.mentorId)
+                                        Text(if (grp.mentorId == p.id) "Mentor grupy (${grp.menteeIds.size} podopiecznych)" else "Podopieczny: mentor ${mentor?.shortName}",
+                                            color = MaterialTheme.colorScheme.secondary)
+                                    }
+                                }
+                            }
                             Actions(c, g, p, own, onBid = { clubTalks = it }, onTalks = { playerTalks = it }, onRelease = { confirmRelease = true },
                                 onMorale = { moraleTalk = true }, onLoanOut = { loanOut = true }, onLoanIn = { loanIn = true }, onClose = onClose)
                         }

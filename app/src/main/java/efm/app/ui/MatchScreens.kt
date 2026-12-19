@@ -87,6 +87,7 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.bodySmall, color = Muted)
             Text("$home – $away", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            TipCard(c, "Mecz")
             if (f != null) {
                 val opp = g.world.club(if (f.home == g.userClubId) f.away else f.home)
                 val row = g.seasons[opp.leagueId]?.table?.let { t -> t.standings().indexOfFirst { it.clubId == opp.id }.let { it + 1 to t.row(opp.id) } }

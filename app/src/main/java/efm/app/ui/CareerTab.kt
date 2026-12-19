@@ -45,6 +45,8 @@ fun CareerTab(c: GameController, g: Game, v: Int) {
     var interview by remember { mutableStateOf<Interview?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     var nationalResign by remember { mutableStateOf<String?>(null) }
+    var showHall by remember { mutableStateOf(false) }
+    if (showHall) HallOfFameDialog(c.hallOfFame.entries()) { showHall = false }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("") }
@@ -83,8 +85,24 @@ fun CareerTab(c: GameController, g: Game, v: Int) {
                 }
             }
         }
-        if (career.achievements.isNotEmpty()) item {
-            SectionCard("Osiągnięcia") { career.achievements.forEach { Text("• $it") } }
+        item {
+            val all = efm.season.Achievements.ALL
+            SectionCard("Osiągnięcia (${all.count { it.title in career.achievements }}/${all.size})") {
+                all.sortedBy { it.title !in career.achievements }.forEach { a ->
+                    val got = a.title in career.achievements
+                    Text((if (got) "★ " else "☆ ") + a.title, fontWeight = if (got) FontWeight.Medium else FontWeight.Normal,
+                        color = if (got) Gold else Muted)
+                    Text(a.description + (career.achievedOn(a.title)?.let { " · ${it.pl()}" } ?: ""),
+                        style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                // Osiągnięcia spoza katalogu (zapisy sprzed etapu 7).
+                career.achievements.filter { t -> all.none { it.title == t } }.forEach { Text("★ $it", color = Gold) }
+            }
+        }
+        career.hallOfFame?.let { entry -> item { SectionCard("Galeria sław") { Text(entry) } } }
+        item { TextButton({ showHall = true }) { Text("Galeria sław wszystkich karier") } }
+        if (career.retired) item {
+            Button({ c.newCareerSameWorld() }, Modifier.fillMaxWidth()) { Text("Nowa kariera w tym świecie") }
         }
         item {
             Text("Wakaty", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

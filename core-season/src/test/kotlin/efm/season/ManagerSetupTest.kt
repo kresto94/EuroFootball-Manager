@@ -60,4 +60,31 @@ class ManagerSetupTest {
         val sameRegion = w2.clubs.firstOrNull { it.region == "wielkopolskie" && it.city != "Poznań" }
         if (sameRegion != null) assertEquals(3.0, g2.career.homeBonus(sameRegion))
     }
+
+    @Test
+    fun `osiagniecia, emerytura i nowa kariera w tym samym swiecie`() {
+        val w = efm.gen.WorldGenerator(51).generatePoland()
+        val game = Game(w, today, parallel = false)
+        val club = w.leagues.first { it.level == 5 }.clubIds.first()
+        game.startWithManager(setup(ManagerBackground.INTERNATIONAL), club)
+        val career = game.career
+        assertTrue(Achievements.EX_INTERNATIONAL.title in career.achievements)
+        assertEquals(today, career.achievedOn(Achievements.EX_INTERNATIONAL.title))
+        repeat(10) { game.advanceWeek() }
+        val wins = career.spells.sumOf { it.won }
+        assertEquals(wins > 0, Achievements.FIRST_WIN.title in career.achievements)
+        assertTrue(Achievements.ALL.map { it.title }.toSet().size == Achievements.ALL.size)
+        assertNotNullOrFail(kotlin.runCatching { game.newCareer(setup(), null) }.exceptionOrNull())
+        career.retire()
+        assertTrue(career.hallOfFame!!.contains("Kowalski"))
+        val second = setup().copy(firstName = "Anna", lastName = "Nowak")
+        val m = game.newCareer(second, null)
+        assertTrue(game.career !== career)
+        assertEquals("Nowak", m.lastName)
+        assertEquals(null, game.userClubId)
+        assertTrue(!game.career.retired && game.career.achievements.isEmpty())
+        repeat(2) { game.advanceWeek() }
+    }
+
+    private fun assertNotNullOrFail(x: Any?) = assertTrue(x != null, "oczekiwany wyjątek")
 }

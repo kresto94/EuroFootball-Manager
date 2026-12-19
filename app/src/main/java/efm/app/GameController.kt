@@ -28,8 +28,9 @@ import java.util.concurrent.Executors
 
 /** Ekrany aplikacji (nawigacja stanem, bez biblioteki nawigacji). */
 sealed interface Screen {
-    data class Title(val save: SaveInfo?) : Screen
-    data class NewGame(val world: World) : Screen
+    data class Title(val slots: List<SlotInfo>) : Screen
+    /** Kreator menedżera: nowa gra albo ([continuing]) nowa kariera w świecie bieżącej gry po emeryturze. */
+    data class NewGame(val world: World, val continuing: Boolean = false) : Screen
     data object Hub : Screen
     /** Dzień meczu gracza: skład, taktyka, oglądanie albo wynik od razu. */
     data class PreMatch(val fixture: Fixture?, val national: NationalFixture?) : Screen
@@ -60,7 +61,7 @@ class GameController(private val dir: File) {
     var game: Game? = null
         private set
 
-    val screen = MutableStateFlow<Screen>(Screen.Title(null))
+    val screen = MutableStateFlow<Screen>(Screen.Title(emptyList()))
     val busy = MutableStateFlow<Busy?>(null)
     /** Licznik zmian stanu gry: ekrany czytające [game] odświeżają się po każdej zmianie. */
     val version = MutableStateFlow(0)
@@ -68,16 +69,26 @@ class GameController(private val dir: File) {
     /** Wiadomości, na których zatrzymało się „Dalej” (pokazywane na pulpicie). */
     val stopMessages = MutableStateFlow<List<Message>>(emptyList())
 
-    private val saveFile get() = File(dir, "kariera.efm")
+    val saves = SaveStore(dir)
+    /** Slot zapisu bieżącej kariery (1..[SaveStore.SLOTS]). */
+    var slot = 1
+        private set
 
     init {
         scope.launch {
-            val info = withContext(gameDispatcher) { runCatching { saveFile.takeIf { it.exists() }?.inputStream()?.buffered()?.use { SaveGame.readInfo(it) } }.getOrNull() }
-            if (screen.value is Screen.Title) screen.value = Screen.Title(info)
+            val slots = withContext(gameDispatcher) { saves.migrate(); saves.slots() }
+            if (screen.value is Screen.Title) screen.value = Screen.Title(slots)
         }
     }
 
-    fun changed() { version.value++ }
+    val hallOfFame = HallOfFame(dir)
+    val tips = Tips(dir)
+
+    fun changed() {
+        // Emerytura (na żądanie albo po 85. roku życia): wpis do galerii sław, raz na karierę.
+        game?.career?.let { cr -> cr.hallOfFame?.takeIf { !cr.hallOfFameRecorded }?.let { hallOfFame.add("${game!!.date.year}: $it"); cr.hallOfFameRecorded = true } }
+        version.value++
+    }
 
     fun toast(text: String) { toasts.tryEmit(text) }
 
@@ -112,16 +123,32 @@ class GameController(private val dir: File) {
 
     // ---------- Nowa gra, wczytanie, zapis ----------
 
-    fun newWorld() = work("Tworzenie świata: 49 krajów, ok. 1700 klubów…") {
+    fun newWorld(slot: Int = this.slot) = work("Tworzenie świata: 49 krajów, ok. 1700 klubów…") {
+        this.slot = slot
         val world = WorldGenerator(System.nanoTime() and 0xFFFFFFFFL).generate()
         main { screen.value = Screen.NewGame(world) }
     }
 
     /** Start nowej kariery z menedżerem z kreatora: w klubie [clubId] albo bez pracy (null). */
     fun start(world: World, setup: ManagerSetup, clubId: Int?) = work("Przygotowanie sezonu…") {
+        val current = game
+        if (current != null && current.world === world && current.career.retired) {
+            current.newCareer(setup, clubId)
+            begin(current)
+            return@work
+        }
         val g = Game(world)
         g.startWithManager(setup, clubId)
         begin(g)
+    }
+
+    fun backToHub() { if (game != null && busy.value == null) screen.value = Screen.Hub }
+
+    /** Po emeryturze: kreator nowego menedżera w tym samym świecie. */
+    fun newCareerSameWorld() {
+        val g = game ?: return
+        if (busy.value != null || !g.career.retired) return
+        screen.value = Screen.NewGame(g.world, continuing = true)
     }
 
     private suspend fun begin(g: Game) {
@@ -133,39 +160,52 @@ class GameController(private val dir: File) {
         }
     }
 
-    fun load() = work("Wczytywanie kariery…") {
-        val g = saveFile.inputStream().buffered(1 shl 16).use { SaveGame.read(it) }
-        g.afterLoad()
+    fun load(slot: Int = this.slot) = work("Wczytywanie kariery…") {
+        val g = saves.read(slot)
+        this.slot = slot
         game = g
         main { screen.value = Screen.Hub }
     }
 
     /** Zapis do pliku tymczasowego i podmiana: przerwany zapis nie niszczy poprzedniego. */
-    private fun save(g: Game) {
-        val tmp = File(dir, "kariera.efm.tmp")
-        tmp.outputStream().buffered(1 shl 16).use { SaveGame.write(g, it) }
-        if (!tmp.renameTo(saveFile)) {
-            saveFile.delete()
-            tmp.renameTo(saveFile)
-        }
-    }
+    private fun save(g: Game) = saves.write(slot, g)
 
     fun saveNow() = work("Zapis…") { game?.let { save(it) } }
+
+    // ---------- Sloty: kopie, usuwanie, eksport, import (menu główne) ----------
+
+    private fun refreshTitle() { val slots = saves.slots(); scope.launch { screen.value = Screen.Title(slots) } }
+
+    fun restoreBackup(slot: Int, n: Int) = work("Przywracanie kopii…") { saves.restore(slot, n); refreshTitle(); toast("Przywrócono kopię.") }
+
+    fun deleteSlot(slot: Int) = work("Usuwanie…") { saves.delete(slot); refreshTitle() }
+
+    /** Eksport do pliku wybranego przez gracza (strumień z systemowego okna zapisu). */
+    fun exportSlot(slot: Int, out: () -> java.io.OutputStream?) = work("Eksport zapisu…") {
+        out()?.use { saves.export(slot, it) } ?: error("Nie można otworzyć pliku.")
+        toast("Zapis wyeksportowany.")
+    }
+
+    fun importSlot(slot: Int, input: () -> java.io.InputStream?) = work("Import zapisu…") {
+        val info = input()?.use { saves.import(slot, it) } ?: error("Nie można otworzyć pliku.")
+        refreshTitle()
+        toast("Zaimportowano: ${listOfNotNull(info.managerName, info.clubName).joinToString(", ")}")
+    }
 
     /** Zapis i powrót do menu głównego. */
     fun exitToTitle() = work("Zapis…") {
         game?.let { save(it) }
         game = null
-        val info = runCatching { saveFile.inputStream().buffered().use { SaveGame.readInfo(it) } }.getOrNull()
-        main { screen.value = Screen.Title(info) }
+        val slots = saves.slots()
+        main { screen.value = Screen.Title(slots) }
     }
 
     fun toTitle() {
         if (busy.value != null) return
         game = null
         scope.launch {
-            val info = withContext(gameDispatcher) { runCatching { saveFile.takeIf { it.exists() }?.inputStream()?.buffered()?.use { SaveGame.readInfo(it) } }.getOrNull() }
-            screen.value = Screen.Title(info)
+            val slots = withContext(gameDispatcher) { saves.slots() }
+            screen.value = Screen.Title(slots)
         }
     }
 
@@ -274,7 +314,7 @@ class GameController(private val dir: File) {
      * najsilniejszy rywal z ligi. Nie zmienia stanu kariery. Służy do sprawdzania widoku meczu na urządzeniu.
      */
     fun demoMatch() = work("Mecz pokazowy…") {
-        val g = game ?: saveFile.inputStream().buffered(1 shl 16).use { SaveGame.read(it) }.also { it.afterLoad(); game = it }
+        val g = game ?: saves.read(slot).also { game = it }
         val user = checkNotNull(g.userClubId)
         val league = g.world.league(g.world.club(user).leagueId)
         val rival = league.clubIds.filter { it != user }.maxBy { g.world.club(it).reputation }

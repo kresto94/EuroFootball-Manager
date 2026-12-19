@@ -73,7 +73,7 @@ class AppFlowTest {
             when (tab) {
                 "Kadra" -> listOf("Skład", "Taktyka", "Akademia", "Trening", "Zawodnicy").forEach { click(it) }
                 "Rozgrywki" -> listOf("Terminarz", "Puchary", "Reprezentacje", "Tabela").forEach { click(it) }
-                "Klub" -> listOf("Stadion", "Sztab", "Herb", "Kariera", "Finanse").forEach { click(it) }
+                "Klub" -> listOf("Stadion", "Sztab", "Herb", "Kariera", "Nazwy klubów", "Finanse").forEach { click(it) }
             }
         }
 
@@ -104,8 +104,8 @@ class AppFlowTest {
         // Zapis, menu główne, wczytanie.
         val date = c.game!!.date
         c.exitToTitle()
-        waitFor(what = "menu po zapisie") { c.screen.value is Screen.Title && (c.screen.value as Screen.Title).save != null }
-        click("Kontynuuj karierę")
+        waitFor(what = "menu po zapisie") { c.screen.value is Screen.Title && (c.screen.value as Screen.Title).slots.any { it.save != null } }
+        click("Wczytaj")
         waitFor(what = "wczytanie") { c.screen.value == Screen.Hub && c.busy.value == null }
         assertTrue(c.game!!.date == date)
         println("Wczytano: ${c.game!!.date}, klub ${c.game!!.userClubId}")

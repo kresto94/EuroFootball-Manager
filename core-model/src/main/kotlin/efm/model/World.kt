@@ -2,8 +2,9 @@ package efm.model
 
 class Club(
     val id: Int,
-    val name: String,
-    val shortName: String,
+    /** Nazwa i skrót można zmienić w grze (edytor nazw); nazwy klubów są unikalne. */
+    var name: String,
+    var shortName: String,
     val city: String,
     val region: String,
     val countryCode: String,

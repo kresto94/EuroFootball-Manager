@@ -120,6 +120,16 @@ class Player(
     /** Wypożyczenie: zawodnik gra w [clubId], kontrakt ma z klubem macierzystym. */
     var loan: PlayerLoan? = null
 
+    /** Nawyki (maska bitowa po [Habit.ordinal]); zapisy sprzed etapu 7 mają 0 = brak nawyków. */
+    var habits: Int = 0
+    /** Nawyk w nauce: ordinal + 1 (0 = żaden, bo stare zapisy mają tu 0) i tygodnie do końca nauki. */
+    var learningHabit: Int = 0
+    var habitWeeks: Int = 0
+
+    fun has(h: Habit): Boolean = habits and h.bit != 0
+    val habitList: List<Habit> get() = Habit.entries.filter { has(it) }
+    val habitInTraining: Habit? get() = if (learningHabit > 0) Habit.entries.getOrNull(learningHabit - 1) else null
+
     val moraleLabel: String get() = MORALE_LABELS[(morale.coerceIn(1.0, 7.0) + 0.5).toInt().coerceIn(1, 7) - 1]
 
     val available: Boolean get() = injuryDays == 0 && suspendedMatches == 0

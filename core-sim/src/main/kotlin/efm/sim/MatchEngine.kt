@@ -1,6 +1,7 @@
 package efm.sim
 
 import efm.model.Attr
+import efm.model.Habit
 import efm.model.Hidden
 import efm.model.Player
 import efm.model.Position
@@ -1063,6 +1064,7 @@ internal class Sim(
         val dec = attr(Attr.DECISIONS, o)
         val noise = 1.3 - dec / 20.0
         val pressure = nearestOpponentDist(o)
+        val habits = people[o].habits
 
         // Bramkarz rozgrywa zawsze podaniem.
         val isGk = o == gk(t)
@@ -1074,6 +1076,7 @@ internal class Sim(
         if (!isGk && distGoal < 35) {
             xg = xgModel(o)
             shotScore = xg * 12.0 + (if (distGoal < 12) 0.4 else 0.0) + rng.nextDouble(-0.4, 0.4) * noise + 0.25
+            if (habits and Habit.SHOOTS_FROM_DISTANCE.bit != 0 && distGoal in 18.0..27.0) shotScore += 0.25
         }
 
         // 2. Podania
@@ -1103,6 +1106,8 @@ internal class Sim(
             // Przy rzucie od bramki rywale ustawiają pressing; krótko tylko do zawodnika z dużą ilością miejsca.
             if (isGk && (goalKickPending || pressure < 8.0) && !lofted && space < 9.0) continue
             var score = 0.05 * progress + 0.30 * min(open, 5.0) + 0.14 * min(space, 8.0) - 0.012 * d
+            if (habits and Habit.KILLER_BALLS.bit != 0 && progress > 8) score += 0.015 * progress
+            if (habits and Habit.PLAYS_SIMPLE.bit != 0) score += 0.05 * min(open, 5.0) - 0.01 * max(progress, 0.0) - (if (lofted) 0.15 else 0.0)
             if (open < 1.5) score -= 1.6
             if (lofted) score -= 0.4 - attr(Attr.PASSING, o) * 0.01
             val inBox = relX(t, lx) > 0.84 && abs(relY(t, ly) - 0.5) < 0.3
@@ -1125,11 +1130,18 @@ internal class Sim(
         if (pressure < 1.5) dribbleScore -= 0.5
         // Bez presji zawodnik częściej prowadzi piłkę, zamiast od razu podawać (mniej podań na mecz).
         if (pressure > 6.0 && rx < 0.8) dribbleScore += 0.5
+        if (habits and Habit.RUNS_WITH_BALL.bit != 0) dribbleScore += 0.1
+        if (habits and Habit.PLAYS_SIMPLE.bit != 0) dribbleScore -= 0.2
+        val wide = ry < 0.22 || ry > 0.78
+        val cutInside = habits and Habit.CUTS_INSIDE.bit != 0 && wide && rx > 0.55
+        if (cutInside) dribbleScore += 0.15
 
         // 4. Dośrodkowanie
         var crossScore = -9.0
-        if (!isGk && rx > 0.76 && (ry < 0.22 || ry > 0.78)) {
+        val crossFrom = if (habits and Habit.CROSSES_EARLY.bit != 0) 0.62 else 0.76
+        if (!isGk && rx > crossFrom && wide) {
             crossScore = 0.9 + attr(Attr.CROSSING, o) * 0.04 + rng.nextDouble(-0.4, 0.4) * noise
+            if (cutInside) crossScore -= 0.6
         }
 
         // 5. Wybicie pod presją we własnym polu karnym
@@ -1144,8 +1156,10 @@ internal class Sim(
             clearScore -> clearance(o)
             dribbleScore -> {
                 val sideStep = if (ry < 0.5) 1.0 else -1.0
-                dribbleX = x[o] + dir(t) * 6.0
-                dribbleY = (y[o] + sideStep * dir(t) * rng.nextDouble(-2.0, 3.0)).coerceIn(1.0, W - 1.0)
+                dribbleX = x[o] + dir(t) * (if (cutInside) 4.0 else 6.0)
+                // Schodzący do środka idzie po przekątnej w stronę bramki, zamiast wzdłuż linii.
+                dribbleY = if (cutInside) (y[o] + (W / 2 - y[o]) * 0.45).coerceIn(1.0, W - 1.0)
+                else (y[o] + sideStep * dir(t) * rng.nextDouble(-2.0, 3.0)).coerceIn(1.0, W - 1.0)
                 decisionTimer = 0.7 + rng.nextDouble() * 0.8
             }
             else -> if (bestPass >= 0) pass(o, bestPass, bestLx, bestLy) else {

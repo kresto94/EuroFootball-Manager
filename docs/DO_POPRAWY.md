@@ -30,18 +30,22 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 25. Mecz na żywo: zmiana ustawienia tylko między 3 formacjami; AI nigdy nie zmienia ustawienia w trakcie meczu (tylko nastawienie i zmiany).
 29. Turnieje zimowe: kluby z krajów spoza trzech turniejów (np. Niemcy, Hiszpania, Anglia) nie grają zimą nic; kluby AI nie biorą też udziału w obozach ani sparingach.
 30. Turnieje zimowe: w zakładce Puchary widać mecze i zwycięzcę, ale nie tabele grup.
+32. Mentoring i nauka nawyków tylko u gracza; kluby AI nie tworzą grup mentorskich ani nie uczą nawyków (AI ma tylko nawyki z generatora i od mentorów gracza).
+33. Brak przekwalifikowania zawodnika na nową pozycję (opisane w dokumencie, nie zrobione).
+34. Nawyki z generatora podnoszą liczbę goli o ok. 6% (2,54 → 2,70 na mecz w 300 meczach Ekstraklasy) i strzałów o ok. 9%; sprawdzone na jednym ziarnie.
+35. Test silnika „lepszy menedżer zmienia wynik” jest wrażliwy na każdą zmianę silnika (±2% siły na 40 meczach) – może losowo nie przejść po kolejnych zmianach.
 26. „Tylko akcje”: klipy wybierane po rodzaju zdarzenia (każdy strzał), bez oceny groźności akcji; przy wielu strzałach mecz trwa dłużej (do ok. 4 minut).
 
 ## Aplikacja
 
 17. Nabór do U19 klubu gracza jest automatyczny (AI wybiera), a według dokumentu wybór należy do gracza.
-18. Nowa gra nadpisuje poprzedni zapis (jeden slot, brak kopii).
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
 27. Powtórki: numery i obecność zawodników na boisku są z chwili oglądania, nie z chwili akcji (po zmianie w powtórce widać numer zmiennika); brak zwolnionego tempa i przybliżenia.
 28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania).
 
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
+36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
 
 ## Wydajność
 

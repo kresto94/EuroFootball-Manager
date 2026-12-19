@@ -1,6 +1,7 @@
 package efm.gen
 
 import efm.model.Attr
+import efm.model.Habit
 import efm.model.Hidden
 import efm.model.Player
 import efm.model.Position
@@ -51,7 +52,24 @@ class PlayerGenerator(private val rng: Random, private val names: NameData) {
             clubId = clubId,
             isYouth = isYouth,
             form = (6 + gaussian() * 1.5).roundToInt().coerceIn(1, 10),
-        )
+        ).also { it.habits = randomHabits(it) }
+    }
+
+    /**
+     * Nawyki z osobnego ziarna (id zawodnika), żeby nie zmieniać reszty losowania: ok. 35% zawodników ma jeden
+     * nawyk typowy dla pozycji, ok. 10% dwa; częściej starsi (nawyk to coś wyuczonego).
+     */
+    private fun randomHabits(p: Player): Int {
+        val r = kotlin.random.Random(p.id * 2_654_435_761L + 17)
+        val pool = Habit.typicalFor(p.mainPosition).shuffled(r)
+        if (pool.isEmpty()) return 0
+        val ageBonus = ((p.age - 18).coerceIn(0, 12)) * 0.02
+        val count = when {
+            r.nextDouble() < 0.10 + ageBonus * 0.5 -> 2
+            r.nextDouble() < 0.28 + ageBonus -> 1
+            else -> 0
+        }
+        return pool.take(count).fold(0) { m, h -> m or h.bit }
     }
 
     fun pickName(nationality: String): Pair<String, String> {

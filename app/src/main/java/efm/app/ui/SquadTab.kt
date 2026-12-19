@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -177,6 +178,8 @@ private fun TrainingPanel(c: GameController, g: Game, v: Int) {
     val club = g.world.club(g.userClubId!!)
     val plan = club.trainingPlan
     var tick by remember { mutableIntStateOf(0) }
+    var newGroup by remember { mutableStateOf(false) }
+    if (newGroup) MentorGroupDialog(c, g, club) { newGroup = false; tick++ }
     fun edit(block: () -> Unit) { plan.assistant = false; block(); tick++; c.changed() }
     key(tick, v) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -206,6 +209,24 @@ private fun TrainingPanel(c: GameController, g: Game, v: Int) {
                     }
                 }
             }
+            SectionCard("Grupy mentorskie") {
+                Text("Doświadczony zawodnik (${efm.season.MentoringSystem.MENTOR_AGE}+) przenosi na młodszych (do ${efm.season.MentoringSystem.MENTEE_AGE} lat) " +
+                    "profesjonalizm, ambicję, regularność i odporność na presję; czasem też swój nawyk.",
+                    style = MaterialTheme.typography.bodySmall, color = Muted)
+                val groups = g.mentoring.groupsOf(club.id)
+                groups.forEach { grp ->
+                    val mentor = g.world.playerOrNull(grp.mentorId) ?: return@forEach
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("${mentor.name} (wpływ ${(g.mentoring.influence(mentor) * 100).toInt()}%)", fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
+                            Text(grp.menteeIds.mapNotNull { g.world.playerOrNull(it)?.shortName }.joinToString() + " · ${grp.weeks} tyg.",
+                                style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                        androidx.compose.material3.TextButton({ g.mentoring.dissolve(grp); tick++; c.changed() }) { Text("Rozwiąż") }
+                    }
+                }
+                androidx.compose.material3.OutlinedButton({ newGroup = true }) { Text("Nowa grupa") }
+            }
             SectionCard("Obiekty") {
                 KeyValue("Baza treningowa", "${club.trainingFacilities}/10")
                 KeyValue("Akademia", "${club.youthFacilities}/10")
@@ -213,4 +234,52 @@ private fun TrainingPanel(c: GameController, g: Game, v: Int) {
             }
         }
     }
+}
+
+/** Nowa grupa mentorska: mentor, potem 1–4 podopiecznych z tego samego klubu. */
+@Composable
+private fun MentorGroupDialog(c: GameController, g: Game, club: efm.model.Club, onClose: () -> Unit) {
+    var mentor by remember { mutableStateOf<efm.model.Player?>(null) }
+    val chosen = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(if (mentor == null) "Wybierz mentora" else "Podopieczni: ${mentor!!.shortName}") },
+        text = {
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                val m = mentor
+                if (m == null) {
+                    val list = g.world.squad(club).filter { g.mentoring.canMentor(it) && g.mentoring.groupOf(it.id) == null }
+                        .sortedByDescending { g.mentoring.influence(it) }
+                    if (list.isEmpty()) item { Text("Brak wolnych zawodników w wieku ${efm.season.MentoringSystem.MENTOR_AGE}+.", color = Muted) }
+                    items(list.size) { i ->
+                        val p = list[i]
+                        Row(Modifier.fillMaxWidth().clickable { mentor = p }.padding(vertical = 8.dp)) {
+                            Text("${p.mainPosition.label} ${p.name}, ${p.age}", Modifier.weight(1f))
+                            Text("wpływ ${(g.mentoring.influence(p) * 100).toInt()}%", color = MaterialTheme.colorScheme.secondary)
+                        }
+                    }
+                } else {
+                    val list = g.mentoring.candidates(m)
+                    if (list.isEmpty()) item { Text("Brak młodszych zawodników (do ${efm.season.MentoringSystem.MENTEE_AGE} lat, 4+ lata młodszych).", color = Muted) }
+                    items(list.size) { i ->
+                        val p = list[i]
+                        Row(Modifier.fillMaxWidth().clickable {
+                            if (p.id in chosen) chosen.remove(p.id) else if (chosen.size < efm.season.MentoringSystem.MAX_MENTEES) chosen.add(p.id)
+                        }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(p.id in chosen, null)
+                            Text("${p.mainPosition.label} ${p.name}, ${p.age}" + if (p.isYouth) " (U19)" else "", Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val m = mentor
+            if (m != null) androidx.compose.material3.Button({
+                val err = g.mentoring.create(m, chosen.map { g.world.player(it) })
+                if (err != null) c.toast(err) else { c.changed(); onClose() }
+            }, enabled = chosen.isNotEmpty()) { Text("Utwórz") }
+        },
+        dismissButton = { androidx.compose.material3.TextButton(onClose) { Text("Anuluj") } },
+    )
 }

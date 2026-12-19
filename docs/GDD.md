@@ -231,6 +231,13 @@ Kalibracja (cały świat, 5 lat gry): 17-latek z PA o ok. 55 wyżej od CA ma po 
 - **Nawyki** (np. „schodzi do środka”, „dośrodkowuje z głębi”) można wyuczyć w 8–16 tygodni. Nawyk wpływa na zachowanie zawodnika w silniku meczowym, a nie na jego CA.
 - **Przekwalifikowanie** na nową pozycję trwa 3–9 miesięcy. Poziomy znajomości pozycji: obca, słaba, przyzwoita, naturalna.
 
+### Mentoring i nawyki (stan implementacji, etap 7)
+
+- **Nawyki** (6): strzela z dystansu, często prowadzi piłkę, schodzi do środka, dośrodkowuje z głębi, szuka prostopadłych podań, gra prosto. Zawodnik ma najwyżej 3. Generator daje ok. 35% zawodników jeden albo dwa nawyki typowe dla pozycji (częściej starszym), z osobnego ziarna, więc reszta losowania świata się nie zmienia. W silniku nawyk zmienia ocenę decyzji zawodnika z piłką (strzał, podanie, prowadzenie, dośrodkowanie, kierunek dryblingu). Test 30 meczów, gdy nawyk ma cała drużyna: strzały z dystansu +35% strzałów, gra prosto −16% strzałów i więcej celnych podań. Nawyki z generatora w 300 meczach Ekstraklasy: 2,70 gola na mecz zamiast 2,54 bez nawyków (+6%), strzałów +9%.
+- **Nauka nawyku**: gracz wybiera nawyk w karcie zawodnika; trwa 8–16 tygodni (dłużej u starszych i mniej profesjonalnych), na koniec szansa 30–95% (profesjonalizm, wiek). Oduczenie jest natychmiastowe.
+- **Grupy mentorskie**: mentor (24+ lata) i 1–4 podopiecznych (do 23 lat, co najmniej 4 lata młodszych) z tego samego klubu. Co tydzień podopieczny może zyskać punkt Profesjonalizmu, Ambicji, Regularności lub Odporności na presję, jeśli mentor ma ją wyższą (szansa rośnie z Przywództwem i Profesjonalizmem mentora); słaby mentor rzadziej obniża te cechy. Rzadko podopieczny przejmuje nawyk mentora. Grupa traci zawodników, którzy odeszli z klubu.
+- **Uproszczenia:** grupy mentorskie i naukę nawyków prowadzi tylko gracz (kluby AI nie); przekwalifikowania na nową pozycję nie ma.
+
 ## Akademia
 
 Akademia łączy stały nabór z Sokkera (junior siedzi w szkółce tygodniami i rośnie na oczach gracza) z dorocznym naborem z FM. Pierwszy daje ciągłe zaangażowanie, drugi „dzień prawdy” raz w sezonie.
@@ -799,6 +806,11 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 
 ### Kariera menedżera (stan implementacji)
 
+- **Osiągnięcia (etap 7):** katalog 18 osiągnięć (m.in. pierwsze zwycięstwo, pierwsze trofeum, mistrz kraju, puchar kraju, turniej zimowy, trofeum europejskie, 100 i 500 meczów, 10 sezonów w jednym klubie, selekcjoner, 4 języki, licencja Pro) z datą zdobycia i wiadomością w skrzynce; w zakładce Kariera widać zdobyte i brakujące.
+- **Galeria sław (etap 7):** po emeryturze wpis trafia do galerii wspólnej dla wszystkich karier na telefonie (zostaje po usunięciu zapisu); widoczna w menu głównym i w zakładce Kariera. Po emeryturze można zacząć nową karierę nowym menedżerem w tym samym świecie.
+- **Edytor nazw (etap 7):** Klub → Nazwy klubów: nazwa (3–40 znaków, unikalna) i skrót (2–4 znaki) dowolnego klubu w trakcie gry.
+- **Samouczek (etap 7):** podpowiedź przy pierwszym wejściu do każdej zakładki i na ekran przedmeczowy; „Wyłącz podpowiedzi” chowa wszystkie, reset w menu głównym.
+
 - **Start**: wybrany klub (reputacja = reputacja klubu, europejska 60% tego) albo bez klubu z przeszłością piłkarską (reputacja 5 / 12 / 25 / 40, atrybuty tym niższe, im bogatsza przeszłość), narodowością, wiekiem 30–55, językami i licencją.
 - **Reputacja** w każdym kraju i w Europie (waga ligi rośnie z siłą kraju); w kraju, w którym menedżer nie pracował, liczy się połowa europejskiej (+5 w ojczyźnie). Sezon: (oczekiwane − zajęte miejsce) × 15 / liczba drużyn, mistrzostwo +6, awans +4, puchar krajowy +4, europejski +10 do reputacji europejskiej, zwolnienie −5. Bezrobocie: −2,5 rocznie.
 - **Wakaty**: klub AI bez menedżera czeka 2 tygodnie na zgłoszenia. Aplikacja: ocena z reputacji w kraju względem reputacji klubu, licencji (dopuszczalna jeden poziom niżej, wtedy kara tygodniowa dla klubu), języka, trofeów i doświadczenia. Ponowna aplikacja do tego samego klubu po 60 dniach.
@@ -889,7 +901,7 @@ Gra zapisuje się automatycznie co tydzień, trzyma 3 rotacyjne kopie, a gracz m
 
 ### Aplikacja (stan implementacji)
 
-- **Zapis gry:** jeden plik `kariera.efm` w pamięci aplikacji, zapisywany po każdym „Dalej” i po meczu (najpierw do pliku tymczasowego, potem podmiana, więc przerwany zapis nie psuje kariery). Format: binarny zrzut całego stanu (Kryo) z kompresją, ok. 10 MB przy ok. 60 tys. zawodników, zamiast planowanego SQLite. Rotacyjnych kopii i eksportu jeszcze nie ma.
+- **Zapis gry:** jeden plik `kariera.efm` w pamięci aplikacji, zapisywany po każdym „Dalej” i po meczu (najpierw do pliku tymczasowego, potem podmiana, więc przerwany zapis nie psuje kariery). Format: binarny zrzut całego stanu (Kryo) z kompresją, ok. 10 MB przy ok. 60 tys. zawodników, zamiast planowanego SQLite. Od etapu 7: 3 sloty karier (`saves/slotN/`), w każdym 3 rotacyjne kopie z kolejnych tygodni gry (zapis z nowego tygodnia odkłada poprzedni jako kopię), przywracanie kopii, eksport do pliku i import z pliku (systemowe okno wyboru pliku; import sprawdza nagłówek i wersję zapisu). Stary pojedynczy zapis trafia do slotu 1.
 - **Wątki:** symulacja dnia biegnie na osobnym wątku gry; interfejs czyta stan tylko wtedy, gdy gra stoi. Oglądany mecz liczy się na własnym wątku w tempie wybranej prędkości (1–30×), a zmiany i nastawienie trafiają do niego przez kolejkę poleceń.
 - **Ekrany:** start (nowa gra albo kontynuacja), nowa gra (klub albo start bez pracy z tłem zawodniczym), pulpit, kadra, taktyka, akademia, trening, tabele, terminarze, puchary, ranking reprezentacji, rynek z negocjacjami (kluby, zawodnicy, sztab), finanse z kredytem, stadion z budową sektorów i obiektów, sztab, kariera (licencje, języki, wakaty, rozmowy kwalifikacyjne, oferty), ekran przedmeczowy, mecz 2D, wynik.
 - **Orientacja:** w pionie dolny pasek nawigacji, w poziomie boczna szyna i dwa panele obok siebie; mecz w poziomie zajmuje cały ekran, a sterowanie chowa się po dotknięciu boiska. Obrót telefonu nie przerywa meczu ani symulacji.
