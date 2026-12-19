@@ -100,10 +100,9 @@ Znane braki (pełna lista rzeczy do poprawy: [`docs/DO_POPRAWY.md`](docs/DO_POPR
 - W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
 - Poziom najwyższych lig rośnie powoli (o ok. 1–2,5 punktu w 5 lat), bo najlepsi zawodnicy z niższych lig trafiają wyżej.
 - Salda w Premier League nadal rosną (96 → 189 mln € w 4 lata, przyrost hamuje: +19, +39, +25, +10), wcześniej 96 → 286. W rzeczywistości kluby Premier League łącznie tracą pieniądze. LaLiga rośnie podobnie (48 → 109), Bundesliga jest stabilna.
-- Reprezentacja Polski jest w rankingu Elo za wysoko (5.–10. miejsce, w rzeczywistości ok. 30.), prawdopodobnie przez dużą pulę polskich zawodników w 5 poziomach lig.
+- Reprezentacja Polski w rankingu Elo: 16.–24. miejsce przez 4 lata symulacji (szansa na „złoty talent” w akademii zależy od reputacji klubu i siły ligi kraju).
 - W Ekstraklasie jeden klub zdobył 3 tytuły z rzędu w tym przebiegu; poprzednio 4 różnych mistrzów w 4 lata – do obserwacji.
 - W I lidze pensje dochodzą do 64–73% przychodu, a 2–4 kluby z 18 są na minusie.
-- Brak zimowych turniejów regionalnych; zawieszenia wspólne dla lig i pucharów; gole w dogrywce bez strzelców.
 - Liczba zawodników w pamięci jest stabilna: 60,5 tys. na starcie, ok. 63,8 tys. po 4–5 latach (limit kadr 28 seniorów + 12 juniorów). Wolnych zawodników jest ok. 600–1000: kto nie znajdzie klubu, kończy z zawodową piłką (szybko po 31–34 latach, młodsi po 3–12 miesiącach, po roku bez klubu każdy).
 - Morale (3 lata świata): średnio 3,87–3,89, prośby o transfer ok. 6% seniorów; AI nie wykupuje jeszcze zawodników z opcją (jej wypożyczenia są bez opcji), a premie warunkowe pojawiają się tylko w ofertach z udziałem gracza.
 - Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz); ogólna siła drużyny działa mocno.

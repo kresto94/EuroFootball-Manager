@@ -250,7 +250,7 @@ Akademia łączy stały nabór z Sokkera (junior siedzi w szkółce tygodniami i
 
 ### Dzień naboru
 
-Raz w sezonie (1 kwietnia) szkółka „wypuszcza” rocznik 15-latków: gracz wybiera, kto przechodzi do U19, a reszta odchodzi. AI przyjmuje do 5 juniorów na nabór, a kadra U19 liczy do 12 zawodników. Wtedy odsłania się pozycja, osobowość i pełne atrybuty. Rocznik ma 0–2 „złote talenty” (PA 160+), a ich szansa rośnie z poziomem akademii i z Szefem akademii.
+Raz w sezonie (1 kwietnia) szkółka „wypuszcza” rocznik 15-latków: gracz wybiera, kto przechodzi do U19, a reszta odchodzi. AI przyjmuje do 5 juniorów na nabór, a kadra U19 liczy do 12 zawodników. Wtedy odsłania się pozycja, osobowość i pełne atrybuty. Rocznik ma 0–2 „złote talenty” (PA 160+), a ich szansa rośnie z poziomem akademii i z Szefem akademii. W silniku szansa jest dodatkowo mnożona przez reputację klubu i siłę ligi kraju (od ×0,02 w małym klubie z niskiej ligi do ×1,6 w czołowym klubie mocnej ligi), żeby setki małych polskich akademii nie produkowały gwiazd kadry.
 
 ### Cykl roczny (1 lipca)
 
@@ -590,7 +590,7 @@ Zaproszenie dostaje najlepszy klub z kraju, który w danym sezonie nie gra w eur
 - **Zawieszenia (etap 6)** liczą się osobno dla ligi, pucharu krajowego i pucharów europejskich: kartki z ligi nie blokują gry w pucharze i odwrotnie (limit żółtych w pucharach 3, w lidze 4). Status zawodnika pokazuje każde zawieszenie osobno, a skład AI i propozycja składu gracza patrzą na rozgrywki najbliższego meczu.
 - **Eliminacje regionalne do Pucharu Polski (etap 6):** w każdej z 8 grup IV ligi puchar dla jej klubów i klubów III ligi z tych województw; mecze w środy u klubu z niższej ligi. Zwycięzcy (8) i 2 najlepsi finaliści (wyżej w piramidzie, wyższa reputacja) grają w Pucharze Polski następnego sezonu; zwycięzca dostaje 30 tys. €. W pierwszym sezonie gry (brak eliminacji) 10 miejsc jest losowanych z wagą reputacji; klub, który w międzyczasie awansował do II ligi, gra już jako jej członek, a jego miejsce dostaje kolejny finalista.
 - **Turnieje zimowe (etap 6), 14–23 stycznia, neutralny teren:** Puchar Bałtycki (POL, LTU, LVA, EST, FIN, SWE, DEN, BLR), Puchar Dunaju (AUT, HUN, SVK, CZE, SRB, CRO, ROU, BUL), Puchar Wschodu (RUS, UKR, BLR, MDA, TUR). Zaproszenie dostaje najlepszy klub najwyższej ligi kraju spoza fazy ligowej pucharów europejskich (i spoza krajów wykluczonych); wolne miejsca do 8 biorą kolejne kluby z najsilniejszych lig. Dwie grupy po 4 (rozstawienie wężykiem), 3 kolejki, finał zwycięzców grup. Startowe 150 tys. €, 50 tys. € za zwycięstwo, 400 tys. € dla zwycięzcy (finalista połowę), zwycięzca +1 reputacji; bez punktów do rankingu UEFA.
-- **Uproszczenia:** gole w dogrywce mają wynik, ale bez strzelców.
+- **Strzelcy w dogrywce:** losowani z boiska ważeni pozycją (napastnik 6, pomocnik 2,5, obrońca 0,7) i wykończeniem.
 
 ### Rosja i Białoruś
 

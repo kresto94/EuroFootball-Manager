@@ -1070,7 +1070,7 @@ class Game(
         val fixture: Fixture, val level: SimLevel, val hg: Int, val ag: Int, val lines: List<Entry>,
         val extraTime: Boolean = false, val penH: Int = -1, val penA: Int = -1, val winner: Int = -1,
     ) {
-        fun copyWith(hg: Int, ag: Int, et: Boolean, ph: Int, pa: Int, w: Int) = Outcome(fixture, level, hg, ag, lines, et, ph, pa, w)
+        fun copyWith(hg: Int, ag: Int, et: Boolean, ph: Int, pa: Int, w: Int, lines: List<Entry> = this.lines) = Outcome(fixture, level, hg, ag, lines, et, ph, pa, w)
     }
 
     private fun play(f: Fixture, sheets: Map<Int, Selection>): Outcome {
@@ -1080,7 +1080,8 @@ class Game(
 
     /**
      * Mecz rozstrzygający: zwycięzca dwumeczu po sumie bramek (bez reguły bramek na wyjeździe), przy remisie
-     * dogrywka (1/3 średniej goli z szybkiego modelu) i rzuty karne. Bramki w dogrywce nie mają strzelców.
+     * dogrywka (1/3 średniej goli z szybkiego modelu) i rzuty karne. Strzelców goli w dogrywce losujemy z wagą pozycji
+     * i Wykończenia (wpisy do statystyk zawodników).
      */
     private fun decide(o: Outcome, home: Selection, away: Selection, rng: Random): Outcome {
         val f = o.fixture
@@ -1091,11 +1092,32 @@ class Game(
         fun aggA() = ag + (fl?.homeGoals ?: 0)
         if (aggH() != aggA()) return o.copyWith(hg, ag, false, -1, -1, if (aggH() > aggA()) f.home else f.away)
         val (lh, la) = quick.expectedGoals(strength(home.eleven), strength(away.eleven))
-        hg += poisson(lh / 3, rng)
-        ag += poisson(la / 3, rng)
-        if (aggH() != aggA()) return o.copyWith(hg, ag, true, -1, -1, if (aggH() > aggA()) f.home else f.away)
+        val etH = poisson(lh / 3, rng)
+        val etA = poisson(la / 3, rng)
+        hg += etH
+        ag += etA
+        val lines = withExtraTimeScorers(o.lines, home.eleven, etH, rng).let { withExtraTimeScorers(it, away.eleven, etA, rng) }
+        if (aggH() != aggA()) return o.copyWith(hg, ag, true, -1, -1, if (aggH() > aggA()) f.home else f.away, lines)
         val (ph, pa) = shootout(home.eleven, away.eleven, rng)
-        return o.copyWith(hg, ag, true, ph, pa, if (ph > pa) f.home else f.away)
+        return o.copyWith(hg, ag, true, ph, pa, if (ph > pa) f.home else f.away, lines)
+    }
+
+    /** Dopisuje [goals] goli z dogrywki zawodnikom z [eleven] (napastnicy najczęściej, bramkarz nigdy). */
+    private fun withExtraTimeScorers(lines: List<Entry>, eleven: List<Player>, goals: Int, rng: Random): List<Entry> {
+        if (goals <= 0) return lines
+        fun weight(p: Player) = when (p.mainPosition.line) {
+            efm.model.Line.ATT -> 6.0; efm.model.Line.MID -> 2.5; efm.model.Line.DEF -> 0.7; efm.model.Line.GK -> 0.0
+        } * (0.5 + p[Attr.FINISHING] / 20.0)
+        val pool = eleven.filter { weight(it) > 0 }.ifEmpty { return lines }
+        val out = lines.toMutableList()
+        repeat(goals) {
+            var r = rng.nextDouble() * pool.sumOf { weight(it) }
+            val scorer = pool.firstOrNull { r -= weight(it); r <= 0 } ?: pool.last()
+            val i = out.indexOfFirst { it.playerId == scorer.id }
+            if (i >= 0) out[i].let { e -> out[i] = Entry(e.playerId, e.minutes, e.goals + 1, e.assists, e.rating, e.yellow, e.red, e.injuryDays, e.endCondition) }
+            else out += Entry(scorer.id, 30, 1, 0, 7.0)
+        }
+        return out
     }
 
     /** Rzuty karne: 5 serii, potem do skutku; skuteczność z Wykończenia i Opanowania strzelca oraz Refleksu bramkarza. */

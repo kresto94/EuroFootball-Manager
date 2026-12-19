@@ -16,7 +16,10 @@ object Academy {
     fun newProspect(club: Club, countryStrength: Int, rng: Random): Prospect {
         val mean = 55.0 + club.youthFacilities * 5.0 + club.reputation * 0.35 + (countryStrength - 55) * 0.3
         var pa = (mean + gaussian(rng) * 22.0).roundToInt()
-        if (rng.nextDouble() < 0.003 + 0.0015 * club.youthFacilities) pa = rng.nextInt(160, 196)
+        // Wielki talent (PA 160–195): częściej w dużych klubach i silnych krajach. Bez tego kraj z wieloma poziomami lig
+        // (Polska: ok. 200 akademii) produkował kilka razy więcej gwiazd niż Niemcy czy Anglia.
+        val starFactor = ((club.reputation / 60.0).let { it * it } * (countryStrength / 70.0)).coerceIn(0.02, 1.6)
+        if (rng.nextDouble() < (0.003 + 0.0015 * club.youthFacilities) * starFactor) pa = rng.nextInt(160, 196)
         pa = pa.coerceIn(30, 200)
         val talentWeeks = (14.0 - (pa - 80) / 12.0).roundToInt().coerceIn(3, 16)
         return Prospect(age = rng.nextInt(12, 15), level = rng.nextInt(0, 3), talentWeeks = talentWeeks, pa = pa)

@@ -38,6 +38,12 @@ class CupTest {
         assertTrue(pp.fixtures.all { it.played && !it.date.isAfter(lastLeague) })
         val final = pp.fixtures.maxBy { it.date }
         assertTrue(final.neutral && final.winner == result.winner)
+        // Gole w dogrywkach mają strzelców: statystyki zawodników zgadzają się z wynikami (bez goli samobójczych).
+        val fixtureGoals = pp.fixtures.sumOf { it.homeGoals + it.awayGoals }
+        val statGoals = pp.playerStats.values.sumOf { it.goals }
+        println("Puchar Polski: gole w meczach $fixtureGoals, w statystykach $statGoals, dogrywek ${pp.fixtures.count { it.extraTime }}")
+        assertTrue(pp.fixtures.any { it.extraTime })
+        assertTrue(statGoals >= fixtureGoals * 0.95 && statGoals <= fixtureGoals, "$statGoals vs $fixtureGoals")
         assertTrue(w.club(result.winner).finance.season.let { true })
         // Nowy sezon (start sierpień 2027): superpuchar mistrza ze zdobywcą pucharu.
         run(game, 40)
