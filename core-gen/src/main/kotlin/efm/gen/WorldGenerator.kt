@@ -155,7 +155,7 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
             newLeague(world, country, tier.name, i + 1, null, promoted = promoted, playoff = playoff, relegated = down)
         }
 
-        // Parodie znanych klubów trafiają do najwyższej ligi, z najwyższą reputacją.
+        // Ręczne nazwy czołowych klubów trafiają do najwyższej ligi, z najwyższą reputacją.
         val top = leagues.first()
         for (p in seed.parodies.take(seed.tiers[0].size)) {
             addClub(world, top, p.name, p.short, p.city, "", reputation(seed.strength, 1, bonus = 7))

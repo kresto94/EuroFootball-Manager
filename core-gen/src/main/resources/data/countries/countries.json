@@ -42,63 +42,63 @@
       "cities": ["Londyn", "Birmingham", "Leeds", "Sheffield", "Bristol", "Nottingham", "Leicester", "Coventry", "Bradford", "Stoke", "Wolverhampton", "Plymouth", "Southampton", "Reading", "Derby", "Sunderland", "Portsmouth", "Norwich", "Ipswich", "Brighton", "Middlesbrough", "Hull", "Preston", "Blackburn", "Bolton", "Burnley", "Oxford", "Cambridge", "Peterborough", "Swindon", "Luton", "Watford", "Northampton", "Wigan", "Barnsley", "Rotherham", "Huddersfield", "Doncaster", "Exeter", "Gillingham", "Charlton", "Lincoln", "Blackpool", "Carlisle", "Shrewsbury", "Cheltenham", "Crewe", "Wycombe", "Stevenage", "Bournemouth", "Burton", "Colchester", "Mansfield", "Walsall", "Grimsby", "Chesterfield", "Port Vale", "Bury", "Oldham", "Rochdale", "Tranmere", "York", "Hartlepool", "Darlington", "Scunthorpe", "Gateshead"],
       "parodies": [
         {
-          "name": "Arsenol Londyn",
-          "short": "ARS",
+          "name": "Woolwich Artillery",
+          "short": "WOO",
           "city": "Londyn"
         },
         {
-          "name": "Chelsy Londyn",
-          "short": "CHE",
+          "name": "Stamford Blues",
+          "short": "STB",
           "city": "Londyn"
         },
         {
-          "name": "Tottenhum Londyn",
-          "short": "TOT",
+          "name": "White Hart FC",
+          "short": "WHA",
           "city": "Londyn"
         },
         {
-          "name": "Manchester Unitet",
-          "short": "MUN",
+          "name": "Newton Heath",
+          "short": "NHE",
           "city": "Manchester"
         },
         {
-          "name": "Manchester Siti",
-          "short": "MCI",
+          "name": "Ardwick Manchester",
+          "short": "ARD",
           "city": "Manchester"
         },
         {
-          "name": "FC Liwerpul",
-          "short": "LIV",
+          "name": "Anfield Reds",
+          "short": "ANF",
           "city": "Liverpool"
         },
         {
-          "name": "Everten Liverpool",
-          "short": "EVE",
+          "name": "Mersey Toffees",
+          "short": "MER",
           "city": "Liverpool"
         },
         {
-          "name": "Newcastel United",
-          "short": "NEW",
+          "name": "Tyneside Magpies",
+          "short": "TYN",
           "city": "Newcastle"
         },
         {
-          "name": "Aston Wila Birmingham",
-          "short": "AVL",
+          "name": "Holte Lions Birmingham",
+          "short": "HOL",
           "city": "Birmingham"
         },
         {
-          "name": "West Hum Londyn",
-          "short": "WHU",
+          "name": "Thames Ironworks",
+          "short": "THA",
           "city": "Londyn"
         },
         {
-          "name": "Crystel Palace Londyn",
-          "short": "CRY",
+          "name": "Selhurst Eagles",
+          "short": "SEL",
           "city": "Londyn"
         },
         {
-          "name": "Fulhem Londyn",
-          "short": "FUL",
+          "name": "Craven Cottagers",
+          "short": "CRA",
           "city": "Londyn"
         }
       ]
@@ -144,48 +144,48 @@
       "cities": ["Madryt", "Barcelona", "Walencja", "Sewilla", "Saragossa", "Málaga", "Murcja", "Palma", "Las Palmas", "Bilbao", "Alicante", "Kordoba", "Valladolid", "Vigo", "Gijón", "Hospitalet", "Vitoria", "A Coruña", "Granada", "Elche", "Oviedo", "Santa Cruz", "Badalona", "Kartagena", "Jerez", "Sabadell", "Móstoles", "Alcalá", "Pampeluna", "Fuenlabrada", "Almería", "Leganés", "San Sebastián", "Santander", "Burgos", "Albacete", "Getafe", "Salamanca", "Logroño", "Huelva", "Marbella", "Lleida", "Tarragona", "Kadyks", "Jaén", "Ourense", "Girona", "Lugo", "Cáceres", "Ferrol", "Ponferrada", "Eibar", "Huesca", "Mirandés", "Castellón"],
       "parodies": [
         {
-          "name": "Reał Madryt",
-          "short": "RMA",
+          "name": "Club Merengue Madryt",
+          "short": "MER",
           "city": "Madryt"
         },
         {
-          "name": "FC Barselona",
-          "short": "BAR",
+          "name": "Blaugrana Barcelona",
+          "short": "BLA",
           "city": "Barcelona"
         },
         {
-          "name": "Atletiko Madryt",
-          "short": "ATM",
+          "name": "Colchoneros Madryt",
+          "short": "COL",
           "city": "Madryt"
         },
         {
-          "name": "Sewilja FC",
-          "short": "SEV",
+          "name": "Nervión FC Sewilla",
+          "short": "NER",
           "city": "Sewilla"
         },
         {
-          "name": "Retis Sewilla",
-          "short": "BET",
+          "name": "Heliópolis Sewilla",
+          "short": "HEL",
           "city": "Sewilla"
         },
         {
-          "name": "Walencja CF",
-          "short": "VAL",
+          "name": "Mestalla CF Walencja",
+          "short": "MES",
           "city": "Walencja"
         },
         {
-          "name": "Wilarreal CF",
-          "short": "VIL",
+          "name": "CF Submarino Vila-real",
+          "short": "SUB",
           "city": "Vila-real"
         },
         {
-          "name": "Atletik Bilbao",
-          "short": "ATH",
+          "name": "Leones Bilbao",
+          "short": "LEO",
           "city": "Bilbao"
         },
         {
-          "name": "Real Sosiedad",
-          "short": "RSO",
+          "name": "Txuri-Urdin San Sebastián",
+          "short": "TXU",
           "city": "San Sebastián"
         }
       ]
@@ -232,48 +232,48 @@
       "cities": ["Rzym", "Mediolan", "Neapol", "Turyn", "Palermo", "Genua", "Bolonia", "Florencja", "Bari", "Katania", "Werona", "Mesyna", "Padwa", "Triest", "Brescia", "Parma", "Modena", "Reggio Calabria", "Reggio Emilia", "Perugia", "Livorno", "Rawenna", "Cagliari", "Foggia", "Rimini", "Salerno", "Ferrara", "Sassari", "Latina", "Monza", "Bergamo", "Pescara", "Trento", "Vicenza", "Terni", "Novara", "Piacenza", "Ankona", "Andria", "Udine", "Arezzo", "Cesena", "Lecce", "Pisa", "Como", "Cremona", "Spezia", "Empoli", "Frosinone", "Ascoli", "Cosenza", "Avellino", "Benevento", "Crotone", "Alessandria", "Lukka", "Sienna", "Mantua", "Pordenone", "Carrara"],
       "parodies": [
         {
-          "name": "Juwentus Turyn",
-          "short": "JUV",
+          "name": "Bianconera Turyn",
+          "short": "BIA",
           "city": "Turyn"
         },
         {
-          "name": "Intor Mediolan",
-          "short": "INT",
+          "name": "Nerazzurra Mediolan",
+          "short": "NER",
           "city": "Mediolan"
         },
         {
-          "name": "AC Milen",
-          "short": "MIL",
+          "name": "Diavolo Mediolan",
+          "short": "DIA",
           "city": "Mediolan"
         },
         {
-          "name": "AS Romma",
-          "short": "ROM",
+          "name": "Lupa Rzym",
+          "short": "LUP",
           "city": "Rzym"
         },
         {
-          "name": "Lacio Rzym",
-          "short": "LAZ",
+          "name": "Aquila Rzym",
+          "short": "AQU",
           "city": "Rzym"
         },
         {
-          "name": "Napolli Neapol",
-          "short": "NAP",
+          "name": "Partenopea Neapol",
+          "short": "PAR",
           "city": "Neapol"
         },
         {
-          "name": "Fiorentyna Florencja",
-          "short": "FIO",
+          "name": "Viola Florencja",
+          "short": "VIO",
           "city": "Florencja"
         },
         {
-          "name": "Atalenta Bergamo",
-          "short": "ATA",
+          "name": "Dea Bergamo",
+          "short": "DEA",
           "city": "Bergamo"
         },
         {
-          "name": "Torinno Turyn",
-          "short": "TOR",
+          "name": "Granata Turyn",
+          "short": "GRA",
           "city": "Turyn"
         }
       ]
@@ -319,28 +319,28 @@
       "cities": ["Stambuł", "Ankara", "Izmir", "Bursa", "Antalya", "Konya", "Adana", "Gaziantep", "Kayseri", "Mersin", "Eskişehir", "Diyarbakır", "Samsun", "Denizli", "Şanlıurfa", "Malatya", "Kahramanmaraş", "Erzurum", "Van", "Batman", "Elazığ", "Sivas", "Manisa", "Trabzon", "Sakarya", "Kocaeli", "Balıkesir", "Tekirdağ", "Hatay", "Aydın", "Ordu", "Afyon", "Çorum", "Tokat", "Rize", "Giresun", "Zonguldak", "Bolu", "Isparta", "Kastamonu", "Bandırma", "Amasya", "Uşak", "Karaman"],
       "parodies": [
         {
-          "name": "Galatasaraj Stambuł",
-          "short": "GAL",
+          "name": "Aslanlar Stambuł",
+          "short": "ASL",
           "city": "Stambuł"
         },
         {
-          "name": "Fenerbahcze Stambuł",
-          "short": "FEN",
+          "name": "Kanarya Stambuł",
+          "short": "KAN",
           "city": "Stambuł"
         },
         {
-          "name": "Besziktasz Stambuł",
-          "short": "BJK",
+          "name": "Kartallar Stambuł",
+          "short": "KAR",
           "city": "Stambuł"
         },
         {
-          "name": "Trabzonsport",
-          "short": "TRA",
+          "name": "Karadeniz Trabzon",
+          "short": "KRD",
           "city": "Trabzon"
         },
         {
-          "name": "Başakszehir Stambuł",
-          "short": "IBB",
+          "name": "Boğaziçi Stambuł",
+          "short": "BOG",
           "city": "Stambuł"
         }
       ]
@@ -390,48 +390,48 @@
       "cities": ["Berlin", "Hamburg", "Monachium", "Kolonia", "Frankfurt", "Stuttgart", "Düsseldorf", "Dortmund", "Essen", "Lipsk", "Brema", "Drezno", "Hanower", "Norymberga", "Duisburg", "Bochum", "Wuppertal", "Bielefeld", "Bonn", "Münster", "Karlsruhe", "Mannheim", "Augsburg", "Wiesbaden", "Gelsenkirchen", "Mönchengladbach", "Brunszwik", "Kilonia", "Akwizgran", "Chemnitz", "Halle", "Magdeburg", "Fryburg", "Krefeld", "Moguncja", "Lubeka", "Erfurt", "Oberhausen", "Rostock", "Kassel", "Paderborn", "Saarbrücken", "Ulm", "Heidelberg", "Darmstadt", "Ratyzbona", "Ingolstadt", "Würzburg", "Wolfsburg", "Fürth", "Offenbach", "Jena", "Osnabrück", "Sandhausen", "Kaiserslautern", "Cottbus", "Aue", "Zwickau", "Verl"],
       "parodies": [
         {
-          "name": "Bajern Monachium",
-          "short": "FCB",
+          "name": "FC Isar Monachium",
+          "short": "ISA",
           "city": "Monachium"
         },
         {
-          "name": "Borusja Dortmund",
-          "short": "BVB",
+          "name": "Schwarzgelb Dortmund",
+          "short": "SGD",
           "city": "Dortmund"
         },
         {
-          "name": "RaBa Lipsk",
-          "short": "RBL",
+          "name": "FC Messestadt Lipsk",
+          "short": "MES",
           "city": "Lipsk"
         },
         {
-          "name": "Bajer Leverkusen",
-          "short": "B04",
+          "name": "Werkself Leverkusen",
+          "short": "WRK",
           "city": "Leverkusen"
         },
         {
-          "name": "Szalke Gelsenkirchen",
-          "short": "S04",
+          "name": "Knappen Gelsenkirchen",
+          "short": "KNA",
           "city": "Gelsenkirchen"
         },
         {
-          "name": "VfB Stuttgard",
-          "short": "VFB",
+          "name": "Schwaben Stuttgart",
+          "short": "SCH",
           "city": "Stuttgart"
         },
         {
-          "name": "Ajntracht Frankfurt",
-          "short": "SGE",
+          "name": "Adler Frankfurt",
+          "short": "ADL",
           "city": "Frankfurt"
         },
         {
-          "name": "Werdar Brema",
-          "short": "SVW",
+          "name": "Weser Brema",
+          "short": "WES",
           "city": "Brema"
         },
         {
-          "name": "Borusia Mönchengladbach",
-          "short": "BMG",
+          "name": "Fohlen Mönchengladbach",
+          "short": "FOH",
           "city": "Mönchengladbach"
         }
       ]
@@ -479,33 +479,33 @@
       "cities": ["Amsterdam", "Rotterdam", "Haga", "Utrecht", "Eindhoven", "Groningen", "Tilburg", "Almere", "Breda", "Nijmegen", "Apeldoorn", "Arnhem", "Haarlem", "Enschede", "Amersfoort", "Zaanstad", "Den Bosch", "Zwolle", "Leiden", "Maastricht", "Dordrecht", "Zoetermeer", "Deventer", "Delft", "Alkmaar", "Heerlen", "Venlo", "Leeuwarden", "Helmond", "Emmen", "Hengelo", "Oss", "Roosendaal", "Heerenveen", "Sittard", "Kerkrade", "Velsen", "Katwijk", "Spakenburg", "Rijswijk", "Noordwijk", "Hoek"],
       "parodies": [
         {
-          "name": "Ajaks Amsterdam",
-          "short": "AJA",
+          "name": "Mokum FC Amsterdam",
+          "short": "MOK",
           "city": "Amsterdam"
         },
         {
-          "name": "PSW Eindhoven",
-          "short": "PSV",
+          "name": "Lichtstad Eindhoven",
+          "short": "LIC",
           "city": "Eindhoven"
         },
         {
-          "name": "Fejenoord Rotterdam",
-          "short": "FEY",
+          "name": "Maasstad Rotterdam",
+          "short": "MAA",
           "city": "Rotterdam"
         },
         {
-          "name": "AZ Alkmar",
-          "short": "AZA",
+          "name": "Kaasstad Alkmaar",
+          "short": "KAA",
           "city": "Alkmaar"
         },
         {
-          "name": "FC Twenta Enschede",
-          "short": "TWE",
+          "name": "Tukkers Enschede",
+          "short": "TUK",
           "city": "Enschede"
         },
         {
-          "name": "FC Utreht",
-          "short": "UTR",
+          "name": "Domstad Utrecht",
+          "short": "DOM",
           "city": "Utrecht"
         }
       ]
@@ -553,28 +553,28 @@
       "cities": ["Lizbona", "Porto", "Braga", "Guimarães", "Coimbra", "Funchal", "Setúbal", "Aveiro", "Faro", "Viseu", "Leiria", "Barcelos", "Famalicão", "Vila do Conde", "Póvoa de Varzim", "Matosinhos", "Amadora", "Almada", "Seixal", "Barreiro", "Odivelas", "Sintra", "Cascais", "Estoril", "Oeiras", "Portimão", "Olhão", "Covilhã", "Chaves", "Vizela", "Penafiel", "Paços de Ferreira", "Arouca", "Tondela", "Santa Maria da Feira", "Torres Vedras", "Mafra", "Felgueiras", "Fafe", "Trofense", "Oliveirense", "Lousada", "Beja", "Évora"],
       "parodies": [
         {
-          "name": "Benfika Lizbona",
-          "short": "BEN",
+          "name": "Águias Lizbona",
+          "short": "AGU",
           "city": "Lizbona"
         },
         {
-          "name": "FC Portu",
-          "short": "POR",
+          "name": "Dragões Porto",
+          "short": "DRA",
           "city": "Porto"
         },
         {
-          "name": "Sportink Lizbona",
-          "short": "SCP",
+          "name": "Leões Lizbona",
+          "short": "LEO",
           "city": "Lizbona"
         },
         {
-          "name": "SC Braaga",
-          "short": "BRA",
+          "name": "Minhotos Braga",
+          "short": "MIN",
           "city": "Braga"
         },
         {
-          "name": "Witoria Guimarães",
-          "short": "VSC",
+          "name": "Conquistadores Guimarães",
+          "short": "CON",
           "city": "Guimarães"
         }
       ]
@@ -625,43 +625,43 @@
       "cities": ["Paryż", "Marsylia", "Lyon", "Tuluza", "Nicea", "Nantes", "Montpellier", "Strasburg", "Bordeaux", "Lille", "Rennes", "Reims", "Saint-Étienne", "Tulon", "Hawr", "Grenoble", "Dijon", "Angers", "Nîmes", "Clermont-Ferrand", "Le Mans", "Aix-en-Provence", "Brest", "Tours", "Amiens", "Limoges", "Annecy", "Perpignan", "Metz", "Besançon", "Orlean", "Rouen", "Miluza", "Caen", "Nancy", "Lorient", "Troyes", "Auxerre", "Guingamp", "Sochaux", "Niort", "Valenciennes", "Châteauroux", "Laval", "Bastia", "Ajaccio", "Dunkierka", "Quevilly", "Rodez", "Pau", "Versailles", "Cholet", "Concarneau", "Avranches"],
       "parodies": [
         {
-          "name": "PSŻ Paryż",
-          "short": "PSG",
+          "name": "Racing Lutèce Paryż",
+          "short": "LUT",
           "city": "Paryż"
         },
         {
-          "name": "Olimpik Marsylia",
-          "short": "OM",
+          "name": "Phocéens Marsylia",
+          "short": "PHO",
           "city": "Marsylia"
         },
         {
-          "name": "Olimpique Lyon",
-          "short": "OL",
+          "name": "Gones Lyon",
+          "short": "GON",
           "city": "Lyon"
         },
         {
-          "name": "AS Monako",
-          "short": "ASM",
+          "name": "Rocher Monako",
+          "short": "ROC",
           "city": "Monako"
         },
         {
-          "name": "LOSK Lille",
-          "short": "LIL",
+          "name": "Dogues Lille",
+          "short": "DOG",
           "city": "Lille"
         },
         {
-          "name": "Stad Rennes",
-          "short": "REN",
+          "name": "Rouge et Noir Rennes",
+          "short": "RNO",
           "city": "Rennes"
         },
         {
-          "name": "OGC Nyca",
-          "short": "NIC",
+          "name": "Aiglons Nicea",
+          "short": "AIG",
           "city": "Nicea"
         },
         {
-          "name": "RC Lenz",
-          "short": "RCL",
+          "name": "Sang et Or Lens",
+          "short": "SEO",
           "city": "Lens"
         }
       ]
@@ -710,38 +710,38 @@
       "cities": ["Moskwa", "Sankt Petersburg", "Nowosybirsk", "Jekaterynburg", "Kazań", "Niżny Nowogród", "Czelabińsk", "Samara", "Omsk", "Rostów nad Donem", "Ufa", "Krasnojarsk", "Woroneż", "Perm", "Wołgograd", "Krasnodar", "Saratów", "Tiumeń", "Togliatti", "Iżewsk", "Barnauł", "Uljanowsk", "Irkuck", "Chabarowsk", "Jarosław", "Władywostok", "Machaczkała", "Tomsk", "Orenburg", "Kemerowo", "Nowokuźnieck", "Riazań", "Astrachań", "Penza", "Lipieck", "Tuła", "Kirow", "Czeboksary", "Kaliningrad", "Briańsk", "Kursk", "Iwanowo", "Twer", "Stawropol", "Biełgorod", "Soczi", "Grozny", "Nalczyk", "Tambow", "Kaługa"],
       "parodies": [
         {
-          "name": "Zenitt Sankt Petersburg",
-          "short": "ZEN",
+          "name": "Newa Sankt Petersburg",
+          "short": "NEW",
           "city": "Sankt Petersburg"
         },
         {
-          "name": "Spartek Moskwa",
-          "short": "SPA",
+          "name": "Gladiator Moskwa",
+          "short": "GLA",
           "city": "Moskwa"
         },
         {
-          "name": "CSKO Moskwa",
-          "short": "CSK",
+          "name": "Armia Moskwa",
+          "short": "ARM",
           "city": "Moskwa"
         },
         {
-          "name": "Lokomatiw Moskwa",
-          "short": "LOK",
+          "name": "Żeleznodorożnik Moskwa",
+          "short": "ZEL",
           "city": "Moskwa"
         },
         {
-          "name": "Dinama Moskwa",
-          "short": "DIN",
+          "name": "Petrowka Moskwa",
+          "short": "PET",
           "city": "Moskwa"
         },
         {
-          "name": "FK Krasnodor",
-          "short": "KRA",
+          "name": "Byki Krasnodar",
+          "short": "BYK",
           "city": "Krasnodar"
         },
         {
-          "name": "Rubyn Kazań",
-          "short": "RUB",
+          "name": "Kazanka Kazań",
+          "short": "KAZ",
           "city": "Kazań"
         }
       ]
@@ -787,33 +787,33 @@
       "cities": ["Bruksela", "Antwerpia", "Gandawa", "Charleroi", "Liège", "Brugia", "Namur", "Lowanium", "Mons", "Mechelen", "Aalst", "Hasselt", "Kortrijk", "Ostenda", "Sint-Truiden", "Genk", "Waregem", "Beveren", "Lommel", "Roeselare", "Eupen", "Lokeren", "Seraing", "Westerlo", "Deinze", "Virton", "Tubize", "Dender", "Beerschot", "Knokke"],
       "parodies": [
         {
-          "name": "Anderleht Bruksela",
-          "short": "AND",
+          "name": "Mauves Bruksela",
+          "short": "MAU",
           "city": "Bruksela"
         },
         {
-          "name": "Klub Brugia",
-          "short": "CLU",
+          "name": "Blauw-Zwart Brugia",
+          "short": "BLZ",
           "city": "Brugia"
         },
         {
-          "name": "Standart Liège",
-          "short": "STL",
+          "name": "Rouches Liège",
+          "short": "ROU",
           "city": "Liège"
         },
         {
-          "name": "KRC Gienk",
-          "short": "GNK",
+          "name": "Limburg Genk",
+          "short": "LIM",
           "city": "Genk"
         },
         {
-          "name": "KAA Gant",
-          "short": "GNT",
+          "name": "Buffalo Gandawa",
+          "short": "BUF",
           "city": "Gandawa"
         },
         {
-          "name": "Union Sę-Żyl",
-          "short": "USG",
+          "name": "Saint-Gilles Bruksela",
+          "short": "SGI",
           "city": "Bruksela"
         }
       ]
@@ -854,23 +854,23 @@
       "cities": ["Glasgow", "Edynburg", "Aberdeen", "Dundee", "Inverness", "Perth", "Kilmarnock", "Motherwell", "Paisley", "Greenock", "Livingston", "Falkirk", "Ayr", "Dunfermline", "Arbroath", "Hamilton", "Airdrie", "Dumfries", "Stirling", "Montrose"],
       "parodies": [
         {
-          "name": "Celtyk Glasgow",
-          "short": "CEL",
+          "name": "Hoops Glasgow",
+          "short": "HOO",
           "city": "Glasgow"
         },
         {
-          "name": "Rendżers Glasgow",
-          "short": "RAN",
+          "name": "Ibrox Glasgow",
+          "short": "IBR",
           "city": "Glasgow"
         },
         {
-          "name": "Harts Edynburg",
-          "short": "HEA",
+          "name": "Jambos Edynburg",
+          "short": "JAM",
           "city": "Edynburg"
         },
         {
-          "name": "Hibernia Edynburg",
-          "short": "HIB",
+          "name": "Leith Edynburg",
+          "short": "LEI",
           "city": "Edynburg"
         }
       ]
@@ -908,13 +908,13 @@
       "cities": ["Dublin", "Cork", "Limerick", "Galway", "Waterford", "Drogheda", "Dundalk", "Sligo", "Bray", "Athlone", "Wexford", "Longford", "Finn Harps", "Kerry", "Treaty", "Cabinteely"],
       "parodies": [
         {
-          "name": "Szamrok Rovers Dublin",
-          "short": "SHA",
+          "name": "Tallaght Hoops Dublin",
+          "short": "TAL",
           "city": "Dublin"
         },
         {
-          "name": "St. Patryk Dublin",
-          "short": "STP",
+          "name": "Inchicore Dublin",
+          "short": "INC",
           "city": "Dublin"
         }
       ]
@@ -953,13 +953,13 @@
       "cities": ["Belfast", "Derry", "Lisburn", "Newry", "Bangor", "Ballymena", "Coleraine", "Portadown", "Larne", "Carrick", "Dungannon", "Glenavon", "Lurgan", "Ballyclare", "Newtownards", "Armagh"],
       "parodies": [
         {
-          "name": "Linfeld Belfast",
-          "short": "LIN",
+          "name": "Windsor Belfast",
+          "short": "WIN",
           "city": "Belfast"
         },
         {
-          "name": "Glentorran Belfast",
-          "short": "GLE",
+          "name": "Oval Belfast",
+          "short": "OVA",
           "city": "Belfast"
         }
       ]
@@ -996,8 +996,8 @@
       "cities": ["Cardiff", "Swansea", "Newport", "Wrexham", "Barry", "Bangor", "Rhyl", "Llanelli", "Aberystwyth", "Caernarfon", "Bala", "Newtown", "Haverfordwest", "Connah's Quay", "Pontypridd", "Penybont", "Cardiff Met", "Flint", "Colwyn Bay", "Carmarthen", "Merthyr", "Cambrian", "Taff's Well", "Briton Ferry"],
       "parodies": [
         {
-          "name": "TNS Oswestry",
-          "short": "TNS",
+          "name": "Saints Oswestry",
+          "short": "SAI",
           "city": "Oswestry"
         }
       ]
@@ -1039,8 +1039,8 @@
       "cities": ["Luksemburg", "Esch-sur-Alzette", "Differdange", "Dudelange", "Pétange", "Sanem", "Hesperange", "Bettembourg", "Schifflange", "Käerjeng", "Mamer", "Strassen", "Mondorf", "Rumelange", "Wiltz", "Ettelbruck", "Diekirch", "Mersch", "Grevenmacher", "Echternach", "Hostert", "Rodange", "Mondercange", "Kehlen"],
       "parodies": [
         {
-          "name": "F91 Dudeląż",
-          "short": "F91",
+          "name": "Minett Dudelange",
+          "short": "MIN",
           "city": "Dudelange"
         }
       ]
@@ -1085,28 +1085,28 @@
       "cities": ["Wiedeń", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "Villach", "Wels", "Sankt Pölten", "Dornbirn", "Wiener Neustadt", "Steyr", "Feldkirch", "Bregenz", "Leoben", "Wolfsberg", "Kapfenberg", "Lustenau", "Hartberg", "Ried", "Altach", "Horn", "Amstetten", "Wattens", "Kufstein", "Lafnitz"],
       "parodies": [
         {
-          "name": "Rapit Wiedeń",
-          "short": "RAP",
+          "name": "Hütteldorf Wiedeń",
+          "short": "HUE",
           "city": "Wiedeń"
         },
         {
-          "name": "Austra Wiedeń",
-          "short": "FAK",
+          "name": "Veilchen Wiedeń",
+          "short": "VEI",
           "city": "Wiedeń"
         },
         {
-          "name": "Rot-Bull Salzburg",
-          "short": "RBS",
+          "name": "Mozartstadt Salzburg",
+          "short": "MOZ",
           "city": "Salzburg"
         },
         {
-          "name": "Szturm Graz",
-          "short": "STU",
+          "name": "Murstadt Graz",
+          "short": "MUR",
           "city": "Graz"
         },
         {
-          "name": "LASK Lynz",
-          "short": "LAS",
+          "name": "Donau Linz",
+          "short": "DON",
           "city": "Linz"
         }
       ]
@@ -1150,28 +1150,28 @@
       "cities": ["Zurych", "Genewa", "Bazylea", "Lozanna", "Berno", "Winterthur", "Lucerna", "Sankt Gallen", "Lugano", "Biel", "Thun", "Sion", "Aarau", "Schaffhausen", "Chur", "Bellinzona", "Wil", "Vaduz", "Yverdon", "Neuchâtel", "Kriens", "Baden", "Nyon", "Stade Lausanne"],
       "parodies": [
         {
-          "name": "FC Bazel",
-          "short": "BAS",
+          "name": "Rhein Bazylea",
+          "short": "RHE",
           "city": "Bazylea"
         },
         {
-          "name": "Jung Bojs Berno",
-          "short": "YB",
+          "name": "Bären Berno",
+          "short": "BAE",
           "city": "Berno"
         },
         {
-          "name": "FC Zuryh",
-          "short": "FCZ",
+          "name": "Limmat Zurych",
+          "short": "LIM",
           "city": "Zurych"
         },
         {
-          "name": "Grashoper Zurych",
-          "short": "GCZ",
+          "name": "Heuschrecken Zurych",
+          "short": "HEU",
           "city": "Zurych"
         },
         {
-          "name": "Serwette Genewa",
-          "short": "SER",
+          "name": "Léman Genewa",
+          "short": "LEM",
           "city": "Genewa"
         }
       ]
@@ -1215,23 +1215,23 @@
       "cities": ["Praga", "Brno", "Ostrawa", "Pilzno", "Liberec", "Ołomuniec", "Czeskie Budziejowice", "Hradec Králové", "Uście nad Łabą", "Pardubice", "Zlín", "Hawierzów", "Kladno", "Most", "Opawa", "Frydek-Mistek", "Karwina", "Jihlava", "Teplice", "Cieszyn", "Mladá Boleslav", "Jablonec", "Příbram", "Táborsko", "Prościejów", "Chrudim", "Vlašim", "Varnsdorf", "Trzyniec", "Sokolov", "Viktoria Žižkov", "Vyškov"],
       "parodies": [
         {
-          "name": "Spartta Praga",
-          "short": "SPA",
+          "name": "Letná Praga",
+          "short": "LET",
           "city": "Praga"
         },
         {
-          "name": "Sławia Praga",
-          "short": "SLA",
+          "name": "Sešívaní Praga",
+          "short": "SES",
           "city": "Praga"
         },
         {
-          "name": "Wiktoria Pilzno",
-          "short": "PLZ",
+          "name": "Pivovar Pilzno",
+          "short": "PIV",
           "city": "Pilzno"
         },
         {
-          "name": "Banyk Ostrawa",
-          "short": "BAN",
+          "name": "Havíř Ostrawa",
+          "short": "HAV",
           "city": "Ostrawa"
         }
       ]
@@ -1274,23 +1274,23 @@
       "cities": ["Bratysława", "Koszyce", "Preszów", "Żylina", "Bańska Bystrzyca", "Nitra", "Trnawa", "Trenczyn", "Martin", "Popród", "Michalovce", "Zwoleń", "Komárno", "Dunajská Streda", "Ružomberok", "Skalica", "Senica", "Púchov", "Podbrezová", "Šamorín", "Pohronie", "Liptowski Mikułasz", "Humenné", "Petržalka", "Zlaté Moravce", "Šaľa", "Bardejov", "Dubnica"],
       "parodies": [
         {
-          "name": "Slowan Bratysława",
-          "short": "SLO",
+          "name": "Belasí Bratysława",
+          "short": "BEL",
           "city": "Bratysława"
         },
         {
-          "name": "Spartok Trnawa",
-          "short": "SPT",
+          "name": "Anjeli Trnawa",
+          "short": "ANJ",
           "city": "Trnawa"
         },
         {
-          "name": "MŠK Żylinna",
-          "short": "ZIL",
+          "name": "Šošoni Żylina",
+          "short": "SOS",
           "city": "Żylina"
         },
         {
-          "name": "DAC Dunajská Streda",
-          "short": "DAC",
+          "name": "Csallóköz Dunajská Streda",
+          "short": "CSA",
           "city": "Dunajská Streda"
         }
       ]
@@ -1335,23 +1335,23 @@
       "cities": ["Budapeszt", "Debreczyn", "Segedyn", "Miszkolc", "Pecz", "Győr", "Nyíregyháza", "Kecskemét", "Székesfehérvár", "Szombathely", "Szolnok", "Tatabánya", "Kaposvár", "Érd", "Veszprém", "Békéscsaba", "Zalaegerszeg", "Sopron", "Eger", "Nagykanizsa", "Dunaújváros", "Paks", "Kisvárda", "Mezőkövesd", "Siófok", "Ajka", "Gyirmót", "Soroksár", "Csákvár", "Kazincbarcika"],
       "parodies": [
         {
-          "name": "Ferencwaros Budapeszt",
-          "short": "FTC",
+          "name": "Zöld Sasok Budapeszt",
+          "short": "ZSA",
           "city": "Budapeszt"
         },
         {
-          "name": "Ujpeszt Budapeszt",
-          "short": "UTE",
+          "name": "Lilák Budapeszt",
+          "short": "LIL",
           "city": "Budapeszt"
         },
         {
-          "name": "MTK Budapeszt",
-          "short": "MTK",
+          "name": "Kékfehér Budapeszt",
+          "short": "KEK",
           "city": "Budapeszt"
         },
         {
-          "name": "Fehérwar Székesfehérvár",
-          "short": "FEH",
+          "name": "Királyok Székesfehérvár",
+          "short": "KIR",
           "city": "Székesfehérvár"
         }
       ]
@@ -1391,13 +1391,13 @@
       "cities": ["Lublana", "Maribor", "Celje", "Kranj", "Koper", "Velenje", "Nowa Gorica", "Ptuj", "Murska Sobota", "Domžale", "Kidričevo", "Radomlje", "Krško", "Bravo", "Dravograd", "Brežice", "Ilirija", "Jesenice"],
       "parodies": [
         {
-          "name": "Olympija Lublana",
-          "short": "OLI",
+          "name": "Zmaj Lublana",
+          "short": "ZMA",
           "city": "Lublana"
         },
         {
-          "name": "NK Marybor",
-          "short": "MAR",
+          "name": "Vijoličasti Maribor",
+          "short": "VIJ",
           "city": "Maribor"
         }
       ]
@@ -1440,18 +1440,18 @@
       "cities": ["Kopenhaga", "Aarhus", "Odense", "Aalborg", "Esbjerg", "Randers", "Kolding", "Horsens", "Vejle", "Roskilde", "Herning", "Silkeborg", "Næstved", "Fredericia", "Viborg", "Køge", "Holbæk", "Svendborg", "Hvidovre", "Hillerød", "Helsingør", "Vendsyssel", "Skive", "Hobro"],
       "parodies": [
         {
-          "name": "FC Kobenhawn",
-          "short": "FCK",
+          "name": "Løver Kopenhaga",
+          "short": "LOV",
           "city": "Kopenhaga"
         },
         {
-          "name": "Brondbi IF",
-          "short": "BIF",
+          "name": "Vestegn Kopenhaga",
+          "short": "VES",
           "city": "Kopenhaga"
         },
         {
-          "name": "FC Midtjutland",
-          "short": "FCM",
+          "name": "Ulvene Herning",
+          "short": "ULV",
           "city": "Herning"
         }
       ]
@@ -1493,23 +1493,23 @@
       "cities": ["Oslo", "Bergen", "Trondheim", "Stavanger", "Drammen", "Fredrikstad", "Kristiansand", "Sandnes", "Tromsø", "Sarpsborg", "Skien", "Ålesund", "Sandefjord", "Haugesund", "Tønsberg", "Moss", "Bodø", "Arendal", "Hamar", "Larvik", "Halden", "Lillehammer", "Molde", "Kongsvinger", "Gjøvik", "Raufoss", "Sogndal", "Mjøndalen", "Jerv", "Åsane", "Ranheim", "Lillestrøm"],
       "parodies": [
         {
-          "name": "Rozenborg Trondheim",
-          "short": "RBK",
+          "name": "Nidaros Trondheim",
+          "short": "NID",
           "city": "Trondheim"
         },
         {
-          "name": "Moldde FK",
-          "short": "MOL",
+          "name": "Romsdal Molde",
+          "short": "ROM",
           "city": "Molde"
         },
         {
-          "name": "Bodø/Glint",
-          "short": "BOD",
+          "name": "Nordlys Bodø",
+          "short": "NOR",
           "city": "Bodø"
         },
         {
-          "name": "Brann Bergen",
-          "short": "BRA",
+          "name": "Bryggen Bergen",
+          "short": "BRY",
           "city": "Bergen"
         }
       ]
@@ -1552,28 +1552,28 @@
       "cities": ["Sztokholm", "Göteborg", "Malmö", "Uppsala", "Västerås", "Örebro", "Linköping", "Helsingborg", "Jönköping", "Norrköping", "Lund", "Umeå", "Gävle", "Borås", "Södertälje", "Eskilstuna", "Halmstad", "Växjö", "Karlstad", "Sundsvall", "Östersund", "Trollhättan", "Kalmar", "Falkenberg", "Varberg", "Landskrona", "Degerfors", "Mjällby", "Värnamo", "Brage", "Skövde", "Utsikten"],
       "parodies": [
         {
-          "name": "Malmé FF",
-          "short": "MFF",
+          "name": "Himmelsblå Malmö",
+          "short": "HIM",
           "city": "Malmö"
         },
         {
-          "name": "Djurgarden Sztokholm",
-          "short": "DIF",
+          "name": "Järnkaminerna Sztokholm",
+          "short": "JAR",
           "city": "Sztokholm"
         },
         {
-          "name": "AIKK Solna",
-          "short": "AIK",
+          "name": "Gnaget Solna",
+          "short": "GNA",
           "city": "Solna"
         },
         {
-          "name": "IFK Gotenburg",
-          "short": "IFK",
+          "name": "Blåvitt Göteborg",
+          "short": "BLA",
           "city": "Göteborg"
         },
         {
-          "name": "Hamarby Sztokholm",
-          "short": "HAM",
+          "name": "Bajen Sztokholm",
+          "short": "BAJ",
           "city": "Sztokholm"
         }
       ]
@@ -1614,13 +1614,13 @@
       "cities": ["Helsinki", "Espoo", "Tampere", "Vantaa", "Oulu", "Turku", "Jyväskylä", "Lahti", "Kuopio", "Pori", "Kouvola", "Joensuu", "Lappeenranta", "Hämeenlinna", "Vaasa", "Seinäjoki", "Rovaniemi", "Mikkeli", "Kotka", "Mariehamn", "Jakobstad", "Kokkola", "Gnistan", "KTP"],
       "parodies": [
         {
-          "name": "HJK Helsinkki",
-          "short": "HJK",
+          "name": "Klubi Helsinki",
+          "short": "KLU",
           "city": "Helsinki"
         },
         {
-          "name": "KuPS Kuopijo",
-          "short": "KUP",
+          "name": "Savo Kuopio",
+          "short": "SAV",
           "city": "Kuopio"
         }
       ]
@@ -1658,18 +1658,18 @@
       "cities": ["Reykjavík", "Kópavogur", "Hafnarfjörður", "Akureyri", "Garðabær", "Mosfellsbær", "Akranes", "Keflavík", "Selfoss", "Vestmannaeyjar", "Grindavík", "Njarðvík", "Ísafjörður", "Húsavík", "Ólafsvík", "Fjölnir", "Leiknir", "Þróttur", "Grótta", "Afturelding"],
       "parodies": [
         {
-          "name": "KR Rejkiawik",
-          "short": "KR",
+          "name": "Vesturbær Reykjavík",
+          "short": "VES",
           "city": "Reykjavík"
         },
         {
-          "name": "Valur Rejkiawik",
-          "short": "VAL",
+          "name": "Hlíðarendi Reykjavík",
+          "short": "HLI",
           "city": "Reykjavík"
         },
         {
-          "name": "Wikingur Rejkiawik",
-          "short": "VIK",
+          "name": "Fossvogur Reykjavík",
+          "short": "FOS",
           "city": "Reykjavík"
         }
       ]
@@ -1709,8 +1709,8 @@
       "cities": ["Wilno", "Kowno", "Kłajpeda", "Szawle", "Poniewież", "Olita", "Mariampol", "Janów", "Telsze", "Kretynga", "Wiłkomierz", "Taurogi", "Uciana", "Płungiany", "Wisaginia", "Gorżdy", "Kiejdany", "Radziwiliszki"],
       "parodies": [
         {
-          "name": "Żalgiris Wilno",
-          "short": "ZAL",
+          "name": "Vilkai Wilno",
+          "short": "VIL",
           "city": "Wilno"
         }
       ]
@@ -1751,13 +1751,13 @@
       "cities": ["Ryga", "Dyneburg", "Lipawa", "Jełgawa", "Jurmała", "Windawa", "Rzeżyca", "Jēkabpils", "Ogre", "Valmiera", "Ventspils", "Tukums", "Smiltene", "Salaspils", "Sigulda", "Talsi"],
       "parodies": [
         {
-          "name": "RFS Ryga",
-          "short": "RFS",
+          "name": "Daugava Ryga",
+          "short": "DAU",
           "city": "Ryga"
         },
         {
-          "name": "Riga FK",
-          "short": "RFC",
+          "name": "Rīdzene Ryga",
+          "short": "RID",
           "city": "Ryga"
         }
       ]
@@ -1797,13 +1797,13 @@
       "cities": ["Tallin", "Tartu", "Narwa", "Parnawa", "Kohtla-Järve", "Viljandi", "Rakvere", "Maardu", "Kuressaare", "Sillamäe", "Valga", "Võru", "Jõhvi", "Haapsalu", "Paide", "Keila", "Nõmme"],
       "parodies": [
         {
-          "name": "Flora Tallin",
-          "short": "FLO",
+          "name": "Toompea Tallin",
+          "short": "TOO",
           "city": "Tallin"
         },
         {
-          "name": "Lewadia Tallin",
-          "short": "LEV",
+          "name": "Kalamaja Tallin",
+          "short": "KAL",
           "city": "Tallin"
         }
       ]
@@ -1849,23 +1849,23 @@
       "cities": ["Kijów", "Charków", "Odessa", "Dniepr", "Donieck", "Zaporoże", "Lwów", "Krzywy Róg", "Mikołajów", "Mariupol", "Ługańsk", "Winnica", "Połtawa", "Czernihów", "Czerkasy", "Chmielnicki", "Czerniowce", "Żytomierz", "Sumy", "Równe", "Iwano-Frankiwsk", "Tarnopol", "Łuck", "Kropywnycki", "Użhorod", "Kremenczuk", "Oleksandrija", "Kowalówka", "Mukaczewo", "Kamieniec Podolski"],
       "parodies": [
         {
-          "name": "Szachtor Donieck",
-          "short": "SHA",
+          "name": "Hirnyk Donieck",
+          "short": "HIR",
           "city": "Donieck"
         },
         {
-          "name": "Dynamko Kijów",
-          "short": "DYN",
+          "name": "Sokił Kijów",
+          "short": "SOK",
           "city": "Kijów"
         },
         {
-          "name": "Zoria Ługańsk",
-          "short": "ZOR",
+          "name": "Switanok Ługańsk",
+          "short": "SWI",
           "city": "Ługańsk"
         },
         {
-          "name": "Dnipr Dniepr",
-          "short": "DNI",
+          "name": "Promiń Dniepr",
+          "short": "PRM",
           "city": "Dniepr"
         }
       ]
@@ -1908,18 +1908,18 @@
       "cities": ["Mińsk", "Homel", "Mohylew", "Witebsk", "Grodno", "Brześć", "Bobrujsk", "Baranowicze", "Borysów", "Pińsk", "Orsza", "Mozyrz", "Soligorsk", "Nowopołock", "Lida", "Mołodeczno", "Połock", "Żłobin", "Swietłahorsk", "Rzeczyca", "Słuck", "Kobryń", "Żodzino", "Smorgonie", "Wołkowysk", "Dzierżyńsk", "Krzyczew", "Osipowicze"],
       "parodies": [
         {
-          "name": "BETE Borysów",
-          "short": "BAT",
+          "name": "Bierazina Borysów",
+          "short": "BIE",
           "city": "Borysów"
         },
         {
-          "name": "Dynamma Mińsk",
-          "short": "DMN",
+          "name": "Swisłacz Mińsk",
+          "short": "SWI",
           "city": "Mińsk"
         },
         {
-          "name": "Szachtior Soligorsk",
-          "short": "SHA",
+          "name": "Kalij Soligorsk",
+          "short": "KAL",
           "city": "Soligorsk"
         }
       ]
@@ -1961,8 +1961,8 @@
       "cities": ["Kiszyniów", "Tyraspol", "Bielce", "Bendery", "Rybnica", "Kahul", "Ungheni", "Soroki", "Orgiejów", "Komrat", "Strășeni", "Drochia", "Hîncești", "Căușeni", "Ialoveni", "Edineț", "Florești", "Fălești"],
       "parodies": [
         {
-          "name": "Szeryf Tyraspol",
-          "short": "SHE",
+          "name": "Nistru Tyraspol",
+          "short": "NIS",
           "city": "Tyraspol"
         }
       ]
@@ -2008,28 +2008,28 @@
       "cities": ["Bukareszt", "Kluż-Napoka", "Timișoara", "Jassy", "Konstanca", "Krajowa", "Braszów", "Gałacz", "Ploeszti", "Oradea", "Braiła", "Arad", "Pitești", "Sybin", "Bacău", "Târgu Mureș", "Baia Mare", "Buzău", "Botoszany", "Satu Mare", "Râmnicu Vâlcea", "Suczawa", "Piatra Neamț", "Drobeta", "Târgoviște", "Focșani", "Tulcea", "Reșița", "Slatina", "Călărași", "Hunedoara", "Voluntari"],
       "parodies": [
         {
-          "name": "FCSP Bukareszt",
-          "short": "FCS",
+          "name": "Ghencea Bukareszt",
+          "short": "GHE",
           "city": "Bukareszt"
         },
         {
-          "name": "Dinamu Bukareszt",
-          "short": "DIN",
+          "name": "Câinii Bukareszt",
+          "short": "CAI",
           "city": "Bukareszt"
         },
         {
-          "name": "Rapidd Bukareszt",
-          "short": "RAP",
+          "name": "Giulești Bukareszt",
+          "short": "GIU",
           "city": "Bukareszt"
         },
         {
-          "name": "CFR Kluż",
-          "short": "CFR",
+          "name": "Feroviarii Kluż",
+          "short": "FER",
           "city": "Kluż-Napoka"
         },
         {
-          "name": "Uniwersitatea Krajowa",
-          "short": "UCV",
+          "name": "Oltenia Krajowa",
+          "short": "OLT",
           "city": "Krajowa"
         }
       ]
@@ -2070,23 +2070,23 @@
       "cities": ["Zagrzeb", "Split", "Rijeka", "Osijek", "Zadar", "Pula", "Slavonski Brod", "Karlovac", "Varaždin", "Szybenik", "Sisak", "Vinkovci", "Velika Gorica", "Koprivnica", "Dubrownik", "Bjelovar", "Vukovar", "Gorica", "Cibalia", "Solin", "Kustošija", "Dugopolje"],
       "parodies": [
         {
-          "name": "Dinamko Zagrzeb",
-          "short": "DIN",
+          "name": "Maksimir Zagrzeb",
+          "short": "MAK",
           "city": "Zagrzeb"
         },
         {
-          "name": "Hajdug Split",
-          "short": "HAJ",
+          "name": "Bili Split",
+          "short": "BIL",
           "city": "Split"
         },
         {
-          "name": "HNK Rijekka",
-          "short": "RIJ",
+          "name": "Kvarner Rijeka",
+          "short": "KVA",
           "city": "Rijeka"
         },
         {
-          "name": "NK Osjek",
-          "short": "OSI",
+          "name": "Drava Osijek",
+          "short": "DRA",
           "city": "Osijek"
         }
       ]
@@ -2130,23 +2130,23 @@
       "cities": ["Belgrad", "Nowy Sad", "Nisz", "Kragujevac", "Subotica", "Zrenjanin", "Pančevo", "Čačak", "Kraljevo", "Novi Pazar", "Leskovac", "Smederevo", "Valjevo", "Kruševac", "Vranje", "Šabac", "Užice", "Sombor", "Požarevac", "Pirot", "Zaječar", "Kikinda", "Sremska Mitrovica", "Jagodina", "Ivanjica", "Lučani", "Arilje", "Inđija", "Loznica", "Bačka Topola"],
       "parodies": [
         {
-          "name": "Crwena Zwezda Belgrad",
-          "short": "CZV",
+          "name": "Marakana Belgrad",
+          "short": "MRK",
           "city": "Belgrad"
         },
         {
-          "name": "Partisan Belgrad",
-          "short": "PAR",
+          "name": "Grobari Belgrad",
+          "short": "GRO",
           "city": "Belgrad"
         },
         {
-          "name": "Wojwodina Nowy Sad",
-          "short": "VOJ",
+          "name": "Petrovaradin Nowy Sad",
+          "short": "PET",
           "city": "Nowy Sad"
         },
         {
-          "name": "TSC Bačka Topola",
-          "short": "TSC",
+          "name": "Topolski Bačka Topola",
+          "short": "TOP",
           "city": "Bačka Topola"
         }
       ]
@@ -2187,23 +2187,23 @@
       "cities": ["Sarajewo", "Banja Luka", "Tuzla", "Zenica", "Mostar", "Bijeljina", "Bihać", "Brčko", "Prijedor", "Doboj", "Trebinje", "Cazin", "Travnik", "Široki Brijeg", "Gradačac", "Gradiška", "Livno", "Posušje", "Vitez", "Orašje", "Goražde", "Visoko", "Kakanj", "Lukavac", "Zvornik", "Modriča"],
       "parodies": [
         {
-          "name": "FK Sarajewo",
-          "short": "FKS",
-          "city": "Sarajewo"
-        },
-        {
-          "name": "Zeljeznicar Sarajewo",
-          "short": "ZEL",
-          "city": "Sarajewo"
-        },
-        {
-          "name": "Borak Banja Luka",
+          "name": "Bordo Sarajewo",
           "short": "BOR",
+          "city": "Sarajewo"
+        },
+        {
+          "name": "Grbavica Sarajewo",
+          "short": "GRB",
+          "city": "Sarajewo"
+        },
+        {
+          "name": "Vrbas Banja Luka",
+          "short": "VRB",
           "city": "Banja Luka"
         },
         {
-          "name": "HŠK Zrinsky Mostar",
-          "short": "ZRI",
+          "name": "Plemići Mostar",
+          "short": "PLE",
           "city": "Mostar"
         }
       ]
@@ -2247,18 +2247,18 @@
       "cities": ["Sofia", "Płowdiw", "Warna", "Burgas", "Ruse", "Stara Zagora", "Plewen", "Sliwen", "Dobricz", "Szumen", "Perník", "Chaskowo", "Jambol", "Pazardżik", "Błagojewgrad", "Wielkie Tyrnowo", "Wraca", "Gabrowo", "Asenowgrad", "Kazanłyk", "Montana", "Łowecz", "Razgrad", "Kyrdżali", "Sandanski", "Kiustendił", "Botewgrad", "Septemvri"],
       "parodies": [
         {
-          "name": "Ludogorec Razgrad",
-          "short": "LUD",
+          "name": "Orli Razgrad",
+          "short": "ORL",
           "city": "Razgrad"
         },
         {
-          "name": "CSKA Sofija",
-          "short": "CSK",
+          "name": "Armejci Sofia",
+          "short": "ARM",
           "city": "Sofia"
         },
         {
-          "name": "Lewsky Sofia",
-          "short": "LEV",
+          "name": "Sini Sofia",
+          "short": "SIN",
           "city": "Sofia"
         }
       ]
@@ -2298,13 +2298,13 @@
       "cities": ["Skopje", "Bitola", "Kumanowo", "Prilep", "Tetowo", "Weles", "Sztip", "Ochryda", "Gostiwar", "Strumica", "Kawadarci", "Koczani", "Kiczewo", "Struga", "Radowisz", "Gewgelija", "Debar", "Kratowo", "Shkupi", "Shkëndija"],
       "parodies": [
         {
-          "name": "Wardar Skopje",
-          "short": "VAR",
+          "name": "Kale Skopje",
+          "short": "KAL",
           "city": "Skopje"
         },
         {
-          "name": "KF Szkendija Tetowo",
-          "short": "SHK",
+          "name": "Ilirët Tetowo",
+          "short": "ILI",
           "city": "Tetowo"
         }
       ]
@@ -2344,13 +2344,13 @@
       "cities": ["Tirana", "Durrës", "Wlora", "Elbasan", "Szkodra", "Fier", "Korcza", "Berat", "Lushnja", "Kavaja", "Pogradec", "Laç", "Kukës", "Gjirokastra", "Saranda", "Patos", "Rrogozhina", "Burrel"],
       "parodies": [
         {
-          "name": "KF Tyrana",
-          "short": "TIR",
+          "name": "Dajti Tirana",
+          "short": "DAJ",
           "city": "Tirana"
         },
         {
-          "name": "FK Partyzani Tirana",
-          "short": "PAR",
+          "name": "Lana Tirana",
+          "short": "LAN",
           "city": "Tirana"
         }
       ]
@@ -2390,8 +2390,8 @@
       "cities": ["Podgorica", "Nikszyć", "Herceg Novi", "Pljevlja", "Bijelo Polje", "Cetynia", "Bar", "Berane", "Budva", "Ulcinj", "Tivat", "Kotor", "Rożaje", "Kolašin", "Danilovgrad", "Plav", "Mojkovac", "Andrijevica"],
       "parodies": [
         {
-          "name": "Budućnosc Podgorica",
-          "short": "BUD",
+          "name": "Morača Podgorica",
+          "short": "MOR",
           "city": "Podgorica"
         }
       ]
@@ -2431,8 +2431,8 @@
       "cities": ["Prisztina", "Prizren", "Ferizaj", "Peć", "Gjakova", "Gjilan", "Mitrovica", "Podujevo", "Vushtrri", "Suva Reka", "Rahovec", "Drenas", "Lipjan", "Malisheva", "Kamenica", "Skënderaj", "Viti", "Deçan", "Istog", "Kaçanik"],
       "parodies": [
         {
-          "name": "KF Balkani Suhareka",
-          "short": "BAL",
+          "name": "Lumbardhi Suva Reka",
+          "short": "LUM",
           "city": "Suva Reka"
         }
       ]
@@ -2479,28 +2479,28 @@
       "cities": ["Ateny", "Saloniki", "Patras", "Pireus", "Larisa", "Heraklion", "Wolos", "Janina", "Trikala", "Chalkida", "Serres", "Kalamata", "Kawala", "Chania", "Agrinio", "Katerini", "Ksanti", "Drama", "Lamia", "Komotini", "Kozani", "Rodos", "Weria", "Korynt", "Trypolis", "Kerkira", "Panserraikos", "Kifisia", "Niki Volos", "Egaleo"],
       "parodies": [
         {
-          "name": "Olimpiakos Pireus",
-          "short": "OLY",
+          "name": "Thrylos Pireus",
+          "short": "THR",
           "city": "Pireus"
         },
         {
-          "name": "Panatinaikos Ateny",
-          "short": "PAO",
+          "name": "Trifylli Ateny",
+          "short": "TRI",
           "city": "Ateny"
         },
         {
-          "name": "AEKA Ateny",
-          "short": "AEK",
+          "name": "Enosi Ateny",
+          "short": "ENO",
           "city": "Ateny"
         },
         {
-          "name": "PAOG Saloniki",
-          "short": "PAOK",
+          "name": "Dikefalos Saloniki",
+          "short": "DIK",
           "city": "Saloniki"
         },
         {
-          "name": "Aris Salonyki",
-          "short": "ARI",
+          "name": "Kitrinoi Saloniki",
+          "short": "KIT",
           "city": "Saloniki"
         }
       ]
@@ -2545,28 +2545,28 @@
       "cities": ["Nikozja", "Limassol", "Larnaka", "Pafos", "Famagusta", "Paralimni", "Aradippou", "Dherynia", "Achna", "Polemidia", "Lakatamia", "Strovolos", "Aglandjia", "Xylotymbou", "Peyia", "Ypsonas", "Kiti", "Chloraka", "Ormideia", "Akaki"],
       "parodies": [
         {
-          "name": "APOEL Nikosia",
-          "short": "APO",
+          "name": "Ledra Nikozja",
+          "short": "LED",
           "city": "Nikozja"
         },
         {
-          "name": "Omonya Nikozja",
-          "short": "OMO",
+          "name": "Prasinoi Nikozja",
+          "short": "PRA",
           "city": "Nikozja"
         },
         {
-          "name": "Anortozis Famagusta",
-          "short": "ANO",
+          "name": "Kyria Famagusta",
+          "short": "KYR",
           "city": "Famagusta"
         },
         {
-          "name": "Aris Limasol",
-          "short": "ARL",
+          "name": "Lemesos Limassol",
+          "short": "LEM",
           "city": "Limassol"
         },
         {
-          "name": "AEL Limasol",
-          "short": "AEL",
+          "name": "Galazokitrinoi Limassol",
+          "short": "GAL",
           "city": "Limassol"
         }
       ]
@@ -2608,13 +2608,13 @@
       "cities": ["Valletta", "Birkirkara", "Mosta", "Qormi", "Żabbar", "Sliema", "San Ġwann", "Naxxar", "Żejtun", "Rabat", "Hamrun", "Marsaxlokk", "Gżira", "Floriana", "Balzan", "Pietà", "Mellieħa", "Senglea", "Żebbuġ", "Gudja", "Santa Lucia", "Tarxien", "Sirens", "Lija"],
       "parodies": [
         {
-          "name": "Hamrun Spartans",
-          "short": "HAM",
+          "name": "Gladiators Hamrun",
+          "short": "GLA",
           "city": "Hamrun"
         },
         {
-          "name": "Walletta FC",
-          "short": "VAL",
+          "name": "Citizens Valletta",
+          "short": "CIT",
           "city": "Valletta"
         }
       ]
@@ -2647,8 +2647,8 @@
       "cities": ["Andorra la Vella", "Escaldes-Engordany", "Encamp", "Sant Julià de Lòria", "La Massana", "Ordino", "Canillo", "Pas de la Casa", "Santa Coloma", "Engolasters"],
       "parodies": [
         {
-          "name": "Inter Klub d'Escaldes",
-          "short": "INT",
+          "name": "Valira Escaldes-Engordany",
+          "short": "VAL",
           "city": "Escaldes-Engordany"
         }
       ]
@@ -2680,8 +2680,8 @@
       "cities": ["San Marino", "Serravalle", "Borgo Maggiore", "Domagnano", "Fiorentino", "Acquaviva", "Faetano", "Montegiardino", "Chiesanuova", "Murata", "Dogana", "Cailungo"],
       "parodies": [
         {
-          "name": "SP Tre Fiore Fiorentino",
-          "short": "TPF",
+          "name": "Titano Fiorentino",
+          "short": "TIT",
           "city": "Fiorentino"
         }
       ]

@@ -1,6 +1,6 @@
 # EuroFootball Manager
 
-Offline menedżer piłkarski na Androida łączący pomysły z Football Managera (negocjacje, sztab, taktyka) i Sokkera (rozbudowa stadionu, przejrzysty trening). Świat jest generowany losowo przy każdej nowej grze; kluby mają parodystyczne nazwy w prawdziwych miastach.
+Offline menedżer piłkarski na Androida łączący pomysły z Football Managera (negocjacje, sztab, taktyka) i Sokkera (rozbudowa stadionu, przejrzysty trening). Świat jest generowany losowo przy każdej nowej grze; kluby mają zmyślone nazwy w prawdziwych miastach, nawiązujące do przydomków, barw lub historii prawdziwych klubów (np. Kolejarz Poznań, Gwardia Warszawa).
 
 Pełny projekt gry: [`docs/GDD.md`](docs/GDD.md).
 
@@ -43,8 +43,8 @@ Wymagany JDK 17+.
 ## Dane
 
 Wszystkie nazwy są w edytowalnych plikach JSON w `core-gen/src/main/resources/data`:
-- `pl/clubs.json`, `pl/towns.json` – Polska (parodie trzech najwyższych lig, miasta według województw),
-- `countries/countries.json` – pozostałe kraje: ligi, siła, kalendarz, wzorce nazw, miasta, parodie znanych klubów,
+- `pl/clubs.json`, `pl/towns.json` – Polska (nazwy klubów trzech najwyższych lig, miasta według województw),
+- `countries/countries.json` – pozostałe kraje: ligi, siła, kalendarz, wzorce nazw, miasta, nazwy czołowych klubów (`parodies`),
 - `names/names.json` – pule imion i nazwisk dla 49 narodowości, lista zablokowanych nazwisk prawdziwych piłkarzy.
 
 ## Kalibracja (seed 2026)
@@ -84,7 +84,7 @@ Koszty operacyjne (administracja, utrzymanie, podróże, marketing) to 4–14% p
 
 Pensje w tabeli to tylko zawodnicy; sztab dokłada ok. 11–17% przychodu. Frekwencja: Ekstraklasa ok. 13–14,5 tys. (rzeczywistość 2024/25 ok. 12,7 tys., 2025/26 ok. 13,6 tys.), Premier League ok. 46–54 tys., Bundesliga ok. 44–47 tys.
 
-Ekstraklasa przez 4 lata: mistrzowie Piasd, Śląsg, Śląsg, Śląsg; czołowa czwórka mieści się w 5–10 punktach poziomu (po 4 latach 120–130).
+Ekstraklasa przez 4 lata: mistrzowie Książęta Gliwice, potem 3 razy Zieloni Wrocław; czołowa czwórka mieści się w 5–10 punktach poziomu (po 4 latach 120–130).
 
 Reprezentacje (`years 4`): Liga Federacji 2026 – Hiszpania, Euro 2028 – Portugalia, turniej finałowy Ligi Federacji 2029 – Hiszpania; 4 zwolnionych selekcjonerów; rekordziści mają ok. 46 występów po 4 latach. Ligi dwóch najwyższych poziomów nie grają w soboty okien reprezentacyjnych ani w czasie Euro.
 

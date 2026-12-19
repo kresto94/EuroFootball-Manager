@@ -82,11 +82,11 @@ Kluby siedzą w prawdziwych miastach, ale nazwy, herby i zawodnicy są fikcyjne.
 
 ### Nazwy klubów
 
-Gra jest do użytku prywatnego, więc domyślne są nazwy parodystyczne. Nazwy powstają w trzech warstwach:
+Kluby mają zmyślone nazwy, które nawiązują do prawdziwych klubów z tego samego miasta przez przydomek, barwy, symbol albo historię (np. Kolejarz Poznań – „Kolejorz”, Gwardia Warszawa – klub wojskowy, Biała Gwiazda Kraków – herb Wisły, Woolwich Artillery – Arsenal, Aslanlar Stambuł – „lwy” Galatasaray). Bez przekręconej pisowni prawdziwych nazw. Nazwy powstają w trzech warstwach:
 
-- **Ręczna lista parodii** dla klubów z najwyższych poziomów, np. Lecz Poznań, Legla Warszawa, Wisełka Kraków. Na start ok. 300 nazw: cała piramida polska do II ligi i najwyższe ligi krajów aktywnych.
+- **Ręczna lista nazw** dla klubów z najwyższych poziomów, np. Kolejarz Poznań, Gwardia Warszawa, Biała Gwiazda Kraków (54 polskie i 180 zagranicznych). Na start ok. 300 nazw: cała piramida polska do II ligi i najwyższe ligi krajów aktywnych.
 - **Generator** dla pozostałych klubów. Łączy prawdziwe miasto z typowymi członami polskiej tradycji klubowej (KS, MKS, GKS, Stal, Górnik, Polonia, Unia, Olimpia, Czarni), co daje nazwy w rodzaju „Stal Poznań”. Dla innych krajów ma własne wzorce: FC, SV, AC, Sporting, Dinamo, Spartak, Rapid.
-- **Plik nazw (JSON)** do edycji przez gracza. Można w nim dopisać lub poprawić każdą parodię bez ruszania kodu.
+- **Plik nazw (JSON)** do edycji przez gracza. Można w nim dopisać lub poprawić każdą nazwę bez ruszania kodu (lista w pliku krajów nazywa się `parodies` z powodów historycznych).
 
 Herb powstaje proceduralnie: kształt tarczy, 2 kolory klubowe, symbol (np. kotwica dla miast portowych, młot i kilof dla górniczych) i rok założenia. Gracz może go edytować.
 
@@ -903,7 +903,7 @@ Zaczynamy od Polski: 5 poziomów lig, silnik, trening i podstawowe transfery. Ka
 ### Fazy
 
 1. **Prototyp silnika (bez UI).** core-sim i balance-harness. Kryterium wyjścia: w 1000 symulowanych sezonów rozkład goli, remisów i przewagi własnego boiska jest zbliżony do prawdziwych lig, a żaden atrybut nie dominuje (zasada z sekcji Model zawodnika).
-2. **Polska grywalna.** Generator świata dla Polski z listą parodii, 5 poziomów lig i Puchar Polski, taktyka w trybie prostym, trening, kontrakty i transfery krajowe, komentarz tekstowy. Do tego start z klubem albo jako bezrobotny, wakaty i zwolnienia w Polsce.
+2. **Polska grywalna.** Generator świata dla Polski z listą nazw, 5 poziomów lig i Puchar Polski, taktyka w trybie prostym, trening, kontrakty i transfery krajowe, komentarz tekstowy. Do tego start z klubem albo jako bezrobotny, wakaty i zwolnienia w Polsce.
 3. **Systemy długofalowe.** Stadion z licencjami, akademia ze szkółką i dniem naboru, pełne negocjacje z agentami i sztabem, zarząd i sponsorzy, licencje trenerskie i atrybuty menedżera.
 4. **Europa.** Pozostałe 48 krajów (6–7 aktywnych, reszta w tle), puchary europejskie, ranking krajów, turnieje zimowe, transfery międzynarodowe. Zmiana kraju pracy z językami i aktywacją kraju z tła.
 5. **Aplikacja (zrobione w pierwszej wersji):** wszystkie ekrany zarządzania, mecz 2D na żywo, zapis gry, oba układy ekranu.

@@ -39,8 +39,9 @@ class WorldGeneratorTest {
     }
 
     @Test
-    fun `nazwy z pliku parodii i brak zablokowanych nazwisk`() {
-        assertEquals("Lecz Poznań", world.clubs.first().name)
+    fun `nazwy z pliku klubow i brak zablokowanych nazwisk`() {
+        assertEquals("Kolejarz Poznań", world.clubs.first().name)
+        assertEquals(world.clubs.size, world.clubs.map { it.name }.toSet().size)
         val blocked = DataFiles.names().blocked
         assertTrue(world.players.none { it.name in blocked })
     }
@@ -68,7 +69,7 @@ class WorldGeneratorTest {
             val names = leagues.flatMap { it.clubIds }.map { all.club(it).name }
             assertEquals(names.size, names.toSet().size, "${seed.code}: powtórzone nazwy klubów")
         }
-        assertTrue(all.clubs.any { it.name == "Bajern Monachium" })
+        assertTrue(all.clubs.any { it.name == "FC Isar Monachium" })
         for (club in all.clubs) {
             val seniors = all.squad(club).filter { !it.isYouth }
             val count = seniors.groupingBy { it.mainPosition }.eachCount()
