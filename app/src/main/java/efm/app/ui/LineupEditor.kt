@@ -176,7 +176,7 @@ private fun BenchRow(p: Player, selected: Boolean, onClick: () -> Unit) {
  */
 @Composable
 fun LineupEditor(state: LineupState, formation: Formation, manual: Boolean, onReset: () -> Unit, modifier: Modifier = Modifier) {
-    Adaptive { wide ->
+    Adaptive(modifier) { wide ->
         val header: @Composable () -> Unit = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -186,10 +186,10 @@ fun LineupEditor(state: LineupState, formation: Formation, manual: Boolean, onRe
                 if (manual) TextButton(onReset) { Text("Asystent") }
             }
         }
-        if (wide) Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { LineupPitch(state, formation, Modifier, fitHeight = true) }
             Column(Modifier.weight(1f)) { header(); LineupBench(state, Modifier.weight(1f)) }
-        } else Column(modifier) {
+        } else Column(Modifier.fillMaxSize()) {
             header()
             Box(Modifier.weight(0.6f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 LineupPitch(state, formation, Modifier, fitHeight = true)

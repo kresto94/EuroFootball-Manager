@@ -45,6 +45,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania).
 
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
+37. Proces: test przepływu ekranów na GitHubie był ustawiony tak, że jego błąd nie zmieniał statusu przebiegu (zielony mimo błędu); przez to od commita 9cec221 do bfdced6 test nie przechodził, a było to raportowane jako zaliczone. Status poprawiony – od teraz błąd testu oznacza czerwony przebieg.
 36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
 
 ## Wydajność

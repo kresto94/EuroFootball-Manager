@@ -66,6 +66,10 @@ class AppFlowTest {
         click("Rozpocznij w ${club.name}")
         waitFor(what = "pulpit") { c.screen.value == Screen.Hub && c.busy.value == null }
         rule.onNodeWithText("Dalej").assertExists()
+        // Samouczek: podpowiedź pulpitu przy pierwszym wejściu; wyłączamy wszystkie.
+        rule.onNodeWithText("Podpowiedź: Pulpit").assertExists()
+        click("Wyłącz podpowiedzi")
+        assertTrue(rule.onAllNodesWithText("Podpowiedź: Pulpit").fetchSemanticsNodes().isEmpty())
 
         // Wszystkie zakładki i podzakładki muszą się narysować bez wyjątku.
         for (tab in listOf("Kadra", "Rozgrywki", "Rynek", "Klub", "Pulpit")) {

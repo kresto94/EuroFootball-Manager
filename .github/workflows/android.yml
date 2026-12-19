@@ -46,9 +46,8 @@ jobs:
             --title "Najnowsza wersja ($(date -u +%Y-%m-%d), ${GITHUB_SHA::7})" \
             --notes "APK zbudowany automatycznie z gałęzi main. Pobierz EuroFootball-Manager.apk na telefonie i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł)."
       # Test przepływu ekranów w Robolectric (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
-      # Nie blokuje APK: plik jest już wysłany wyżej.
+      # APK jest już wysłany wyżej; błąd testu oznacza cały przebieg na czerwono (nie ukrywamy go).
       - name: Test przepływu ekranów
-        continue-on-error: true
         run: ./gradlew :app:testDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()

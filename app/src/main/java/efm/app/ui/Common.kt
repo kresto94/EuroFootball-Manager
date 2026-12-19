@@ -30,8 +30,9 @@ import androidx.compose.ui.unit.dp
 
 /** Szeroki układ: orientacja pozioma albo tablet (dwa panele obok siebie, GDD: orientacja pozioma). */
 @Composable
-fun Adaptive(content: @Composable (wide: Boolean) -> Unit) {
-    BoxWithConstraints { content(maxWidth > maxHeight && maxWidth >= 600.dp) }
+fun Adaptive(modifier: Modifier = Modifier, content: @Composable (wide: Boolean) -> Unit) {
+    // Modyfikator (np. weight z kolumny rodzica) musi trafić na zewnętrzny kontener, inaczej jest ignorowany.
+    BoxWithConstraints(modifier) { content(maxWidth > maxHeight && maxWidth >= 600.dp) }
 }
 
 @Composable
