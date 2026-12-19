@@ -201,7 +201,7 @@ fun MessageItem(c: GameController, g: Game, m: Message, startOpen: Boolean) {
         }
         Text(m.title, fontWeight = if (m.read) null else FontWeight.Bold)
         if (open && m.body.isNotEmpty()) Text(m.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (open && m.bidId >= 0 && g.market.bids.containsKey(m.bidId)) {
+        if (open && m.bidId >= 0 && g.market.bidValid(m.bidId)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ c.toast(g.respondToBid(m.bidId, true)); c.changed() }) { Text("Sprzedaj") }
                 OutlinedButton({ c.toast(g.respondToBid(m.bidId, false)); c.changed() }) { Text("Odrzuć") }

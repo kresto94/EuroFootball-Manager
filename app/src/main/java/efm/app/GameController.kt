@@ -80,6 +80,16 @@ class GameController(private val dir: File) {
     fun toast(text: String) { toasts.tryEmit(text) }
 
     /** Praca w wątku gry z ekranem postępu. */
+    /**
+     * Gracz wychodzi z meczu na żywo. Wątek gry liczy jeszcze pozostałe mecze dnia i zapisuje grę, co na telefonie
+     * trwa kilka–kilkadziesiąt sekund: ekran meczu od razu ustępuje komunikatowi postępu, a potem przychodzi wynik.
+     */
+    fun leaveLive(s: LiveSession) {
+        s.close()
+        busy.value = Busy("Mecz zakończony.\nLiczę pozostałe mecze dnia i zapisuję grę…", game?.date)
+        if (screen.value is Screen.Live) screen.value = Screen.Hub
+    }
+
     private fun work(text: String, block: suspend () -> Unit) {
         if (busy.value != null) return
         busy.value = Busy(text)

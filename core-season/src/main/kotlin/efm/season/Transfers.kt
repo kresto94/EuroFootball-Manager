@@ -269,6 +269,7 @@ class TransferMarket(private val game: Game) {
         val c = p.contract
         if (compensation && c != null) club.record(FinanceItem.COMPENSATION, -(c.wage * max(0L, c.daysLeft(today)) / 7 / 2))
         club.playerIds.remove(p.id)
+        bids.values.removeIf { it.playerId == p.id }
         p.clubId = -1
         p.isYouth = false
         p.weeksFree = 0
@@ -460,7 +461,12 @@ class TransferMarket(private val game: Game) {
      */
     fun respondToBid(bidId: Int, accept: Boolean, counterFee: Long? = null): String {
         val bid = bids[bidId] ?: return "Oferta wygasła."
-        val p = world.player(bid.playerId)
+        val p = world.playerOrNull(bid.playerId)
+        // Zawodnik mógł już odejść (inna sprzedaż, umowa wstępna, rozwiązany kontrakt, emerytura): oferta przepada.
+        if (p == null || p.clubId < 0 || p.clubId != game.userClubId) {
+            bids.remove(bidId)
+            return "Oferta nieaktualna: zawodnika nie ma już w Twoim klubie."
+        }
         val buyer = world.club(bid.buyerId)
         val today = game.date
         if (!accept && counterFee == null) {
@@ -486,6 +492,13 @@ class TransferMarket(private val game: Game) {
     }
 
     private fun expireBids(today: LocalDate) {
-        bids.values.removeIf { it.expires.isBefore(today) }
+        bids.values.removeIf { b -> b.expires.isBefore(today) || world.playerOrNull(b.playerId)?.clubId.let { it == null || it != game.userClubId } }
+    }
+
+    /** Oferta wciąż do przyjęcia: istnieje, a zawodnik jest w klubie gracza. */
+    fun bidValid(bidId: Int): Boolean {
+        val b = bids[bidId] ?: return false
+        val p = world.playerOrNull(b.playerId) ?: return false
+        return p.clubId >= 0 && p.clubId == game.userClubId
     }
 }

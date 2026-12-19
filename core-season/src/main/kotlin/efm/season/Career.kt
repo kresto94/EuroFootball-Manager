@@ -22,8 +22,9 @@ enum class ManagerBackground(val label: String, val reputation: Int, val quality
 }
 
 /**
- * Menedżer z kreatora (GDD: Start gry). Pula punktów zależy od przeszłości piłkarskiej: im wyższa przeszłość
- * (więcej reputacji na start), tym mniej punktów. Z puli płaci się za atrybuty, licencję i języki obce.
+ * Menedżer z kreatora (GDD: Start gry). Pula punktów na atrybuty rośnie z przeszłością piłkarską i licencją:
+ * baza + premia za karierę + premia za licencję. Wyższy start = łatwiejsza gra. Języki obce nie kosztują punktów
+ * (działają w grze: bez języka kraju płaci się tłumaczowi).
  */
 data class ManagerSetup(
     val firstName: String,
@@ -37,8 +38,9 @@ data class ManagerSetup(
     val background: ManagerBackground,
     val attrs: Map<StaffAttr, Int>,
 ) {
-    val spent: Int get() = ATTRS.sumOf { attrs[it] ?: MIN_ATTR } + licenceCost(licence) + extraLanguages.size * LANGUAGE_COST
-    val remaining: Int get() = points(background) - spent
+    val pool: Int get() = points(background, licence)
+    val spent: Int get() = ATTRS.sumOf { attrs[it] ?: MIN_ATTR }
+    val remaining: Int get() = pool - spent
 
     fun ageOn(d: LocalDate): Int = java.time.Period.between(birthDate, d).years
 
@@ -63,22 +65,26 @@ data class ManagerSetup(
         const val MIN_AGE = 28
         const val MAX_AGE = 65
         const val MAX_LANGUAGES = 2
-        const val LANGUAGE_COST = 4
+        const val BASE_POINTS = 62
 
-        fun points(b: ManagerBackground): Int = when (b) {
-            ManagerBackground.NONE -> 84
-            ManagerBackground.AMATEUR -> 80
-            ManagerBackground.PRO -> 76
-            ManagerBackground.INTERNATIONAL -> 72
+        /** Premia do puli za przeszłość piłkarską. */
+        fun backgroundBonus(b: ManagerBackground): Int = when (b) {
+            ManagerBackground.NONE -> 0
+            ManagerBackground.AMATEUR -> 3
+            ManagerBackground.PRO -> 6
+            ManagerBackground.INTERNATIONAL -> 9
         }
 
-        fun licenceCost(l: Licence): Int = when (l) {
-            Licence.NONE -> 0; Licence.C -> 3; Licence.B -> 7; Licence.A -> 12; Licence.PRO -> 18
+        /** Premia do puli za licencję trenerską. */
+        fun licenceBonus(l: Licence): Int = when (l) {
+            Licence.NONE -> 0; Licence.C -> 3; Licence.B -> 6; Licence.A -> 10; Licence.PRO -> 14
         }
 
-        /** Równy podział: tyle, ile zostaje z puli po licencji, po równo na atrybuty. */
-        fun balanced(b: ManagerBackground, licence: Licence, languages: Int): Map<StaffAttr, Int> {
-            val pool = points(b) - licenceCost(licence) - languages * LANGUAGE_COST
+        fun points(b: ManagerBackground, l: Licence): Int = BASE_POINTS + backgroundBonus(b) + licenceBonus(l)
+
+        /** Równy podział całej puli na atrybuty. */
+        fun balanced(b: ManagerBackground, licence: Licence): Map<StaffAttr, Int> {
+            val pool = points(b, licence)
             val base = (pool / ATTRS.size).coerceIn(MIN_ATTR, MAX_ATTR)
             var rest = (pool - base * ATTRS.size).coerceAtLeast(0)
             return ATTRS.associateWith { a -> if (rest > 0 && base < MAX_ATTR) { rest--; base + 1 } else base }

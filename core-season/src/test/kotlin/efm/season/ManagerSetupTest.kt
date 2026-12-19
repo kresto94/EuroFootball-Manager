@@ -15,7 +15,7 @@ class ManagerSetupTest {
 
     private fun setup(bg: ManagerBackground = ManagerBackground.PRO, licence: Licence = Licence.A, langs: Set<String> = setOf("angielski")) =
         ManagerSetup("Jan", "Kowalski", LocalDate.of(1984, 5, 20), "Poznań", "wielkopolskie", "POL", langs, licence, bg,
-            ManagerSetup.balanced(bg, licence, langs.size))
+            ManagerSetup.balanced(bg, licence))
 
     @Test
     fun `pula punktow pilnuje atrybutow, licencji i jezykow`() {
@@ -26,8 +26,10 @@ class ManagerSetupTest {
         // Więcej punktów niż pula.
         val tooMuch = s.copy(attrs = s.attrs + (StaffAttr.TACTICS to ManagerSetup.MAX_ATTR) + (StaffAttr.MOTIVATION to ManagerSetup.MAX_ATTR))
         assertNotNull(tooMuch.problem(today))
-        // Wyższa przeszłość = mniejsza pula.
-        assertTrue(ManagerSetup.points(ManagerBackground.INTERNATIONAL) < ManagerSetup.points(ManagerBackground.NONE))
+        // Wyższa przeszłość i licencja = większa pula; języki nie zmieniają puli.
+        assertTrue(ManagerSetup.points(ManagerBackground.INTERNATIONAL, Licence.B) > ManagerSetup.points(ManagerBackground.NONE, Licence.B))
+        assertTrue(ManagerSetup.points(ManagerBackground.PRO, Licence.PRO) > ManagerSetup.points(ManagerBackground.PRO, Licence.C))
+        assertEquals(s.remaining, s.copy(extraLanguages = emptySet()).remaining)
         assertNotNull(s.copy(birthDate = LocalDate.of(2005, 1, 1)).problem(today))
         assertNotNull(s.copy(firstName = " ").problem(today))
     }
@@ -37,7 +39,7 @@ class ManagerSetupTest {
         val w = WorldGenerator(5).generate()
         val game = Game(w, today, parallel = false)
         val club = w.clubs.first { it.countryCode == "POL" && w.league(it).level == 1 }
-        val s = setup(licence = Licence.PRO, langs = setOf("angielski", "niemiecki")).let { it.copy(attrs = ManagerSetup.balanced(it.background, it.licence, 2)) }
+        val s = setup(licence = Licence.PRO, langs = setOf("angielski", "niemiecki")).let { it.copy(attrs = ManagerSetup.balanced(it.background, it.licence)) }
         val m = game.startWithManager(s, club.id)
         assertEquals("Jan Kowalski", m.name)
         assertEquals(42, m.age)

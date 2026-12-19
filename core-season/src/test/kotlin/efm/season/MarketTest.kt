@@ -8,6 +8,7 @@ import java.time.LocalDate
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -116,6 +117,36 @@ class MarketTest {
         game.respondToBid(bid.id, accept = true)
         assertEquals(buyer.id, p.clubId)
         assertTrue(game.inbox.messages.any { it.type == MessageType.TRANSFER_DONE })
+    }
+
+    @Test
+    fun `zawodnika gracza nie da sie sprzedac dwa razy`() {
+        val (game, club) = newGame()
+        val w = game.world
+        val buyers = w.clubs.filter { it.id != club && it.reputation > w.club(club).reputation }.take(2)
+        val p = w.squad(w.club(club)).filter { !it.isYouth }.minBy { it.ca }
+        val a = Bid(901, p.id, buyers[0].id, TransferOffer(100_000), game.date)
+        val b = Bid(902, p.id, buyers[1].id, TransferOffer(120_000), game.date)
+        game.market.bids[a.id] = a
+        game.market.bids[b.id] = b
+        val balance = w.club(club).balance
+        game.respondToBid(a.id, accept = true)
+        assertEquals(buyers[0].id, p.clubId)
+        // Druga oferta za tego samego zawodnika i ponowne kliknięcie pierwszej nic już nie robią.
+        assertFalse(game.market.bidValid(b.id))
+        game.respondToBid(b.id, accept = true)
+        game.respondToBid(a.id, accept = true)
+        assertEquals(buyers[0].id, p.clubId)
+        assertEquals(balance + 100_000, w.club(club).balance)
+
+        // Oferta za zawodnika, który odszedł inną drogą (rozwiązany kontrakt), przepada.
+        val q = w.squad(w.club(club)).filter { !it.isYouth }.minBy { it.ca }
+        val c = Bid(903, q.id, buyers[1].id, TransferOffer(90_000), game.date)
+        game.market.bids[c.id] = c
+        game.market.release(q, game.date)
+        q.clubId = -1
+        game.respondToBid(c.id, accept = true)
+        assertEquals(-1, q.clubId)
     }
 
     @Test

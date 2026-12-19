@@ -116,7 +116,7 @@ fun MatchScreen(c: GameController, s: LiveSession) {
             kotlinx.coroutines.delay(150)
         }
     }
-    BackHandler { if (hud.finished) s.close() else s.instant = true }
+    BackHandler { if (hud.finished) c.leaveLive(s) else s.instant = true }
 
     val homeColor = Color(s.homeColor)
     val awayColor = remember(s) { contrasting(homeColor, Color(s.awayColor)) }
@@ -149,7 +149,7 @@ fun MatchScreen(c: GameController, s: LiveSession) {
         Column(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xCC0F1A14)).padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (hud.finished) {
                 Text("Koniec meczu ${hud.score.first}:${hud.score.second}", fontWeight = FontWeight.Bold)
-                Button({ s.close() }, Modifier.fillMaxWidth()) { Text("Zakończ") }
+                Button({ c.leaveLive(s) }, Modifier.fillMaxWidth()) { Text("Zakończ") }
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     item {

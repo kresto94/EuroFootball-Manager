@@ -55,7 +55,7 @@ class CreatorState(world: World, val today: LocalDate) {
     val languages = mutableStateMapOf<String, Boolean>()
     var licence by mutableStateOf(Licence.B)
     var background by mutableStateOf(ManagerBackground.PRO)
-    val attrs = mutableStateMapOf<StaffAttr, Int>().apply { putAll(ManagerSetup.balanced(ManagerBackground.PRO, Licence.B, 0)) }
+    val attrs = mutableStateMapOf<StaffAttr, Int>().apply { putAll(ManagerSetup.balanced(ManagerBackground.PRO, Licence.B)) }
 
     init {
         world.clubs.firstOrNull { it.countryCode == "POL" && it.city == "Poznań" }?.let { birthCity = it.city; birthRegion = it.region }
@@ -68,7 +68,18 @@ class CreatorState(world: World, val today: LocalDate) {
 
     fun rebalance() {
         attrs.clear()
-        attrs.putAll(ManagerSetup.balanced(background, licence, languages.count { it.value }))
+        attrs.putAll(ManagerSetup.balanced(background, licence))
+    }
+
+    /** Po zmianie przeszłości albo licencji: rozdane punkty zostają; gdy pula zmalała poniżej wydanych, ścinamy najwyższe atrybuty. */
+    fun fitPool() {
+        var over = -setup().remaining
+        while (over > 0) {
+            val top = ManagerSetup.ATTRS.maxBy { attrs[it] ?: ManagerSetup.MIN_ATTR }
+            val v = attrs[top] ?: ManagerSetup.MIN_ATTR
+            if (v <= ManagerSetup.MIN_ATTR) break
+            attrs[top] = v - 1; over--
+        }
     }
 }
 
@@ -92,21 +103,20 @@ fun ManagerCreator(world: World, st: CreatorState, modifier: Modifier = Modifier
         }
 
         SectionCard("Przeszłość piłkarska") {
-            ChipRow(ManagerBackground.entries, st.background, { it.label }) { st.background = it; st.rebalance() }
+            ChipRow(ManagerBackground.entries, st.background, { it.label }) { st.background = it; st.fitPool() }
             Text(
-                "Reputacja na start (bez klubu): ${st.background.reputation}. Pula punktów: ${ManagerSetup.points(st.background)} – " +
-                    "im większa kariera piłkarska, tym mniej punktów na umiejętności trenerskie.",
+                "Reputacja na start (bez klubu): ${st.background.reputation}. Premia do puli punktów: +${ManagerSetup.backgroundBonus(st.background)}.",
                 style = MaterialTheme.typography.bodySmall, color = Muted,
             )
         }
 
         SectionCard("Licencja trenerska") {
-            ChipRow(Licence.entries, st.licence, { "${it.label} (${ManagerSetup.licenceCost(it)} pkt)" }) { st.licence = it; st.rebalance() }
+            ChipRow(Licence.entries, st.licence, { "${it.label} (+${ManagerSetup.licenceBonus(it)})" }) { st.licence = it; st.fitPool() }
             Text("Ekstraklasa i inne najwyższe ligi wymagają UEFA Pro, drugi poziom A, trzeci B, niżej C. Bez wymaganej licencji klub płaci karę, a kurs możesz zrobić w trakcie gry.",
                 style = MaterialTheme.typography.bodySmall, color = Muted)
         }
 
-        SectionCard("Języki obce (najwyżej ${ManagerSetup.MAX_LANGUAGES}, po ${ManagerSetup.LANGUAGE_COST} pkt)") {
+        SectionCard("Języki obce (najwyżej ${ManagerSetup.MAX_LANGUAGES})") {
             val native = ManagerCareer.LANGUAGE[st.nationality]
             val all = ManagerCareer.LANGUAGE.values.distinct().filter { it != native }.sortedBy { if (it == "angielski") "" else it }
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -122,7 +132,9 @@ fun ManagerCreator(world: World, st: CreatorState, modifier: Modifier = Modifier
                 style = MaterialTheme.typography.bodySmall, color = Muted)
         }
 
-        SectionCard("Umiejętności (pozostało ${setup.remaining} pkt)") {
+        SectionCard("Umiejętności: do rozdania ${setup.remaining} z ${setup.pool} pkt") {
+            Text("Pula = ${ManagerSetup.BASE_POINTS} bazowe + ${ManagerSetup.backgroundBonus(st.background)} za karierę piłkarską + ${ManagerSetup.licenceBonus(st.licence)} za licencję. „+” przy atrybucie bierze punkt z puli, „−” go oddaje.",
+                style = MaterialTheme.typography.bodySmall, color = Muted)
             for (a in ManagerSetup.ATTRS) {
                 val v = st.attrs[a] ?: ManagerSetup.MIN_ATTR
                 Row(verticalAlignment = Alignment.CenterVertically) {

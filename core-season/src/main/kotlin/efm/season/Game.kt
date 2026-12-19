@@ -188,6 +188,7 @@ class Game(
         userSheet = null
         userLineup = null
         userBench = null
+        market.bids.clear()
         board.reset()
     }
 
@@ -246,6 +247,7 @@ class Game(
             "Zaufanie zarządu spadło poniżej 20.")
         staffMarket.dismiss(m, compensation = true)
         userClubId = null
+        market.bids.clear()
         board.reset()
     }
 
