@@ -22,6 +22,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,6 +74,11 @@ fun ClubTab(c: GameController, g: Game, v: Int) {
 private fun FinancePanel(c: GameController, g: Game, club: Club, v: Int) {
     val f = club.finance
     var loanDialog by remember { mutableStateOf(false) }
+    var boardMsg by remember { mutableStateOf<String?>(null) }
+    boardMsg?.let { m ->
+        androidx.compose.material3.AlertDialog(onDismissRequest = { boardMsg = null }, title = { Text("Zarząd") }, text = { Text(m) },
+            confirmButton = { TextButton({ boardMsg = null }) { Text("OK") } })
+    }
     Adaptive { wide ->
         val summary: @Composable (Modifier) -> Unit = { m ->
             Column(m, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -79,13 +86,27 @@ private fun FinancePanel(c: GameController, g: Game, club: Club, v: Int) {
                     KeyValue("Saldo", money(club.balance), if (club.balance < 0) Bad else Good)
                     KeyValue("Wynik ostatniego tygodnia", money(club.lastWeekResult), if (club.lastWeekResult < 0) Bad else Good)
                     KeyValue("Średni przychód tygodniowy", money(f.averageRevenue()))
-                    KeyValue("Pensje zawodników", weekly(g.world.squad(club).sumOf { it.contract?.wage ?: 0 }))
+                    KeyValue("Pensje zawodników", weekly(g.world.squad(club).sumOf { g.loans.borrowerWage(it) }.toInt()))
                     KeyValue("Pensje sztabu", weekly(g.world.staffOf(club).sumOf { it.contract?.wage ?: 0 }))
                     KeyValue("Zadłużenie", money(f.debt))
                     KeyValue("Właściciel", club.owner.label)
                     f.sponsor?.let { KeyValue("Sponsor", "${it.name}, ${money(it.weekly)}/tydz.") }
                     KeyValue("Frekwencja (średnia)", if (f.homeMatches > 0) "${f.attendanceSum / f.homeMatches}" else "—")
                     TextButton({ loanDialog = true }) { Text("Kredyt…") }
+                }
+                if (club.id == g.userClubId) SectionCard("Zarząd") {
+                    val b = g.board
+                    KeyValue("Zaufanie", "${b.confidence.toInt()}/100", if (b.confidence < 35) Bad else Color.Unspecified)
+                    KeyValue("Cel", b.objective)
+                    KeyValue("Budżet transferowy (zostało)", money(b.transferLeft))
+                    KeyValue("Limit pensji zawodników", weekly(b.wageBudget.toInt()))
+                    Text("Prośby (każdą można ponowić po 8 tygodniach)", style = MaterialTheme.typography.titleSmall)
+                    efm.season.BoardRequest.entries.forEach { r ->
+                        val wait = b.waitDays(r)
+                        OutlinedButton({ boardMsg = g.askBoard(r); c.changed() }, Modifier.fillMaxWidth(), enabled = wait == 0L) {
+                            Text(if (wait > 0) "${r.label} (za $wait dni)" else r.label, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
         }

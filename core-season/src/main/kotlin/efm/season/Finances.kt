@@ -282,6 +282,7 @@ class Finances(private val game: Game) {
 
     /** Niedziela: stałe przychody i koszty, kredyty, budowy, kibice, ceny, kryzys. */
     fun week(rng: Random) {
+        val loanWages = game.loans.parentWages()
         for (club in world.clubs) {
             val f = club.finance
             club.record(FinanceItem.SHOP, shop(club).roundToLong())
@@ -289,7 +290,8 @@ class Finances(private val game: Game) {
             f.sponsor?.let { club.record(FinanceItem.SPONSOR, it.weekly) }
             f.naming?.let { if (it.expires.isAfter(game.date)) club.record(FinanceItem.NAMING, it.weekly) else f.naming = null }
             club.record(FinanceItem.SUBSIDY, subsidy(club).roundToLong())
-            club.record(FinanceItem.WAGES, -world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() })
+            // Wypożyczeni: klub wypożyczający płaci swój udział, macierzysty resztę.
+            club.record(FinanceItem.WAGES, -(world.squad(club).sumOf { game.loans.borrowerWage(it) } + (loanWages[club.id] ?: 0L)))
             club.record(FinanceItem.STAFF_WAGES, -world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() })
             club.record(FinanceItem.MAINTENANCE, -upkeep(club).roundToLong())
             club.record(FinanceItem.OPERATIONS, -(revenueEstimate(club) * operationsShare(club)).roundToLong())

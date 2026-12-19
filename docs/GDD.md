@@ -681,6 +681,40 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 - **Hierarchia w szatni** ma 4 poziomy jak w FM24: liderzy, bardzo wpływowi, wpływowi, pozostali. Spójność zespołu zależy od stażu w klubie, wspólnej narodowości lub języka i wyników.
 - **Rozmowy z zawodnikiem**: pochwała, krytyka, rozmowa o roli lub kontrakcie. Odpowiedź zależy od osobowości zawodnika i jego pozycji w hierarchii. Gra ma 6 typów rozmów zamiast kilkunastu z FM.
 
+### Morale, obietnice, wypożyczenia, premie i zarząd (stan implementacji)
+
+**Morale** (skala 1–7, od „fatalne” do „znakomite”) co tydzień przesuwa się o 25% w stronę wartości docelowej. Składniki wartości docelowej:
+
+| Składnik | Wpływ |
+| --- | --- |
+| Minuty względem roli z kontraktu (oczekiwany udział: gwiazda 80%, podstawowy 60%, rotacyjny 30%, rezerwowy i perspektywiczny 10%; ±10 pkt proc. bez zmian) | brak minut gwiazdy: ok. −2,5; ambitni reagują mocniej; gra ponad oczekiwania do +0,45 |
+| Wyniki klubu (wygładzone) | od −1,2 do +1,2 |
+| Pensja poniżej 75% stawki rynkowej | do ok. −1,5 u ambitnych; powyżej 130% +0,3 |
+| Aktywna obietnica | +0,6 |
+| Prośba o transfer | −0,5 |
+| Niezadowolony lider szatni (Przywództwo 15+) | −0,3 dla reszty kadry |
+
+- Profesjonalizm tłumi wahania (20 pkt: o 25% słabsze).
+- W meczu morale mnoży atrybuty od 0,96 do 1,04 (4 = bez zmian); w szybkich trybach symulacji to ±3 pkt CA. Celowo słabiej niż w FM.
+- Zawodnik gracza z morale poniżej 2,3 może poprosić o transfer (wiadomość „Morale i obietnice”). U klubów AI taki zawodnik trafia na listę transferową z ceną niższą o 15%.
+- **Rozmowy** (raz na 14 dni): pochwała (działa przy formie 7+ albo dobrym morale), rozmowa o roli (skuteczność zależy od Motywacji menedżera i Profesjonalizmu zawodnika), obietnica więcej gry (rozliczana po 10 tygodniach), obietnica zgody na odejście (przez 20 tygodni nie wolno odrzucić oferty za co najmniej 90% wartości).
+- Dotrzymana obietnica: +0,5. Złamana: −2, prośba o transfer, a u lidera szatni −0,4 dla całej kadry.
+
+**Wypożyczenia**:
+- Trwają do końca sezonu w kalendarzu klubu macierzystego (nie dłużej niż kontrakt). Kontrakt zostaje w klubie macierzystym, a klub wypożyczający płaci 50–100% pensji.
+- Gracz może wypożyczyć zawodnika spoza pierwszej jedenastki klubu AI (u młodych do 21 lat od 8. miejsca w kadrze). Klub AI chce co najmniej 50% pensji, a od klubu wyraźnie mniej atrakcyjnego 75%. Opcja wykupu jest możliwa od ceny wywoławczej; gracz wykorzystuje ją w trakcie wypożyczenia, AI na jego końcu.
+- Własnego zawodnika gracz oddaje na wypożyczenie, wybierając jedną z maks. 3 ofert klubów z otwartym oknem.
+- AI w oknie wypożycza młodych (do 22 lat, z potencjałem) spoza najlepszej szesnastki do klubów z tego samego lub 1–2 niższych poziomów.
+- Wypożyczony nie jest na sprzedaż, nie może zostać zwolniony ani przedłużyć kontraktu w klubie wypożyczającym; jego występy nie liczą się do premii transferowych klubu macierzystego.
+
+**Premie warunkowe w transferach**: za X występów w nowym klubie i za awans albo mistrzostwo kupującego, ważne 2 lata. Przepadają, gdy zawodnik wcześniej odejdzie. Sprzedający liczy premię za występy w połowie, a za sukces w ćwierci wartości; kontroferta zachowuje premie i podnosi tylko kwotę podstawową. Co trzecia oferta AI za zawodnika gracza ma premię za występy (20% kwoty po 25 występach) przy niższej kwocie z góry.
+
+**Prośby do zarządu** (każdą można ponowić po 8 tygodniach), ocena = zaufanie/100 + typ właściciela (bogaty sponsor +0,25, prywatny +0,05, kibice 0, miasto −0,1) + finanse (saldo ujemne −0,3, ponad 3 miesiące przychodów +0,15):
+- większy budżet transferowy (od 0,65; 30% budżetu albo miesiąc przychodów, u bogatego sponsora z jego kieszeni),
+- przesunięcie 25% budżetu transferowego na pensje albo połowy wolnego limitu pensji na transfery (zawsze),
+- dofinansowanie ośrodka treningowego albo akademii (od 0,6: 50% kosztu, przy 0,9 lub bogatym sponsorze 100%).
+Odmowa przy ocenie poniżej 0,45 dodatkowo obniża zaufanie o 2.
+
 ## Kariera menedżera
 
 Menedżer to osobna postać, niezwiązana na stałe z klubem. Może zmieniać kluby i kraje, zostać zwolniony, odejść po końcu kontraktu, przyjąć ofertę innego klubu albo zacząć grę jako bezrobotny. Kluby AI też mają menedżerów, generowanych według tego samego modelu, którzy zmieniają pracę. Dzięki temu w świecie działa karuzela trenerska i pojawiają się wakaty.

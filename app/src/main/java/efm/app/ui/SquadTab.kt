@@ -4,10 +4,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -54,7 +56,11 @@ fun SquadTab(c: GameController, g: Game, v: Int) {
             listOf("Zawodnicy", "Skład", "Taktyka", "Akademia", "Trening").forEachIndexed { i, t -> Tab(sub == i, { sub = i }, text = { Text(t) }) }
         }
         when (sub) {
-            0 -> PlayerList(g, g.world.squad(g.world.club(g.userClubId!!)).filter { !it.isYouth }, v) { selected = it }
+            0 -> {
+                val club = g.world.club(g.userClubId!!)
+                // Kadra seniorów plus własni zawodnicy na wypożyczeniach w innych klubach.
+                PlayerList(g, g.world.squad(club).filter { !it.isYouth } + g.loans.loanedOut(club), v) { selected = it }
+            }
             1 -> LineupPanel(g, v)
             2 -> TacticsPanel(c, g, v)
             3 -> AcademyPanel(g, v) { selected = it }
@@ -79,9 +85,15 @@ fun PlayerList(g: Game, players: List<Player>, v: Int, showClub: Boolean = false
             Row(Modifier.fillMaxWidth().clickable { onClick(p) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Cell(p.mainPosition.label, 0.9f, color = MaterialTheme.colorScheme.secondary)
                 Column(Modifier.weight(4f).padding(end = 6.dp)) {
-                    Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!showClub && p.clubId >= 0) { ColorDot(moraleColor(p.morale).takeIf { it != Color.Unspecified } ?: Muted.copy(alpha = 0.4f), 8.dp); Spacer(Modifier.width(6.dp)) }
+                        Text(p.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                    }
+                    val loan = p.loan
                     val sub = listOfNotNull(
                         if (showClub) (if (p.clubId >= 0) g.world.club(p.clubId).shortName else "wolny") else null,
+                        loan?.let { if (it.parentClubId == g.userClubId) "wyp. do ${g.world.club(p.clubId).shortName}" else "wyp. z ${g.world.club(it.parentClubId).shortName}" },
+                        if (!showClub && p.transferRequest) "chce odejść" else null,
                         p.status().ifEmpty { null },
                         p.contract?.let { "do ${it.expires.year}" },
                     ).joinToString(" · ")

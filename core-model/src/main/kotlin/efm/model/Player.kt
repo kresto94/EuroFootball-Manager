@@ -109,6 +109,18 @@ class Player(
     /** Klub z procentem od następnego transferu i ten procent. */
     var sellOnClubId: Int = -1
     var sellOnPercent: Int = 0
+    /** Morale 1–7 (GDD: Morale): 4 = w porządku; zmienia siłę w meczu o −4%..+4%. */
+    var morale: Double = 4.0
+    /** Wygładzony udział w minutach meczów klubu, 0..1 (porównywany z rolą z kontraktu). */
+    var playShare: Double = 0.5
+    /** Zawodnik prosi o transfer (niskie morale albo złamana obietnica). */
+    var transferRequest: Boolean = false
+    /** Występy w obecnym klubie od transferu (premie warunkowe za występy). */
+    var clubApps: Int = 0
+    /** Wypożyczenie: zawodnik gra w [clubId], kontrakt ma z klubem macierzystym. */
+    var loan: PlayerLoan? = null
+
+    val moraleLabel: String get() = MORALE_LABELS[(morale.coerceIn(1.0, 7.0) + 0.5).toInt().coerceIn(1, 7) - 1]
 
     val available: Boolean get() = injuryDays == 0 && suspendedMatches == 0
 
@@ -120,4 +132,8 @@ class Player(
     fun familiarity(p: Position): Int = positionFamiliarity[p.ordinal]
 
     override fun toString(): String = "$name (${mainPosition.label}, $age, CA $ca/PA $pa)"
+
+    companion object {
+        val MORALE_LABELS = listOf("fatalne", "bardzo słabe", "słabe", "w porządku", "dobre", "bardzo dobre", "znakomite")
+    }
 }

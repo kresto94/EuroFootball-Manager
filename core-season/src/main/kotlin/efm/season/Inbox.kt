@@ -18,6 +18,7 @@ enum class MessageType(val label: String, val stopsByDefault: Boolean) {
     CUP("Puchary", false),
     NATIONAL("Reprezentacja", true),
     CAREER("Kariera", true),
+    MORALE("Morale i obietnice", true),
 }
 
 class Message(

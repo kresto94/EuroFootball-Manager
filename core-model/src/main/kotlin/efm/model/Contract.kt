@@ -59,6 +59,18 @@ class Contract(
     }
 }
 
+/**
+ * Wypożyczenie (GDD: Wypożyczenia): klub macierzysty, koniec (koniec sezonu), udział pensji płacony przez
+ * klub wypożyczający (w procentach), opcja wykupu (kwota) i czy wykup jest obowiązkowy.
+ */
+class PlayerLoan(
+    val parentClubId: Int,
+    val until: LocalDate,
+    val wageShare: Int,
+    val optionFee: Long? = null,
+    val obligatory: Boolean = false,
+)
+
 /** Agent zawodnika lub członka sztabu (GDD: Agenci). Cechy 1–20; relacja z graczem −10..+10. */
 class Agent(val id: Int, val name: String, val greed: Int, val patience: Int, val influence: Int) {
     var relation: Int = 0

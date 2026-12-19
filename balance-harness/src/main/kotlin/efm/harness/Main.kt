@@ -49,6 +49,7 @@ fun main(args: Array<String>) {
         "years" -> years(count ?: 5)
         "cups" -> cups(count ?: 1)
         "drift" -> drift(count ?: 3)
+        "morale" -> moraleDiag(count ?: 20)
         "attrmean" -> {
             val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
             println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
@@ -296,6 +297,11 @@ private fun years(n: Int) {
         val active = w.players.filter { it.clubId >= 0 }
         val byAge = active.filter { !it.isYouth }.groupBy { (it.age / 3) * 3 }.toSortedMap()
         println("== $label: zawodników w klubach ${active.size} (juniorów ${active.count { it.isYouth }}), wolnych ${w.freeAgents.size}, w pamięci ${w.players.size}; wolni rezygnujący w sezonie ${game.lastLifecycle.freeQuit}")
+        val seniors = active.filter { !it.isYouth }
+        val hist = IntArray(7); seniors.forEach { hist[(it.morale + 0.5).toInt().coerceIn(1, 7) - 1]++ }
+        println("   morale: śr. %.2f, rozkład 1..7 %s, prośby o transfer %d; wypożyczeni teraz %d (od startu %d, wykupy %d); premie wypłacone %s, czekające %d".format(
+            seniors.map { it.morale }.average(), hist.joinToString("/"), seniors.count { it.transferRequest },
+            game.loans.active.size, game.loans.started, game.loans.bought, efm.model.Economy.format(game.market.addOnsPaid), game.market.addOns.size))
         println("   CA wg wieku: " + byAge.entries.joinToString { (a, l) -> "$a–${a + 2}: %.0f (%d)".format(l.map { it.ca }.average(), l.size) })
         for (code in listOf("POL", "ENG")) {
             for (league in w.leaguesOf(code).filter { it.level == 1 || (code == "POL" && it.level == 5) }.take(2)) {
@@ -460,4 +466,25 @@ private fun drift(n: Int) {
                 cl.map { it.reputation }.average(), cl.count { it.balance > game.finances.revenueEstimate(it) * 26 }, cl.size))
         }
     }
+}
+
+/** Diagnoza morale: po [weeks] tygodniach średnie składniki wartości docelowej według roli z kontraktu. */
+private fun moraleDiag(weeks: Int) {
+    val w = efm.gen.WorldGenerator(2026).generate()
+    val game = efm.season.Game(w, java.time.LocalDate.of(2026, 7, 1))
+    repeat(weeks) { game.advanceWeek() }
+    val seniors = w.players.filter { it.clubId >= 0 && !it.isYouth }
+    println("Po $weeks tyg.: seniorów ${seniors.size}, morale śr. %.2f, prośby %d".format(seniors.map { it.morale }.average(), seniors.count { it.transferRequest }))
+    val names = listOf("minuty", "wyniki", "pensja", "obietnica", "prośba", "lider")
+    for ((role, list) in seniors.groupBy { it.contract?.role }) {
+        val comps = list.map { game.morale.components(it) }
+        val avg = DoubleArray(6) { i -> comps.map { it[i] }.average() }
+        val ratio = list.mapNotNull { p -> p.contract?.let { it.wage.toDouble() / efm.model.Economy.marketWage(p, w.club(p.clubId)) } }.sorted()
+        println("  %-16s n=%5d morale %.2f udział %.2f (oczek. %.2f) | %s | pensja/rynek mediana %.2f, <0,75: %d%%".format(
+            role?.label ?: "brak", list.size, list.map { it.morale }.average(), list.map { it.playShare }.average(),
+            game.morale.expectedShare(role), names.indices.joinToString(" ") { "%s %.2f".format(names[it], avg[it]) },
+            ratio[ratio.size / 2], ratio.count { it < 0.75 } * 100 / ratio.size))
+    }
+    val byLevel = seniors.groupBy { w.league(w.club(it.clubId)).level.coerceAtMost(3) }
+    for ((lvl, l) in byLevel.toSortedMap()) println("  poziom $lvl: morale %.2f, udział %.2f".format(l.map { it.morale }.average(), l.map { it.playShare }.average()))
 }

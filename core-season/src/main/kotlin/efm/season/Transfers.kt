@@ -15,12 +15,39 @@ import kotlin.math.min
 import kotlin.math.roundToLong
 import kotlin.random.Random
 
-/** Oferta transferowa: kwota, raty (do 36 miesięcy, 25% z góry) i procent od następnego transferu. */
-data class TransferOffer(val fee: Long, val installmentMonths: Int = 0, val sellOnPercent: Int = 0) {
+/**
+ * Oferta transferowa: kwota, raty (do 36 miesięcy, 25% z góry), procent od następnego transferu i premie warunkowe:
+ * [appsBonus] po [appsTarget] występach w nowym klubie oraz [successBonus] za awans albo mistrzostwo kupującego.
+ * Premie obowiązują 2 lata i przepadają, gdy zawodnik wcześniej odejdzie.
+ */
+data class TransferOffer(
+    val fee: Long,
+    val installmentMonths: Int = 0,
+    val sellOnPercent: Int = 0,
+    val appsBonus: Long = 0,
+    val appsTarget: Int = 0,
+    val successBonus: Long = 0,
+) {
     init {
-        require(fee >= 0 && installmentMonths in 0..36 && sellOnPercent in 0..50)
+        require(fee >= 0 && installmentMonths in 0..36 && sellOnPercent in 0..50 && appsBonus >= 0 && successBonus >= 0)
+        require(appsBonus == 0L || appsTarget in 1..100)
     }
+
+    val hasAddOns: Boolean get() = appsBonus > 0 || successBonus > 0
+
+    /** Opis premii do wiadomości. */
+    fun addOnsText(): String = listOfNotNull(
+        if (appsBonus > 0) "${Economy.format(appsBonus)} po $appsTarget występach" else null,
+        if (successBonus > 0) "${Economy.format(successBonus)} za awans lub mistrzostwo" else null,
+    ).joinToString(", ")
 }
+
+/** Premia warunkowa czekająca na spełnienie warunku. */
+class AddOn(
+    val playerId: Int, val sellerId: Int, val buyerId: Int,
+    var appsBonus: Long, val appsTarget: Int, var successBonus: Long,
+    val until: LocalDate,
+)
 
 /** Odpowiedź klubu sprzedającego. */
 sealed class ClubResponse {
@@ -53,6 +80,11 @@ class TransferMarket(private val game: Game) {
     val installments = mutableListOf<Installment>()
     val bids = LinkedHashMap<Int, Bid>()
     private var bidSeq = 0
+    /** Premie warunkowe (pole dopisane w wersji z premiami: w starszym zapisie puste). */
+    private var _addOns: ArrayList<AddOn>? = null
+    val addOns: ArrayList<AddOn> get() = _addOns ?: ArrayList<AddOn>().also { _addOns = it }
+    var addOnsPaid = 0L
+        private set
     /** Liczniki od początku gry (harness, testy). */
     var transfers = 0
         private set
@@ -80,6 +112,7 @@ class TransferMarket(private val game: Game) {
      */
     fun askingPrice(p: Player, today: LocalDate): Long? {
         if (p.clubId < 0) return 0
+        if (p.loan != null) return null
         val seller = world.club(p.clubId)
         val rank = squadRank(p)
         // Nowy nabytek (mniej niż rok w klubie) nie jest na sprzedaż: koniec z przerzucaniem gwiazd między klubami.
@@ -95,6 +128,8 @@ class TransferMarket(private val game: Game) {
             else -> 0.85
         }
         if (seller.balance < 0) price *= 0.85
+        // Zawodnik z prośbą o transfer (klub AI): niższa cena.
+        if (p.transferRequest && seller.id != game.userClubId) price *= 0.85
         // Rynek gwiazd: powyżej 150 mln € cena rośnie o połowę wolniej (rekord świata to ok. 220 mln €).
         if (price > 150_000_000) price = 150_000_000 + (price - 150_000_000) * 0.5
         return Economy.roundMoney(price)
@@ -105,9 +140,13 @@ class TransferMarket(private val game: Game) {
         efm.model.SeasonCalendar.SPRING_AUTUMN -> d.monthValue in 1..3 || d.monthValue == 12
     }
 
-    /** Wartość oferty dla sprzedającego: raty obniżają ją o 2% na każde 6 miesięcy, procent od kolejnego transferu ją podnosi. */
+    /**
+     * Wartość oferty dla sprzedającego: raty obniżają ją o 2% na każde 6 miesięcy, procent od kolejnego transferu ją podnosi,
+     * premie warunkowe liczą się w połowie (występy) i w ćwierci (awans lub mistrzostwo).
+     */
     fun effectiveValue(o: TransferOffer, p: Player, today: LocalDate): Double =
-        o.fee * (1 - 0.02 * o.installmentMonths / 6.0) + o.sellOnPercent / 100.0 * Economy.value(p, today) * 0.4
+        o.fee * (1 - 0.02 * o.installmentMonths / 6.0) + o.sellOnPercent / 100.0 * Economy.value(p, today) * 0.4 +
+            o.appsBonus * 0.5 + o.successBonus * 0.25
 
     /** Ocena oferty przez klub AI. */
     fun evaluate(p: Player, offer: TransferOffer, today: LocalDate): ClubResponse {
@@ -118,8 +157,14 @@ class TransferMarket(private val game: Game) {
         val eff = effectiveValue(offer, p, today)
         return when {
             eff >= asking * 0.97 -> ClubResponse.Accepted
-            eff >= asking * 0.6 -> ClubResponse.Counter(TransferOffer(asking, 0, offer.sellOnPercent),
-                "Klub oczekuje ${Economy.format(asking)}.")
+            eff >= asking * 0.6 -> {
+                // Kontroferta zachowuje raty, procent i premie: klub podnosi tylko kwotę podstawową.
+                val extras = effectiveValue(offer.copy(fee = 0), p, today)
+                val fee = Economy.roundMoney(maxOf(asking * 0.5, (asking - extras) / (1 - 0.02 * offer.installmentMonths / 6.0)))
+                val counter = offer.copy(fee = maxOf(fee, offer.fee))
+                ClubResponse.Counter(counter, "Klub oczekuje ${Economy.format(counter.fee)}" +
+                    (if (offer.hasAddOns || offer.installmentMonths > 0 || offer.sellOnPercent > 0) " przy tych samych pozostałych warunkach." else "."))
+            }
             else -> ClubResponse.Rejected("Oferta jest daleko od oczekiwań klubu (${Economy.format(asking)}).")
         }
     }
@@ -181,7 +226,7 @@ class TransferMarket(private val game: Game) {
     fun agent(p: Player) = if (p.agentId >= 0) world.agents.getOrNull(p.agentId) else null
 
     fun wageBill(club: Club): Long =
-        world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
+        world.squad(club).sumOf { game.loans.borrowerWage(it) } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
 
     /** Miejsce na pensje: 75% przychodu minus obecne pensje. */
     fun wageRoom(club: Club): Long = (game.finances.revenueEstimate(club) * 0.75).roundToLong() - wageBill(club)
@@ -227,7 +272,11 @@ class TransferMarket(private val game: Game) {
         buyer.record(FinanceItem.BONUSES, -terms.signingBonus)
         p.sellOnClubId = if (offer.sellOnPercent > 0 && sellerId >= 0) sellerId else -1
         p.sellOnPercent = if (p.sellOnClubId >= 0) offer.sellOnPercent else 0
+        if (offer.hasAddOns && sellerId >= 0)
+            addOns += AddOn(p.id, sellerId, buyer.id, offer.appsBonus, offer.appsTarget, offer.successBonus, today.plusYears(2))
         p.clubId = buyer.id
+        p.clubApps = 0
+        p.transferRequest = false
         p.joinedDay = game.date.toEpochDay()
         p.weeksFree = 0
         p.preContractClubId = -1
@@ -264,7 +313,7 @@ class TransferMarket(private val game: Game) {
 
     /** Zwolnienie zawodnika przez klub: odprawa 50% pozostałej pensji. */
     fun release(p: Player, today: LocalDate, compensation: Boolean = true) {
-        if (p.clubId < 0) return
+        if (p.clubId < 0 || p.loan != null) return
         val club = world.club(p.clubId)
         val c = p.contract
         if (compensation && c != null) club.record(FinanceItem.COMPENSATION, -(c.wage * max(0L, c.daysLeft(today)) / 7 / 2))
@@ -329,7 +378,7 @@ class TransferMarket(private val game: Game) {
     fun aiPayRises(club: Club, revenue: Long, target: Double) {
         var bill = world.squad(club).sumOf { (it.contract?.wage ?: 0).toLong() } * 52
         val limit = (revenue * target).roundToLong()
-        for (p in world.squad(club).filter { !it.isYouth && it.contract != null }.sortedByDescending { it.ca }) {
+        for (p in world.squad(club).filter { !it.isYouth && it.contract != null && it.loan == null }.sortedByDescending { it.ca }) {
             if (bill >= limit) break
             val c = p.contract!!
             val market = Economy.marketWage(p, club)
@@ -370,6 +419,7 @@ class TransferMarket(private val game: Game) {
             if (club.countryCode !in open || club.id == game.userClubId) continue
             if (rng.nextDouble() < (if (rich(club)) 0.16 else 0.08)) tryBuy(club, today, rng)
         }
+        game.loans.aiDay(today, rng, open)
         expireBids(today)
     }
 
@@ -428,11 +478,15 @@ class TransferMarket(private val game: Game) {
         val terms = demand(target, club)
         if (target.clubId == game.userClubId) {
             if (bids.values.none { it.playerId == target.id }) {
-                val offer = TransferOffer(Economy.roundMoney(bestPrice * (0.85 + 0.2 * rng.nextDouble())))
+                var offer = TransferOffer(Economy.roundMoney(bestPrice * (0.85 + 0.2 * rng.nextDouble())))
+                // Co trzecia oferta: niższa kwota z góry plus premia za występy (czasem też za sukces).
+                if (rng.nextDouble() < 0.33 && offer.fee >= 50_000) offer = TransferOffer(Economy.roundMoney(offer.fee * 0.88),
+                    appsBonus = Economy.roundMoney(offer.fee * 0.2), appsTarget = 25,
+                    successBonus = if (rng.nextDouble() < 0.4) Economy.roundMoney(offer.fee * 0.1) else 0)
                 val bid = Bid(bidSeq++, target.id, club.id, offer, today)
                 bids[bid.id] = bid
                 game.inbox.post(today, MessageType.TRANSFER_BID, "${club.name} oferuje ${Economy.format(offer.fee)} za ${target.name}",
-                    "Oferta ważna do ${bid.expires}.", bid.id)
+                    (if (offer.hasAddOns) "Premie: ${offer.addOnsText()}. " else "") + "Oferta ważna do ${bid.expires}.", bid.id)
             }
             return
         }
@@ -470,6 +524,7 @@ class TransferMarket(private val game: Game) {
         val buyer = world.club(bid.buyerId)
         val today = game.date
         if (!accept && counterFee == null) {
+            game.morale.onBidRejected(p, bid.offer.fee + bid.offer.appsBonus / 2)
             bids.remove(bidId)
             return "Odrzucono ofertę ${buyer.name}."
         }
@@ -489,6 +544,46 @@ class TransferMarket(private val game: Game) {
         bids.remove(bidId)
         complete(p, buyer, bid.offer, demand(p, buyer), today)
         return "${p.name} przechodzi do ${buyer.name} za ${Economy.format(bid.offer.fee)}."
+    }
+
+    // ---------- Premie warunkowe ----------
+
+    /** Niedziela: premie za występy po spełnieniu warunku; wygasłe albo nieaktualne (zawodnik odszedł) przepadają. */
+    fun processAddOns(today: LocalDate) {
+        val it = addOns.iterator()
+        while (it.hasNext()) {
+            val a = it.next()
+            val p = world.playerOrNull(a.playerId)
+            if (p == null || p.clubId != a.buyerId && p.loan?.parentClubId != a.buyerId || today.isAfter(a.until)) { it.remove(); continue }
+            if (a.appsBonus > 0 && p.clubApps >= a.appsTarget) {
+                payAddOn(a, a.appsBonus, "${p.name}: ${a.appsTarget} występów")
+                a.appsBonus = 0
+            }
+            if (a.appsBonus == 0L && a.successBonus == 0L) it.remove()
+        }
+    }
+
+    /** Koniec sezonu w kraju: premie za awans albo mistrzostwo kupującego. */
+    fun seasonAddOns(countryCode: String, champions: Set<Int>, promoted: Set<Int>) {
+        for (a in addOns) {
+            if (a.successBonus <= 0) continue
+            val buyer = world.club(a.buyerId)
+            if (buyer.countryCode != countryCode || (a.buyerId !in champions && a.buyerId !in promoted)) continue
+            val p = world.playerOrNull(a.playerId) ?: continue
+            payAddOn(a, a.successBonus, "${p.name}: ${if (a.buyerId in champions) "mistrzostwo" else "awans"} ${buyer.name}")
+            a.successBonus = 0
+        }
+        addOns.removeIf { it.appsBonus == 0L && it.successBonus == 0L }
+    }
+
+    private fun payAddOn(a: AddOn, amount: Long, why: String) {
+        val buyer = world.club(a.buyerId)
+        val seller = world.club(a.sellerId)
+        pay(buyer, seller, amount)
+        addOnsPaid += amount
+        val user = game.userClubId
+        if (user == a.buyerId || user == a.sellerId)
+            game.inbox.post(game.date, MessageType.FINANCE, "Premia transferowa: ${Economy.format(amount)}", "$why (${buyer.name} → ${seller.name}).")
     }
 
     private fun expireBids(today: LocalDate) {

@@ -132,6 +132,11 @@ class Game(
     val inbox = Inbox()
     val lifecycle = Lifecycle(this)
     val market = TransferMarket(this)
+    /** Morale i wypożyczenia: dopisane później, w starszym zapisie puste (tworzone przy pierwszym użyciu). */
+    private var _morale: MoraleSystem? = null
+    val morale: MoraleSystem get() = _morale ?: MoraleSystem(this).also { _morale = it }
+    private var _loans: LoanMarket? = null
+    val loans: LoanMarket get() = _loans ?: LoanMarket(this).also { _loans = it }
     val staffMarket = StaffMarket(this)
     /** Klub gracza; null = sama symulacja świata (harness, testy). */
     var userClubId: Int? = null
@@ -332,6 +337,8 @@ class Game(
     fun afterLoad() {
         matchDayShown = null
         nationalDayShown = null
+        // Zapis sprzed morale: pola liczbowe wczytują się jako 0.
+        for (p in world.players) if (p.morale == 0.0) { p.morale = 4.0; p.playShare = 0.5 }
     }
 
     /**
@@ -458,6 +465,8 @@ class Game(
             }
         }
 
+        // Wypożyczenia kończą się przed wygasaniem kontraktów tego samego dnia.
+        loans.day(today)
         if ((today.monthValue == 6 && today.dayOfMonth == 30) || (today.monthValue == 12 && today.dayOfMonth == 31)) {
             market.processExpiries(today, rng)
             staffMarket.processExpiries(today, rng)
@@ -474,6 +483,8 @@ class Game(
     }
 
     private fun endOfWeek(rng: Random) {
+        morale.week(weekMinutes, rng)
+        market.processAddOns(date)
         trainingWeek(weekMinutes, weekRating, rng)
         weekMinutes.clear()
         weekRating.clear()
@@ -551,6 +562,7 @@ class Game(
         val buyer = world.club(checkNotNull(userClubId) { "Gracz nie prowadzi klubu" })
         if (p.clubId == buyer.id) return Opening.Refused("To zawodnik twojego klubu.")
         if (p.clubId < 0) return Opening.Refused("Wolny zawodnik: od razu rozmowy kontraktowe.")
+        p.loan?.let { return Opening.Refused("${p.name} jest wypożyczony do ${world.club(p.clubId).name} – nie jest teraz na sprzedaż.") }
         if (!TransferWindows.isOpen(world.countries.getValue(buyer.countryCode), date)) return Opening.Refused("Okno transferowe jest zamknięte.")
         market.refusalReason(p, buyer)?.let { return Opening.Refused(it) }
         return Opening.Ok(ClubTalks(this, p, buyer))
@@ -563,6 +575,10 @@ class Game(
     fun contractTalks(p: Player): Opening<PlayerTalks> {
         val club = world.club(checkNotNull(userClubId) { "Gracz nie prowadzi klubu" })
         if (p.talksBlockedUntil > date.toEpochDay()) return Opening.Refused("${p.name} nie chce teraz rozmawiać.")
+        p.loan?.let { l ->
+            if (l.parentClubId != club.id) return Opening.Refused("${p.name} jest wypożyczony: kontrakt ma z ${world.club(l.parentClubId).name}.")
+            return Opening.Ok(PlayerTalks(this, p, club, TalkKind.RENEWAL, null))
+        }
         val kind = when {
             p.clubId == club.id -> TalkKind.RENEWAL
             p.clubId < 0 -> TalkKind.FREE_AGENT
@@ -585,9 +601,26 @@ class Game(
     fun respondToBid(bidId: Int, accept: Boolean, counterFee: Long? = null): String = market.respondToBid(bidId, accept, counterFee)
 
     fun releasePlayer(p: Player) {
-        require(p.clubId == userClubId)
+        require(p.clubId == userClubId && p.loan == null)
         market.release(p, date)
     }
+
+    // ---------- Morale, wypożyczenia, zarząd ----------
+
+    fun moraleTalk(p: Player, kind: MoraleTalk): String = morale.talk(p, kind, Random(world.seed + date.toEpochDay() * 13 + p.id))
+
+    fun requestLoan(p: Player, offer: LoanOffer): String = loans.requestLoan(p, offer)
+
+    fun loanOffers(p: Player): List<LoanOffer> {
+        require(p.clubId == userClubId)
+        return loans.offersFor(p)
+    }
+
+    fun acceptLoanOffer(p: Player, offer: LoanOffer): String = loans.acceptOffer(p, offer)
+
+    fun exerciseLoanOption(p: Player): String = loans.exerciseOption(p)
+
+    fun askBoard(r: BoardRequest): String = board.ask(r)
 
     fun dismissStaff(s: Staff) {
         require(s.clubId == userClubId && !s.isUser)
@@ -828,7 +861,8 @@ class Game(
         return if (l == SimLevel.INTERMEDIATE && world.club(user).leagueId == league.id) SimLevel.FULL else l
     }
 
-    private fun strength(eleven: List<Player>) = eleven.sumOf { it.ca }.toDouble() / eleven.size
+    /** Siła do szybkiego modelu: średnie CA, morale ±3 pkt (1..7). */
+    private fun strength(eleven: List<Player>) = eleven.sumOf { it.ca + (it.morale.coerceIn(1.0, 7.0) - 4.0) } / eleven.size
 
     // ---------- Pojedynczy mecz ----------
 
@@ -940,7 +974,7 @@ class Game(
         val minutes = LinkedHashMap<Int, Int>()
         eleven.forEach { minutes[it.id] = 90 }
         val bench = sel.bench.filter { it.mainPosition != Position.GK }
-        val outfield = eleven.filter { it.mainPosition != Position.GK }.sortedBy { it.condition + rng.nextDouble() * 0.3 }
+        val outfield = eleven.filter { it.mainPosition != Position.GK }.map { it to it.condition + rng.nextDouble() * 0.3 }.sortedBy { it.second }.map { it.first }
         for (i in 0 until minOf(3, bench.size, outfield.size)) {
             val m = rng.nextInt(55, 86)
             minutes[outfield[i].id] = m
@@ -1015,6 +1049,10 @@ class Game(
             if (f.home == u) { board.afterMatch(o.hg, o.ag); career.matchResult(o.hg, o.ag, national = false) }
             else if (f.away == u) { board.afterMatch(o.ag, o.hg); career.matchResult(o.ag, o.hg, national = false) }
         }
+        morale.result(f.home, o.hg - o.ag)
+        morale.result(f.away, o.ag - o.hg)
+        // Występy w klubie (premie warunkowe): wypożyczony nie zalicza występów dla klubu macierzystego.
+        for (l in o.lines) if (l.minutes > 0) world.playerOrNull(l.playerId)?.let { if (it.loan == null) it.clubApps++ }
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
         for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) {
             if (p.suspendedMatches > 0) p.suspendedMatches--
@@ -1092,6 +1130,7 @@ class Game(
             c.reputation = (c.reputation - (before - c.europeRep.roundToInt())).coerceAtLeast(1)
         }
         lastTopStandings[country.code] = standings.getValue(leagues.first { it.level == 1 }.id)
+        val champions = leagues.mapNotNull { standings.getValue(it.id).firstOrNull() }.toSet()
         userClubId?.let { u -> leagues.firstOrNull { standings.getValue(it.id).contains(u) }?.let { board.seasonEnd(standings.getValue(it.id).indexOf(u) + 1) } }
         val promotedFrom = HashMap<Int, List<Int>>()
         val playoffWinner = HashMap<Int, Int>()
@@ -1121,8 +1160,9 @@ class Game(
             userClubId?.let { u -> if (u in up) career.promoted(u, level) }
             for (id in down) world.club(id).let { it.reputation = (it.reputation - 3).coerceAtLeast(1) }
             // Klauzula spadkowa: po spadku pensje zawodników maleją o 30% (standard w kontraktach).
-            for (id in down) for (p in world.squad(world.club(id))) p.contract?.let { c -> c.wage = Economy.roundWage(c.wage * 0.7) }
+            for (id in down) for (p in world.squad(world.club(id))) if (p.loan == null) p.contract?.let { c -> c.wage = Economy.roundWage(c.wage * 0.7) }
         }
+        market.seasonAddOns(country.code, champions, promotedFrom.values.flatten().toSet())
         for (level in leagues.map { it.level }.distinct()) rebalance(leagues.filter { it.level == level })
 
         for (league in leagues) {

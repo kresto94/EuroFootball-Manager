@@ -1,9 +1,20 @@
 package efm.season
 
 import efm.model.Economy
+import efm.model.Facility
+import efm.model.FinanceItem
 import efm.model.OwnerType
 import kotlin.math.max
 import kotlin.math.roundToLong
+
+/** Prośba menedżera do zarządu (GDD: Zarząd). Każdą można ponowić po 8 tygodniach. */
+enum class BoardRequest(val label: String) {
+    MORE_BUDGET("Większy budżet transferowy"),
+    TO_WAGES("Przesuń 25% budżetu transferowego na pensje"),
+    TO_TRANSFERS("Przesuń połowę wolnego limitu pensji na transfery"),
+    TRAINING("Dofinansuj rozbudowę ośrodka treningowego"),
+    YOUTH("Dofinansuj rozbudowę obiektów akademii"),
+}
 
 /**
  * Zarząd klubu gracza (GDD: Zarząd). Na początku sezonu ustala cel (miejsce w tabeli) i budżety: transferowy
@@ -28,6 +39,81 @@ class Board(private val game: Game) {
         private set
 
     val transferLeft: Long get() = max(0L, transferBudget - transferSpent)
+
+    /** Dzień (epoch day) ostatniej prośby każdego rodzaju (pole dopisane później: w starszym zapisie puste). */
+    private var lastAsked: HashMap<BoardRequest, Long>? = null
+
+    /** Dni do możliwej kolejnej prośby (0 = można prosić). */
+    fun waitDays(r: BoardRequest): Long = max(0L, (lastAsked?.get(r) ?: Long.MIN_VALUE / 2) + 56 - game.date.toEpochDay())
+
+    /**
+     * Ocena prośby: zaufanie (0–1), typ właściciela (bogaty sponsor chętny, miasto oszczędne) i finanse klubu.
+     * Ponad 0,65 – zgoda, poniżej 0,45 – odmowa, która dodatkowo irytuje zarząd (−2 zaufania).
+     */
+    private fun mood(): Double {
+        val club = world.club(game.userClubId!!)
+        val owner = when (club.owner) { OwnerType.BENEFACTOR -> 0.25; OwnerType.PRIVATE -> 0.05; OwnerType.FANS -> 0.0; OwnerType.CITY -> -0.1 }
+        val income = game.finances.revenueEstimate(club)
+        val money = when { club.balance < 0 -> -0.3; club.balance > income * 13 -> 0.15; else -> 0.0 }
+        return confidence / 100.0 + owner + money
+    }
+
+    fun ask(r: BoardRequest): String {
+        val club = world.club(checkNotNull(game.userClubId) { "Gracz nie prowadzi klubu" })
+        if (waitDays(r) > 0) return "Zarząd wróci do tej sprawy za ${waitDays(r)} dni."
+        (lastAsked ?: HashMap<BoardRequest, Long>().also { lastAsked = it })[r] = game.date.toEpochDay()
+        val s = mood()
+        fun refuse(why: String): String {
+            if (s < 0.45) change(-2.0)
+            return "Zarząd odmawia: $why" + if (s < 0.45) " Prośba zirytowała zarząd." else ""
+        }
+        val income = game.finances.revenueEstimate(club)
+        return when (r) {
+            BoardRequest.MORE_BUDGET -> {
+                if (s < 0.65) return refuse("najpierw wyniki.")
+                val amount = Economy.roundMoney(max(transferBudget * 0.3, income * 4.0))
+                if (club.owner == OwnerType.BENEFACTOR) {
+                    club.record(FinanceItem.INJECTION, amount)
+                    transferBudget += amount
+                    "Właściciel dokłada ${Economy.format(amount)} z własnej kieszeni na transfery."
+                } else {
+                    if (club.balance - transferLeft < amount) return refuse("klubu na to nie stać.")
+                    transferBudget += amount
+                    "Zarząd zwiększa budżet transferowy o ${Economy.format(amount)}."
+                }
+            }
+            BoardRequest.TO_WAGES -> {
+                val amount = Economy.roundMoney(transferLeft * 0.25)
+                if (amount < 52_000) return "Za mały budżet transferowy, żeby coś przesunąć."
+                transferBudget -= amount
+                wageBudget += Economy.roundWage(amount / 52.0)
+                "Limit pensji rośnie o ${Economy.format(Economy.roundWage(amount / 52.0).toLong())}/tydz., budżet transferowy maleje o ${Economy.format(amount)}."
+            }
+            BoardRequest.TO_TRANSFERS -> {
+                val used = world.squad(club).sumOf { game.loans.borrowerWage(it) }
+                val room = wageBudget - used
+                if (room < 2_000) return "Nie ma wolnego limitu pensji do przesunięcia."
+                val weekly = Economy.roundWage(room / 2.0).toLong()
+                wageBudget -= weekly
+                transferBudget += weekly * 52
+                "Budżet transferowy rośnie o ${Economy.format(weekly * 52)}, limit pensji maleje o ${Economy.format(weekly)}/tydz."
+            }
+            BoardRequest.TRAINING, BoardRequest.YOUTH -> {
+                val f = if (r == BoardRequest.TRAINING) Facility.TRAINING else Facility.YOUTH
+                if (club.stadium.level(f, club) >= f.max) return "${f.label}: najwyższy poziom."
+                if (s < 0.6) return refuse("teraz nie ma na to pieniędzy.")
+                val cost = game.finances.facilityCost(club, f)
+                val share = if (club.owner == OwnerType.BENEFACTOR || s >= 0.9) 1.0 else 0.5
+                val grant = Economy.roundMoney(cost * share)
+                club.record(FinanceItem.INJECTION, grant)
+                game.finances.upgradeFacility(club, f)?.let { err ->
+                    club.record(FinanceItem.INJECTION, -grant)
+                    return "Nie da się rozpocząć budowy: $err"
+                }
+                "Zarząd finansuje ${(share * 100).toInt()}% budowy (${Economy.format(grant)}): ${f.label}, kolejny poziom."
+            }
+        }
+    }
 
     private fun patience(): Double = when (world.club(game.userClubId!!).owner) {
         OwnerType.CITY -> 0.7

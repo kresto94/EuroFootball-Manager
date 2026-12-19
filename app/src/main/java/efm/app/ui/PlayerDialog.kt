@@ -2,6 +2,7 @@ package efm.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +46,8 @@ import efm.model.TrainingPlan
 import efm.season.ClubResponse
 import efm.season.ClubTalks
 import efm.season.Game
+import efm.season.LoanOffer
+import efm.season.MoraleTalk
 import efm.season.PlayerTalks
 import efm.season.TalkResponse
 import efm.season.TransferOffer
@@ -55,6 +58,9 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
     var clubTalks by remember { mutableStateOf<ClubTalks?>(null) }
     var playerTalks by remember { mutableStateOf<PlayerTalks?>(null) }
     var confirmRelease by remember { mutableStateOf(false) }
+    var moraleTalk by remember { mutableStateOf(false) }
+    var loanOut by remember { mutableStateOf(false) }
+    var loanIn by remember { mutableStateOf(false) }
     var tick by remember { mutableIntStateOf(0) }
     val own = p.clubId == g.userClubId
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
@@ -86,6 +92,9 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                 if (own) KeyValue("Potencjał (ocena sztabu)", "ok. ${(p.pa + 5) / 10 * 10}")
                                 KeyValue("Kondycja", percent(p.condition))
                                 KeyValue("Forma", "${p.form}/10")
+                                if (p.clubId >= 0 && !p.isYouth) KeyValue("Morale", p.moraleLabel, moraleColor(p.morale))
+                                if (p.transferRequest && own) KeyValue("Prośba o transfer", "tak", Bad)
+                                if (own) g.morale.promiseOf(p)?.let { KeyValue("Obietnica", "${it.kind.label} (do ${it.deadline.pl()})") }
                                 if (p.status().isNotEmpty()) KeyValue("Dostępność", p.status(), Bad)
                                 KeyValue("Wartość", money(Economy.value(p, g.date)))
                                 if (p.caps > 0) KeyValue("Reprezentacja", "${p.caps} wyst., ${p.internationalGoals} goli")
@@ -98,6 +107,13 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                     KeyValue("Do", k.expires.pl())
                                     KeyValue("Rola", k.role.label)
                                     k.releaseClause?.let { KeyValue("Klauzula odstępnego", money(it)) }
+                                }
+                                p.loan?.let { l ->
+                                    HorizontalDivider()
+                                    KeyValue("Wypożyczony z", g.world.club(l.parentClubId).name)
+                                    KeyValue("Do", l.until.pl())
+                                    KeyValue("Klub wypożyczający płaci", "${l.wageShare}% pensji")
+                                    l.optionFee?.let { KeyValue(if (l.obligatory) "Wykup obowiązkowy" else "Opcja wykupu", money(it)) }
                                 }
                             }
                             val stats = g.seasons[g.world.clubs.getOrNull(p.clubId)?.leagueId ?: -1]?.playerStats?.get(p.id)
@@ -122,7 +138,8 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                     }
                                 }
                             }
-                            Actions(c, g, p, own, onBid = { clubTalks = it }, onTalks = { playerTalks = it }, onRelease = { confirmRelease = true })
+                            Actions(c, g, p, own, onBid = { clubTalks = it }, onTalks = { playerTalks = it }, onRelease = { confirmRelease = true },
+                                onMorale = { moraleTalk = true }, onLoanOut = { loanOut = true }, onLoanIn = { loanIn = true }, onClose = onClose)
                         }
                     }
                     if (wide) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { attrs(Modifier.weight(1f)); info(Modifier.weight(1f)) }
@@ -133,6 +150,9 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
     }
     clubTalks?.let { t -> ClubTalksDialog(c, g, t, onClose = { clubTalks = null }, onAgreed = { clubTalks = null; playerTalks = t.contractTalks() }) }
     playerTalks?.let { t -> PlayerTalksDialog(c, t) { playerTalks = null; if (t.signed) onClose() } }
+    if (moraleTalk) MoraleTalkDialog(c, g, p) { moraleTalk = false; tick++ }
+    if (loanOut) LoanOutDialog(c, g, p, onClose = { loanOut = false }, onDone = { loanOut = false; onClose() })
+    if (loanIn) LoanInDialog(c, g, p, onClose = { loanIn = false }, onDone = { loanIn = false; onClose() })
     if (confirmRelease) AlertDialog(
         onDismissRequest = { confirmRelease = false },
         title = { Text("Rozwiązać kontrakt?") },
@@ -150,20 +170,41 @@ private fun AttrRow(p: Player, a: Attr) {
     }
 }
 
+fun moraleColor(m: Double) = when {
+    m >= 5.0 -> Good
+    m < 3.0 -> Bad
+    else -> androidx.compose.ui.graphics.Color.Unspecified
+}
+
 @Composable
-private fun Actions(c: GameController, g: Game, p: Player, own: Boolean, onBid: (ClubTalks) -> Unit, onTalks: (PlayerTalks) -> Unit, onRelease: () -> Unit) {
-    if (g.userClubId == null) return
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (own) {
-            Button({ when (val o = g.contractTalks(p)) { is Game.Opening.Ok -> onTalks(o.talks); is Game.Opening.Refused -> c.toast(o.reason) } }) { Text("Przedłuż kontrakt") }
+private fun Actions(
+    c: GameController, g: Game, p: Player, own: Boolean, onBid: (ClubTalks) -> Unit, onTalks: (PlayerTalks) -> Unit, onRelease: () -> Unit,
+    onMorale: () -> Unit, onLoanOut: () -> Unit, onLoanIn: () -> Unit, onClose: () -> Unit,
+) {
+    val user = g.userClubId ?: return
+    fun talks() = when (val o = g.contractTalks(p)) { is Game.Opening.Ok -> onTalks(o.talks); is Game.Opening.Refused -> c.toast(o.reason) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val loan = p.loan
+        if (own && loan != null) {
+            // Wypożyczony do klubu gracza.
+            OutlinedButton(onMorale) { Text("Rozmowa") }
+            if (loan.optionFee != null && !loan.obligatory) Button({ c.toast(g.exerciseLoanOption(p)); c.changed(); if (p.loan == null) onClose() }) {
+                Text("Wykup za ${money(loan.optionFee!!)}")
+            }
+        } else if (own) {
+            Button(::talks) { Text("Przedłuż kontrakt") }
+            OutlinedButton(onMorale) { Text("Rozmowa") }
+            OutlinedButton(onLoanOut) { Text("Wypożycz") }
             OutlinedButton(onRelease) { Text("Rozwiąż") }
+        } else if (loan?.parentClubId == user) {
+            // Zawodnik gracza na wypożyczeniu w innym klubie.
+            Button(::talks) { Text("Przedłuż kontrakt") }
         } else if (p.clubId < 0) {
             Button({ when (val o = g.contractTalks(p)) { is Game.Opening.Ok -> onTalks(o.talks); is Game.Opening.Refused -> c.toast(o.reason) } }) { Text("Negocjuj kontrakt") }
         } else {
             Button({ when (val o = g.bidFor(p)) { is Game.Opening.Ok -> onBid(o.talks); is Game.Opening.Refused -> c.toast(o.reason) } }) { Text("Złóż ofertę") }
-            if ((p.contract?.daysLeft(g.date) ?: 999) <= 183) OutlinedButton({
-                when (val o = g.contractTalks(p)) { is Game.Opening.Ok -> onTalks(o.talks); is Game.Opening.Refused -> c.toast(o.reason) }
-            }) { Text("Umowa wstępna") }
+            if (loan == null && !p.isYouth) OutlinedButton(onLoanIn) { Text("Wypożycz") }
+            if ((p.contract?.daysLeft(g.date) ?: 999) <= 183) OutlinedButton(::talks) { Text("Umowa wstępna") }
         }
     }
 }
@@ -177,6 +218,9 @@ fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Uni
     var fee by remember { mutableStateOf(thousands(Economy.value(p, g.date))) }
     var months by remember { mutableIntStateOf(0) }
     var sellOn by remember { mutableIntStateOf(0) }
+    var appsBonus by remember { mutableStateOf("") }
+    var appsTarget by remember { mutableIntStateOf(20) }
+    var successBonus by remember { mutableStateOf("") }
     val log = remember { mutableStateListOf<String>() }
     var agreed by remember { mutableStateOf(false) }
     AlertDialog(
@@ -192,6 +236,13 @@ fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Uni
                 ChipRow(listOf(0, 12, 24, 36), months, { if (it == 0) "jednorazowo" else "$it mies." }) { months = it }
                 Text("Procent od następnego transferu", style = MaterialTheme.typography.titleSmall)
                 ChipRow(listOf(0, 10, 20, 30), sellOn, { "$it%" }) { sellOn = it }
+                Text("Premie warunkowe (2 lata)", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(appsBonus, { appsBonus = it }, label = { Text("Za występy (tys. €, puste = brak)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                ChipRow(listOf(10, 20, 30, 50), appsTarget, { "po $it" }) { appsTarget = it }
+                OutlinedTextField(successBonus, { successBonus = it }, label = { Text("Za awans lub mistrzostwo (tys. €)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                Text("Klub liczy premię za występy w połowie, a za sukces w ćwierci jej wartości.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 log.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         },
@@ -199,8 +250,11 @@ fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Uni
             if (agreed) Button(onAgreed) { Text("Rozmowy z zawodnikiem") }
             else Button(enabled = !t.finished, onClick = {
                 val amount = parseThousands(fee) ?: return@Button c.toast("Podaj kwotę w tysiącach euro.")
-                when (val r = t.offer(TransferOffer(amount, months, sellOn))) {
-                    ClubResponse.Accepted -> { log += "Kluby uzgodniły kwotę ${money(amount)}."; agreed = true }
+                val apps = appsBonus.takeIf { it.isNotBlank() }?.let { parseThousands(it) ?: return@Button c.toast("Premię za występy podaj w tysiącach euro.") } ?: 0L
+                val success = successBonus.takeIf { it.isNotBlank() }?.let { parseThousands(it) ?: return@Button c.toast("Premię za sukces podaj w tysiącach euro.") } ?: 0L
+                val offer = TransferOffer(amount, months, sellOn, apps, if (apps > 0) appsTarget else 0, success)
+                when (val r = t.offer(offer)) {
+                    ClubResponse.Accepted -> { log += "Kluby uzgodniły kwotę ${money(amount)}" + (if (offer.hasAddOns) " + premie: ${offer.addOnsText()}." else "."); agreed = true }
                     is ClubResponse.Counter -> { log += r.message; fee = thousands(r.offer.fee); months = r.offer.installmentMonths; sellOn = r.offer.sellOnPercent }
                     is ClubResponse.Rejected -> log += r.reason
                 }
@@ -260,5 +314,88 @@ fun PlayerTalksDialog(c: GameController, t: PlayerTalks, onClose: () -> Unit) {
             }) { Text("Złóż ofertę") }
         },
         dismissButton = { TextButton(onClose) { Text(if (t.finished) "Zamknij" else "Przerwij") } },
+    )
+}
+
+@Composable
+private fun MoraleTalkDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
+    val log = remember { mutableStateListOf<String>() }
+    var tick by remember { mutableIntStateOf(0) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Rozmowa: ${p.name}") },
+        text = {
+            androidx.compose.runtime.key(tick) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Morale: ${p.moraleLabel}" + (if (p.transferRequest) " · prosi o transfer" else "") +
+                        " · minuty ${(p.playShare * 100).toInt()}% (rola: ${p.contract?.role?.label ?: "—"})", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    val wait = g.morale.talkWait(p)
+                    if (wait > 0) Text("Kolejna rozmowa możliwa za $wait dni.", color = Muted)
+                    else MoraleTalk.entries.forEach { k ->
+                        OutlinedButton({ log += g.moraleTalk(p, k); tick++; c.changed() }, Modifier.fillMaxWidth()) { Text(k.label) }
+                    }
+                    Text("Obietnicę trzeba dotrzymać: więcej minut w 10 tygodni, a przy obietnicy odejścia nie odrzucaj przyzwoitych ofert przez 20 tygodni. " +
+                        "Złamana obietnica to prośba o transfer, a u lidera szatni – gorszy nastrój całej kadry.", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    log.forEach { Text(it) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Zamknij") } },
+    )
+}
+
+@Composable
+private fun LoanOutDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    val offers = remember { g.loanOffers(p) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Wypożyczenie: ${p.name}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (offers.isEmpty()) Text("Żaden klub z otwartym oknem transferowym nie chce teraz tego zawodnika.", color = Muted)
+                offers.forEach { o ->
+                    val club = g.world.club(o.clubId)
+                    SectionCard {
+                        Text("${club.name} (${g.world.league(club).name})", fontWeight = FontWeight.Medium)
+                        Text("Płaci ${o.wageShare}% pensji" + (o.optionFee?.let { ", opcja wykupu ${money(it)}" } ?: "") + ", do końca sezonu.",
+                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Button({ c.toast(g.acceptLoanOffer(p, o)); c.changed(); onDone() }) { Text("Przyjmij") }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Zamknij") } },
+    )
+}
+
+@Composable
+private fun LoanInDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    var share by remember { mutableIntStateOf(75) }
+    val asking = remember { g.market.askingPrice(p, g.date) }
+    var option by remember { mutableIntStateOf(0) }
+    val log = remember { mutableStateListOf<String>() }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Wypożycz: ${p.name}") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("${g.world.club(p.clubId).name} · pensja ${weekly(p.contract?.wage ?: 0)} · do końca sezonu", style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text("Twój udział w pensji", style = MaterialTheme.typography.titleSmall)
+                ChipRow(listOf(50, 75, 100), share, { "$it%" }) { share = it }
+                if (asking != null) {
+                    Text("Opcja wykupu", style = MaterialTheme.typography.titleSmall)
+                    ChipRow(listOf(0, 100, 120), option, { if (it == 0) "bez opcji" else money(asking * it / 100) }) { option = it }
+                }
+                log.forEach { Text(it) }
+            }
+        },
+        confirmButton = {
+            Button({
+                val r = g.requestLoan(p, LoanOffer(g.userClubId!!, share, if (option > 0 && asking != null) asking * option / 100 else null))
+                c.changed()
+                if (p.clubId == g.userClubId) { c.toast(r); onDone() } else log += r
+            }) { Text("Zaproponuj") }
+        },
+        dismissButton = { TextButton(onClose) { Text("Zamknij") } },
     )
 }

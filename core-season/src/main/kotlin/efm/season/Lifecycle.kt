@@ -179,6 +179,7 @@ class Lifecycle(private val game: Game) {
         p.clubId = -1
         p.retired = true
         p.contract = null
+        p.loan = null
         report.retired++
         if (rng.nextDouble() < staffChance(p)) {
             staffGen.fromRetiredPlayer(world, p)
@@ -213,7 +214,7 @@ class Lifecycle(private val game: Game) {
         val seniors = world.squad(club).filter { !it.isYouth }.toMutableList()
         while (seniors.size > MAX_SENIORS) {
             val candidate = seniors.sortedWith(compareBy<Player> { it.ca - (if (it.age < 24) (it.pa - it.ca) / 2 else 0) })
-                .firstOrNull { p -> seniors.count { it.mainPosition == p.mainPosition } > minimum(p.mainPosition) }
+                .firstOrNull { p -> p.loan == null && seniors.count { it.mainPosition == p.mainPosition } > minimum(p.mainPosition) }
                 ?: break
             seniors -= candidate
             game.market.release(candidate, today)

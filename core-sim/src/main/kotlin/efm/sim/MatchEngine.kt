@@ -207,7 +207,8 @@ internal class Sim(
     private fun loadPlayer(i: Int, p: Player) {
         people[i] = p
         val boost = if (team(i) == 0) 1.0 + cfg.homeAdvantage else 1.0
-        val formFactor = 0.85 + 0.023 * p.form // forma 1..10 -> 0,87..1,08
+        // Forma 1..10 -> 0,87..1,08; morale 1..7 -> 0,96..1,04 (4 = bez zmian).
+        val formFactor = (0.85 + 0.023 * p.form) * (0.96 + (p.morale.coerceIn(1.0, 7.0) - 1.0) / 6.0 * 0.08)
         for (attr in Attr.entries) a[attr.ordinal][i] = (p[attr] + shift[attr.ordinal]).coerceIn(1.0, 25.0) * boost * formFactor
         topSpeed[i] = cfg.minTopSpeed + (cfg.maxTopSpeed - cfg.minTopSpeed) * (p[Attr.PACE] - 1) / 19.0
         accel[i] = 4.0 + 0.06 * p[Attr.AGILITY]

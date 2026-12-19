@@ -287,7 +287,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
         for (d in listOf(window.first, window.second)) {
             val busy = fixtures.filter { it.date == d }.flatMap { listOf(it.home, it.away) }.toSet()
             val free = teams.values.filter { it.code !in busy && !(euroYear && d == window.second && it.code in euroQualified) }
-                .sortedByDescending { it.elo + rng.nextDouble(-120.0, 120.0) }.map { it.code }
+                .map { it.code to it.elo + rng.nextDouble(-120.0, 120.0) }.sortedByDescending { it.second }.map { it.first }
             val (ban, ok) = free.partition { banned(it) }
             for (list in listOf(ok, ban)) list.chunked(2).filter { it.size == 2 }.forEach { (a, b) ->
                 val (h, aw) = if (rng.nextBoolean()) a to b else b to a
