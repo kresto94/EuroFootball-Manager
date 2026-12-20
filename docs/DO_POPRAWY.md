@@ -25,8 +25,6 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 23. Reprezentacja: gracz ustawia tylko formację i skład; instrukcji zespołowych i poleceń warunkowych dla kadry nie ma (gra z domyślnymi).
 24. Reprezentacja: powołania nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika); dowołania w kadrze gracza robi tylko asystent.
-39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
-40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 25. Mecz na żywo: zmiana ustawienia tylko między 3 formacjami; AI nigdy nie zmienia ustawienia w trakcie meczu (tylko nastawienie i zmiany).
 29. Turnieje zimowe: kluby z krajów spoza trzech turniejów (np. Niemcy, Hiszpania, Anglia) nie grają zimą nic; kluby AI nie biorą też udziału w obozach ani sparingach.
 32. Mentoring i nauka nawyków tylko u gracza; kluby AI nie tworzą grup mentorskich ani nie uczą nawyków (AI ma tylko nawyki z generatora i od mentorów gracza).
@@ -44,7 +42,9 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
 36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
+39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
+40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 
 ## Wydajność
 
-21. Najdłuższy tydzień gry urósł do ok. 7,5 s na komputerze (wcześniej ok. 6,5 s); średnio 2,7 s.
+21. Najdłuższy tydzień gry: ok. 7,1–7,5 s na komputerze (wcześniej ok. 6,5 s); średnio 2,7–2,8 s.
