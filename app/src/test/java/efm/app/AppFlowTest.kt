@@ -60,6 +60,16 @@ class AppFlowTest {
         } catch (_: InterruptedException) {}
     }.apply { isDaemon = true; start() }
 
+    private fun dumpPoints(label: String) {
+        val texts = rule.onAllNodesWithText("do rozdania", substring = true).fetchSemanticsNodes()
+            .map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString() }
+        val plus = rule.onAllNodesWithText("+").fetchSemanticsNodes().map {
+            "${it.id}:${it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled)}:${it.config.contains(SemanticsActions.OnClick)}" }
+        val minus = rule.onAllNodesWithText("−").fetchSemanticsNodes().map {
+            "${it.id}:${it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled)}" }
+        step("punkty $label: $texts; plusy $plus; minusy $minus")
+    }
+
     private fun click(text: String) {
         step("stuknięcie: $text")
         rule.onAllNodesWithText(text).onFirst().performClick()
@@ -81,7 +91,9 @@ class AppFlowTest {
         rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
         rule.onAllNodesWithText("−").onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(100)
         rule.onNodeWithText("Umiejętności: do rozdania 1 z", substring = true).assertExists()
+        dumpPoints("po −")
         rule.onAllNodesWithText("+").onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(100)
+        dumpPoints("po +")
         rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
         click("Dalej: wybór klubu")
         val league = world.leaguesOf("POL").first()
