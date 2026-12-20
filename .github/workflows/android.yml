@@ -48,6 +48,7 @@ jobs:
       # Test przepływu ekranów w Robolectric (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
       # APK jest już wysłany wyżej; błąd testu oznacza cały przebieg na czerwono (nie ukrywamy go).
       - name: Test przepływu ekranów
+        timeout-minutes: 25
         run: ./gradlew :app:testDebugUnitTest --no-daemon
       - uses: actions/upload-artifact@v4
         if: always()

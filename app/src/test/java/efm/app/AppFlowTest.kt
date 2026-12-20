@@ -33,6 +33,7 @@ class AppFlowTest {
     private val c get() = (ApplicationProvider.getApplicationContext<EfmApp>()).controller
 
     private fun waitFor(timeoutMs: Long = 900_000, what: String, cond: () -> Boolean) {
+        step("czekam: $what")
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) {
             check(System.currentTimeMillis() < end) { "Nie doczekano się: $what (ekran ${c.screen.value}, busy ${c.busy.value})" }
@@ -44,7 +45,22 @@ class AppFlowTest {
         rule.mainClock.advanceTimeBy(100)
     }
 
+    private val t0 = System.currentTimeMillis()
+    private fun step(s: String) = println("KROK ${(System.currentTimeMillis() - t0) / 1000}s: $s")
+
+    /** Strażnik: po 8 minutach wypisuje stosy wszystkich wątków (żeby log CI pokazał, gdzie test stoi). */
+    private val watchdog = Thread {
+        try {
+            Thread.sleep(8 * 60_000)
+            println("=== ZRZUT WĄTKÓW po 8 min ===")
+            Thread.getAllStackTraces().forEach { (t, st) ->
+                println("--- ${t.name} (${t.state})"); st.take(40).forEach { println("    at $it") }
+            }
+        } catch (_: InterruptedException) {}
+    }.apply { isDaemon = true; start() }
+
     private fun click(text: String) {
+        step("stuknięcie: $text")
         rule.onAllNodesWithText(text).onFirst().performClick()
         rule.mainClock.advanceTimeBy(100)
     }
