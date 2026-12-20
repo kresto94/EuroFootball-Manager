@@ -66,6 +66,9 @@ class CreatorState(world: World, val today: LocalDate) {
         languages.filterValues { it }.keys.toSet(), licence, background, attrs.toMap(),
     )
 
+    /** Wolne punkty liczone wprost ze stanu (bez budowania całej konfiguracji). */
+    fun remaining(): Int = ManagerSetup.points(background, licence) - ManagerSetup.ATTRS.sumOf { attrs[it] ?: ManagerSetup.MIN_ATTR }
+
     fun rebalance() {
         attrs.clear()
         attrs.putAll(ManagerSetup.balanced(background, licence))
@@ -149,7 +152,7 @@ fun ManagerCreator(world: World, st: CreatorState, modifier: Modifier = Modifier
                     // Stan liczony w chwili stuknięcia (szybkie stuknięcia nie przekroczą puli).
                     FilledTonalIconButton({
                         val now = st.attrs[a] ?: ManagerSetup.MIN_ATTR
-                        if (now < ManagerSetup.MAX_ATTR && st.setup().remaining > 0) st.attrs[a] = now + 1
+                        if (now < ManagerSetup.MAX_ATTR && st.remaining() > 0) st.attrs[a] = now + 1
                     }, enabled = v < ManagerSetup.MAX_ATTR && setup.remaining > 0) { Text("+") }
                 }
             }
