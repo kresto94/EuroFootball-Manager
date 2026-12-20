@@ -62,7 +62,7 @@ class AppFlowTest {
 
     private fun dumpPoints(label: String) {
         val texts = rule.onAllNodesWithText("do rozdania", substring = true).fetchSemanticsNodes()
-            .map { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString() }
+            .map { n -> n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.joinToString() }
         val plus = rule.onAllNodesWithText("+").fetchSemanticsNodes().map {
             "${it.id}:${it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled)}:${it.config.contains(SemanticsActions.OnClick)}" }
         val minus = rule.onAllNodesWithText("−").fetchSemanticsNodes().map {
