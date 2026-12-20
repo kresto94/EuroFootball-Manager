@@ -7,7 +7,8 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.core.app.ApplicationProvider
@@ -78,9 +79,9 @@ class AppFlowTest {
         rule.mainClock.advanceTimeBy(100)
         // Punkty: na start rozdane po równo; „−” oddaje punkt do puli, „+” go zabiera.
         rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
-        rule.onAllNodesWithText("−").onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onAllNodesWithText("−").onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(100)
         rule.onNodeWithText("Umiejętności: do rozdania 1 z", substring = true).assertExists()
-        rule.onAllNodesWithText("+").onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(100)
+        rule.onAllNodesWithText("+").onFirst().performSemanticsAction(SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(100)
         rule.onNodeWithText("Umiejętności: do rozdania 0 z", substring = true).assertExists()
         click("Dalej: wybór klubu")
         val league = world.leaguesOf("POL").first()
