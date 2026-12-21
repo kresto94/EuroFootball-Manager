@@ -209,7 +209,9 @@ class LoanMarket(private val game: Game) {
                 }
                 .shuffled(rng).firstOrNull() ?: continue
             val share = if (game.market.wageRoom(borrower) > (p.contract?.wage ?: 0)) 100 else 50
-            start(p, borrower, LoanOffer(borrower.id, share))
+            // Co trzecie wypożyczenie AI ma opcję wykupu (cena wywoławcza +10%); wykup przy końcu, jeśli zawodnik pasuje i stać klub.
+            val option = if (rng.nextDouble() < 0.33) game.market.askingPrice(p, today)?.let { Economy.roundMoney(it * 1.1) } else null
+            start(p, borrower, LoanOffer(borrower.id, share, option))
         }
     }
 }

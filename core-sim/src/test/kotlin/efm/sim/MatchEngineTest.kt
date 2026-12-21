@@ -72,6 +72,25 @@ class MatchEngineTest {
     }
 
     @Test
+    fun `wszystkie ustawienia graja sensownie a AI zmienia ustawienie w meczu`() {
+        var changes = 0
+        for (f in Formation.ALL) {
+            var goals = 0; var against = 0
+            repeat(20) { i ->
+                val club = world.clubs[2]
+                val squad = world.squad(club).filter { !it.isYouth }
+                val eleven = SquadSelector.bestEleven(squad, f)
+                val home = TeamSheet(club.name, eleven, f, bench = SquadSelector.bench(squad, eleven), autoManage = true)
+                val r = engine.play(home, sheet(3), seed = 100L + i)
+                goals += r.homeGoals; against += r.awayGoals
+                changes += r.events.count { it.type == EventType.TACTICS && "zmienia ustawienie" in it.text }
+            }
+            assertTrue((goals + against) / 20.0 in 1.2..5.0, "${f.name}: $goals:$against w 20 meczach")
+        }
+        assertTrue(changes > 0, "AI nie zmieniło ustawienia ani razu")
+    }
+
+    @Test
     fun `ten sam seed daje ten sam mecz`() {
         val a = engine.play(sheet(2), sheet(3), seed = 99, mode = SimMode.COARSE)
         val b = engine.play(sheet(2), sheet(3), seed = 99, mode = SimMode.COARSE)

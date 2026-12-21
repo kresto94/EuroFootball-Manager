@@ -39,7 +39,34 @@ data class Formation(val name: String, val slots: List<Slot>) {
                 Slot(Position.RW, 0.70, 0.85), Slot(Position.ST, 0.76, 0.50), Slot(Position.LW, 0.70, 0.15),
             )
         )
-        val ALL = listOf(F442, F4231, F433)
+        val F352 = Formation(
+            "3-5-2", listOf(
+                Slot(Position.GK, 0.03, 0.50),
+                Slot(Position.CB, 0.18, 0.72), Slot(Position.CB, 0.16, 0.50), Slot(Position.CB, 0.18, 0.28),
+                Slot(Position.RB, 0.42, 0.90), Slot(Position.DM, 0.36, 0.50), Slot(Position.CM, 0.46, 0.68), Slot(Position.CM, 0.46, 0.32), Slot(Position.LB, 0.42, 0.10),
+                Slot(Position.ST, 0.72, 0.60), Slot(Position.ST, 0.72, 0.40),
+            )
+        )
+        val F532 = Formation(
+            "5-3-2", listOf(
+                Slot(Position.GK, 0.03, 0.50),
+                Slot(Position.RB, 0.26, 0.90), Slot(Position.CB, 0.17, 0.70), Slot(Position.CB, 0.15, 0.50), Slot(Position.CB, 0.17, 0.30), Slot(Position.LB, 0.26, 0.10),
+                Slot(Position.CM, 0.42, 0.70), Slot(Position.DM, 0.36, 0.50), Slot(Position.CM, 0.42, 0.30),
+                Slot(Position.ST, 0.70, 0.60), Slot(Position.ST, 0.70, 0.40),
+            )
+        )
+        val F4141 = Formation(
+            "4-1-4-1", listOf(
+                Slot(Position.GK, 0.03, 0.50),
+                Slot(Position.RB, 0.22, 0.85), Slot(Position.CB, 0.18, 0.62), Slot(Position.CB, 0.18, 0.38), Slot(Position.LB, 0.22, 0.15),
+                Slot(Position.DM, 0.33, 0.50),
+                Slot(Position.RW, 0.52, 0.85), Slot(Position.CM, 0.47, 0.62), Slot(Position.CM, 0.47, 0.38), Slot(Position.LW, 0.52, 0.15),
+                Slot(Position.ST, 0.74, 0.50),
+            )
+        )
+        val ALL = listOf(F442, F4231, F433, F352, F532, F4141)
+        /** Ustawienia nastawione na atak (AI przy przegranej przechodzi na nie). */
+        val ATTACKING = setOf(F433.name, F442.name, F352.name)
     }
 }
 

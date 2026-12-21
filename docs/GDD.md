@@ -483,7 +483,7 @@ W trakcie meczu gracz może zrobić 5 zmian w 3 okienkach, zmienić mentalność
 
 ### Widok meczu (stan implementacji, etap 5)
 
-- **Tryb „Tylko akcje”** (przycisk na ekranie przedmeczowym albo przełącznik w trakcie meczu): mecz liczy się w tle bez rysowania, a ekran odtwarza 2× szybciej klipy akcji – gole, obrony bramkarza, niecelne strzały, rzuty karne i czerwone kartki. Klip obejmuje ok. 10 s przed zdarzeniem i 2,5 s po nim; dobitki i karne po faulu łączą się w jeden klip z podpisem najważniejszego zdarzenia. W meczu jest ok. 20–35 klipów, czyli 2,5–4 minuty oglądania. Klip można pominąć. Na komputerze sam mecz liczy się w 1–2 s.
+- **Tryb „Tylko akcje”** (przycisk na ekranie przedmeczowym albo przełącznik w trakcie meczu): mecz liczy się w tle bez rysowania, a ekran odtwarza 2× szybciej klipy akcji – gole, obrony bramkarza, niecelne strzały, rzuty karne i czerwone kartki. Niegroźne strzały nie robią klipu: niecelne poniżej 0,10 xG i obronione poniżej 0,06 xG. Klip obejmuje ok. 10 s przed zdarzeniem i 2,5 s po nim; dobitki i karne po faulu łączą się w jeden klip z podpisem najważniejszego zdarzenia. Klipów jest mniej niż strzałów (szacunek bez pomiaru na telefonie: ok. 10–20 na mecz). Klip można pominąć. Na komputerze sam mecz liczy się w 1–2 s.
 - **Powtórki goli**: sesja trzyma w buforze ostatnie 14 s ramek (co 0,1 s). Każdy gol zapisuje klip (ok. 125 ramek, ok. 25 KB) i można go obejrzeć w tempie 1× w trakcie meczu („Powtórki”) i po końcowym gwizdku („Powtórki goli”).
 - **Statystyki na żywo** (odświeżane co pół sekundy): posiadanie, strzały i celne, xG, podania i ich celność, odbiory, rożne, faule, spalone, kartki, zmiany.
 - **Taktyka z boiska**: nastawienie (5 poziomów), pressing (niski, średni, wysoki) i ustawienie (4-4-2, 4-2-3-1, 4-3-3). Zmiana ustawienia działa od razu: bramkarz zostaje, a zawodnicy z pola dostają nowe role według dopasowania do pozycji (zachłannie, od najlepiej pasujących par). W relacji pojawia się wpis o zmianie ustawienia i pressingu.
@@ -829,7 +829,9 @@ Reputacja jest liczona osobno dla każdego kraju i dla Europy. Rośnie z wynikó
 - **Taktyka** menedżera mnoży atrybuty całej drużyny od 0,982 (1) do 1,02 (20); działa dla wszystkich klubów i we wszystkich trybach symulacji. Klub bez menedżera: 0,99. W teście 40 meczów skrajności (1,02 wobec 0,98) dały ok. 0,45 gola różnicy na mecz; typowa różnica w jednej lidze jest kilka razy mniejsza.
 - **Dyscyplina** zmienia szansę na żółtą kartkę od +18% (1) do −18% (20).
 - **Motywacja** decyduje o sile odpraw i skuteczności rozmów z zawodnikami.
-- **Język**: menedżer gracza bez znajomości języka kraju klubu ma 80% wpływu Taktyki, dodatkowo −1% siły, a odprawy i rozmowy działają w 80%.
+- **Język**: menedżer gracza bez znajomości języka kraju klubu ma 80% wpływu Taktyki, dodatkowo −1% siły, a odprawy i rozmowy działają w 80%. Menedżer AI z innego kraju językowego ma 90% (uproszczenie: zakładamy, że częściowo zna język; nauki u AI nie śledzimy).
+- **Odprawy AI**: w meczach liczonych pełnym silnikiem menedżer AI też robi odprawę przed meczem; trafia w sytuację z prawdopodobieństwem 40% + 3% × Motywacja (43–100%), inaczej wybiera losowo. Odpraw w przerwie AI nie robi.
+- **Ustawienia (stan implementacji):** 6 formacji: 4-2-3-1, 4-3-3, 4-4-2, 4-1-4-1, 3-5-2, 5-3-2. Klub AI gra ulubionym ustawieniem menedżera (30% 4-2-3-1, 25% 4-3-3, 20% 4-4-2, 12% 4-1-4-1, 8% 3-5-2, 5% 5-3-2). Asystent przy przegranej po 70. minucie przechodzi z ustawienia defensywnego na 4-3-3 (z 4-3-3 na 4-4-2), a przy prowadzeniu jedną bramką po 80. minucie z ofensywnego na 4-1-4-1.
 - **Odprawy** (jedna przed meczem na ekranie przedmeczowym, jedna w przerwie meczu na żywo – mecz sam staje w przerwie):
 
 | Sytuacja | Trafione (+2) | Dobre (+1) | Chybione |

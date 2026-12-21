@@ -989,17 +989,41 @@ class Game(
     fun managerFactor(clubId: Int): Double {
         val m = world.manager(world.club(clubId)) ?: return 0.99
         val f = 1.0 + (m[efm.model.StaffAttr.TACTICS] - 10) * 0.002
-        if (clubId != userClubId) return f
-        val eff = career.effectiveness()
+        val eff = if (clubId != userClubId) aiEffectiveness(clubId) else career.effectiveness()
         return 1.0 + (f - 1.0) * eff - (1.0 - eff) * 0.05
+    }
+
+    /**
+     * Menedżer AI spoza kraju języka klubu: 90% skuteczności (zakładamy, że po części zna język – nie śledzimy jego nauki).
+     */
+    fun aiEffectiveness(clubId: Int): Double {
+        val club = world.club(clubId)
+        val m = world.manager(club) ?: return 1.0
+        val clubLang = ManagerCareer.LANGUAGE[club.countryCode] ?: return 1.0
+        return if (ManagerCareer.LANGUAGE[m.nationality] == clubLang) 1.0 else 0.9
+    }
+
+    /**
+     * Odprawa menedżera AI przed meczem: trafia w sytuację tym częściej, im wyższa Motywacja (40–97%),
+     * inaczej wybiera losowo. Efekt liczony tak samo jak u gracza.
+     */
+    private fun aiTalkFactor(f: Fixture, clubId: Int): Double {
+        val m = world.manager(world.club(clubId)) ?: return 1.0
+        val opp = if (f.home == clubId) f.away else f.home
+        val sit = TeamTalks.prematchSituation(lifecycle.clubLevel(world.club(clubId)), lifecycle.clubLevel(world.club(opp)), f.home == clubId && !f.neutral)
+        val rng = Random(world.seed * 7919L + f.id * 13L + clubId)
+        val motivation = m[efm.model.StaffAttr.MOTIVATION]
+        val options = TeamTalk.entries.filter { it.prematch }
+        val talk = if (rng.nextDouble() < 0.4 + 0.03 * motivation) TeamTalks.bestFor(sit, options) else options.random(rng)
+        return TeamTalks.evaluate(talk, sit, motivation, aiEffectiveness(clubId), rng).factor
     }
 
     /** Dyscyplina menedżera: szansa na żółtą kartkę ±18% (1..20). */
     fun cardFactor(clubId: Int): Double =
         world.manager(world.club(clubId))?.let { 1.0 - (it[efm.model.StaffAttr.DISCIPLINE] - 10) * 0.018 } ?: 1.0
 
-    private fun managed(s: TeamSheet, clubId: Int) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
-        managerFactor = managerFactor(clubId), talkFactor = if (clubId == userClubId) prematchTalkFactor ?: 1.0 else 1.0, cardFactor = cardFactor(clubId))
+    private fun managed(s: TeamSheet, clubId: Int, f: Fixture) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
+        managerFactor = managerFactor(clubId), talkFactor = if (clubId == userClubId) prematchTalkFactor ?: 1.0 else aiTalkFactor(f, clubId), cardFactor = cardFactor(clubId))
 
     private fun motivation(): Int = userManager?.get(efm.model.StaffAttr.MOTIVATION) ?: 10
 
@@ -1067,7 +1091,24 @@ class Game(
         return TeamSheet(world.club(clubId).name, sel.eleven, formationOf(clubId), bench = sel.bench)
     }
 
-    private fun formationOf(clubId: Int): Formation = if (clubId == userClubId) userFormation else FORMATION
+    private fun formationOf(clubId: Int): Formation = if (clubId == userClubId) userFormation else aiFormation(clubId)
+
+    /**
+     * Ustawienie klubu AI: ulubione ustawienie menedżera (stałe dla menedżera), najczęściej 4-2-3-1 i 4-3-3.
+     * Klub bez menedżera gra 4-2-3-1.
+     */
+    fun aiFormation(clubId: Int): Formation {
+        val m = world.manager(world.club(clubId)) ?: return FORMATION
+        val r = Math.floorMod(m.id * 2654435761L, 100L).toInt()
+        return when {
+            r < 30 -> Formation.F4231
+            r < 55 -> Formation.F433
+            r < 75 -> Formation.F442
+            r < 87 -> Formation.F4141
+            r < 95 -> Formation.F352
+            else -> Formation.F532
+        }
+    }
 
     private class Selection(val eleven: List<Player>, val bench: List<Player>, val suspended: List<Player>)
 
@@ -1218,8 +1259,8 @@ class Game(
                     instructions = if (f.away == user) userInstructions else TeamInstructions())
                 val isUser = user != null && (f.home == user || f.away == user)
                 if (isUser) userSheet?.let { if (f.home == user) hs = it else aws = it }
-                hs = managed(hs, f.home)
-                aws = managed(aws, f.away)
+                hs = managed(hs, f.home, f)
+                aws = managed(aws, f.away, f)
                 val handler = userMatchHandler
                 val r = when {
                     isUser && handler != null -> handler(f, hs, aws, seed)
@@ -1236,10 +1277,26 @@ class Game(
                 Outcome(f, level, hg, ag, intermediateLines(home, hg, rng) + intermediateLines(away, ag, rng))
             }
             SimLevel.BACKGROUND -> {
-                val (hg, ag) = quick.score(strength(home.eleven) * managerFactor(f.home), strength(away.eleven) * managerFactor(f.away), Random(seed))
-                // Tło: tylko minuty (dla treningu), bez kartek i urazów.
-                Outcome(f, level, hg, ag, (home.eleven + away.eleven).map { Entry(it.id, 90, 0, 0, Double.NaN) })
+                val rng = Random(seed)
+                val (hg, ag) = quick.score(strength(home.eleven) * managerFactor(f.home), strength(away.eleven) * managerFactor(f.away), rng)
+                // Tło: minuty (dla treningu) oraz uproszczone kartki i urazy, bez statystyk sezonu.
+                Outcome(f, level, hg, ag, backgroundLines(home.eleven, rng) + backgroundLines(away.eleven, rng))
             }
+        }
+    }
+
+    /**
+     * Tło: każdy gra 90 minut; średnio 1,9 żółtej i 0,08 czerwonej na drużynę, uraz w ok. 12% meczów drużyny (5–35 dni).
+     */
+    private fun backgroundLines(eleven: List<Player>, rng: Random): List<Entry> {
+        val yellow = IntArray(eleven.size)
+        repeat(4) { if (rng.nextDouble() < 0.475) yellow[rng.nextInt(eleven.size)]++ }
+        val red = if (rng.nextDouble() < 0.08) rng.nextInt(eleven.size) else -1
+        val hurt = if (rng.nextDouble() < 0.12) rng.nextInt(eleven.size) else -1
+        val days = if (hurt >= 0) rng.nextInt(5, 36) else 0
+        return eleven.mapIndexed { i, p ->
+            Entry(p.id, 90, 0, 0, Double.NaN, yellow = minOf(yellow[i], 2), red = i == red || yellow[i] >= 2,
+                injuryDays = if (i == hurt) days else 0)
         }
     }
 
@@ -1337,7 +1394,18 @@ class Game(
         // Zawieszeni w tym meczu odbyli jeden mecz kary.
         val comp = compOf(f)
         for (club in listOf(f.home, f.away)) for (p in sheets.getValue(club).suspended) p.addBan(comp, -1)
-        if (o.level == SimLevel.BACKGROUND) return
+        if (o.level == SimLevel.BACKGROUND) {
+            // Bez statystyk sezonu: urazy, czerwone kartki, a zawieszenie za żółte z szansą 1/4 za każdą żółtą (co 4. żółta).
+            val rng = Random(world.seed * 131L + f.id)
+            for (l in o.lines) {
+                if (l.injuryDays == 0 && l.yellow == 0 && !l.red) continue
+                val p = world.playerOrNull(l.playerId) ?: continue
+                if (l.injuryDays > 0) p.injuryDays = maxOf(p.injuryDays, l.injuryDays)
+                if (l.red) p.addBan(comp, if (l.yellow >= 2) 1 else 2)
+                else if (l.yellow > 0 && rng.nextDouble() < 0.25 * l.yellow) p.addBan(comp, 1)
+            }
+            return
+        }
         val stats = ls?.playerStats ?: cup!!.playerStats
         // Zawieszenie za kartki: co 4. żółta w lidze, co 3. w pucharze.
         val yellowLimit = if (cup == null) 4 else 3

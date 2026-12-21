@@ -304,8 +304,12 @@ internal class Sim(
         return hypot(px - (ax + t * dx), py - (ay + t * dy))
     }
 
+    /** xG ostatniego strzału (do oceny groźności akcji w skrótach). */
+    private var lastShotXg = 0.0
+
     private fun emit(type: EventType, t: Int, player: String?, text: String) {
-        val e = MatchEvent(time, type, t, player, text)
+        val shotType = type == EventType.GOAL || type == EventType.SAVE || type == EventType.MISS || type == EventType.BLOCK
+        val e = MatchEvent(time, type, t, player, text, if (shotType) lastShotXg else 0.0)
         events += e
         observer?.onEvent(e)
     }
@@ -939,6 +943,8 @@ internal class Sim(
         if (m >= 70 && own < other && "attack" !in flags) {
             flags += "attack"
             setInstructions(t, instr[t].copy(mentality = min(5, instr[t].mentality + 1)), live = false, reason = " (decyzja asystenta)")
+            // Ustawienie: z defensywnego na 4-3-3, z 4-3-3 na dwóch napastników.
+            changeFormation(t, if (formations[t].name !in Formation.ATTACKING) Formation.F433 else if (formations[t].name == Formation.F433.name) Formation.F442 else formations[t])
             val striker = benches[t].filter { it.mainPosition in ATTACKERS }.maxByOrNull { it.ca }
             val victim = outfield(t).filter { people[it].mainPosition in setOf(Position.DM, Position.CB) }.minByOrNull { condition[it] }
             if (striker != null && victim != null && outfield(t).count { people[it].mainPosition == Position.CB } > 2) {
@@ -949,6 +955,8 @@ internal class Sim(
         if (m >= 80 && own > other && "defend" !in flags) {
             flags += "defend"
             setInstructions(t, instr[t].copy(mentality = max(1, instr[t].mentality - 1)), live = false, reason = " (decyzja asystenta)")
+            // Przy prowadzeniu jedną bramką zwarte 4-1-4-1.
+            if (own - other == 1 && formations[t].name in Formation.ATTACKING) changeFormation(t, Formation.F4141)
         }
     }
 
@@ -1297,6 +1305,7 @@ internal class Sim(
         val st = stats[t]
         st.shots++
         st.xg += xg
+        lastShotXg = xg
         shooter = o
         lastTouch = o
         noOffsideNextPass = false

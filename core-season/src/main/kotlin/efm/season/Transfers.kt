@@ -492,7 +492,11 @@ class TransferMarket(private val game: Game) {
         }
         val fee = if (target.clubId < 0) 0L else Economy.roundMoney(bestPrice * (0.95 + 0.15 * rng.nextDouble()))
         movedToday += target.id
-        complete(target, club, TransferOffer(fee), terms, today)
+        // Między klubami AI co czwarty transfer też ma premie (niższa kwota z góry, premia za występy i czasem za sukces).
+        val offer = if (fee >= 50_000 && rng.nextDouble() < 0.25) TransferOffer(Economy.roundMoney(fee * 0.88),
+            appsBonus = Economy.roundMoney(fee * 0.2), appsTarget = 25,
+            successBonus = if (rng.nextDouble() < 0.4) Economy.roundMoney(fee * 0.1) else 0) else TransferOffer(fee)
+        complete(target, club, offer, terms, today)
         // Za duża kadra po zakupie: AI zwalnia najsłabszego na pozycji z nadmiarem.
         if (world.squad(club).count { !it.isYouth } > Lifecycle.MAX_SENIORS) game.lifecycle.trimSquad(club, null, today)
     }

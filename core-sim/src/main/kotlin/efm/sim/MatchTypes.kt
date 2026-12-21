@@ -18,6 +18,8 @@ data class MatchEvent(
     val team: Int,
     val player: String?,
     val text: String,
+    /** Szansa na gola strzału (xG) dla zdarzeń strzałów; 0 dla pozostałych. */
+    val xg: Double = 0.0,
 ) {
     val minute: Int get() = (second / 60).toInt() + 1
 }

@@ -97,12 +97,12 @@ Puchary (`cups 2`): w każdej fazie ligowej 36 drużyn, ok. 1800 meczów europej
 Cały świat z pucharami: tydzień średnio ok. 2,7 s, najcięższy ok. 5,5 s na komputerze.
 
 Znane braki (pełna lista rzeczy do poprawy: [`docs/DO_POPRAWY.md`](docs/DO_POPRAWY.md)):
-- W lidze tła (kraje nieaktywne) nie ma kartek ani kontuzji, tylko minuty dla treningu.
+- W lidze tła (kraje nieaktywne): minuty, uproszczone kartki (ok. 1,9 żółtej i 0,08 czerwonej na drużynę) i urazy (ok. 12% meczów drużyny), bez statystyk sezonu.
 - Poziom najwyższych lig rośnie powoli (o ok. 1–2,5 punktu w 5 lat), bo najlepsi zawodnicy z niższych lig trafiają wyżej.
 - Salda w Premier League po 4 latach: 91 → 109 mln € (przyrost hamuje: +2, +8, +6, +1,5); koszty operacyjne do 18% przychodu, a kluby AI z gotówką ponad 30% rocznego przychodu mocniej podnoszą płace. LaLiga 49 → 76 mln €, Bundesliga stabilna (49 → 42).
 - Reprezentacja Polski w rankingu Elo: 16.–24. miejsce przez 4 lata symulacji (szansa na „złoty talent” w akademii zależy od reputacji klubu i siły ligi kraju).
 - W Ekstraklasie jeden klub zdobył 3 tytuły z rzędu w tym przebiegu; poprzednio 4 różnych mistrzów w 4 lata – do obserwacji.
 - W I lidze pensje dochodzą do 64–73% przychodu, a 2–4 kluby z 18 są na minusie.
 - Liczba zawodników w pamięci jest stabilna: 60,5 tys. na starcie, ok. 63,8 tys. po 4–5 latach (limit kadr 28 seniorów + 12 juniorów). Wolnych zawodników jest ok. 600–1000: kto nie znajdzie klubu, kończy z zawodową piłką (szybko po 31–34 latach, młodsi po 3–12 miesiącach, po roku bez klubu każdy).
-- Morale (3 lata świata): średnio 3,87–3,89, prośby o transfer ok. 6% seniorów; AI nie wykupuje jeszcze zawodników z opcją (jej wypożyczenia są bez opcji), a premie warunkowe pojawiają się tylko w ofertach z udziałem gracza.
+- Morale (3 lata świata): średnio 3,87–3,89, prośby o transfer ok. 6% seniorów; co trzecie wypożyczenie AI ma opcję wykupu (132 wykupy w 2 lata), co czwarty transfer między klubami AI ma premie warunkowe.
 - Pojedyncze atrybuty mają po normalizacji poziomu mały wpływ (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz); ogólna siła drużyny działa mocno.

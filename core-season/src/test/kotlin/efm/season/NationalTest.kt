@@ -34,6 +34,10 @@ class NationalTest {
             assertTrue(n == 4 || n == 6, "${t.code}: $n meczów")
         }
         assertNotNull(nt.history.firstOrNull { it.comp == NtComp.NATIONS })
+        // Ligi tła (kraje nieaktywne) też mają urazy i zawieszenia.
+        val bg = w.clubs.filter { it.countryCode !in w.activeCountries }.flatMap { w.squad(it) }
+        assertTrue(bg.count { it.injuryDays > 0 } > 50, "urazy w tle: ${bg.count { it.injuryDays > 0 }}")
+        assertTrue(bg.count { it.suspendedMatches > 0 } > 10, "zawieszenia w tle: ${bg.count { it.suspendedMatches > 0 }}")
         assertTrue(nt.teams.values.count { it.elo != eloBefore.getValue(it.code) } > 40)
         assertTrue(w.players.count { it.caps > 0 } > 500)
         // Najlepsi Anglicy grają w kadrze.

@@ -54,6 +54,10 @@ object TeamTalks {
         else -> TalkSituation.DRAWING
     }
 
+    /** Odprawa najlepiej pasująca do sytuacji (z podanych). */
+    fun bestFor(situation: TalkSituation, options: List<TeamTalk>): TeamTalk =
+        options.maxBy { FIT.getValue(situation)[it] ?: 0 }
+
     fun evaluate(talk: TeamTalk, situation: TalkSituation, motivation: Int, effectiveness: Double, rng: Random): TalkOutcome {
         var v = FIT.getValue(situation)[talk] ?: 0
         if (rng.nextDouble() < 0.15) v -= 1

@@ -303,7 +303,9 @@ class LiveSession(
     override fun onEvent(event: MatchEvent) {
         events = events + event
         if (event.type == EventType.GOAL) score = live.score
-        val priority = CLIP_PRIORITY[event.type]
+        // Niegroźne strzały (z daleka, z ostrego kąta) nie robią klipu: obok bramki poniżej 0,10 xG, obronione poniżej 0,06.
+        val minor = (event.type == EventType.MISS && event.xg < 0.10) || (event.type == EventType.SAVE && event.xg < 0.06)
+        val priority = CLIP_PRIORITY[event.type]?.takeIf { !minor }
         if (priority != null && !instant) {
             val last = pending.lastOrNull()
             if (last != null && last.to >= event.second - 3.0) {
