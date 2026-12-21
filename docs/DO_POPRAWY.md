@@ -35,6 +35,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 45. Sparingi: gracz umawia je sam (termin i rywal), ale nie ma obozów przygotowawczych ani wpływów z biletów; sprawdzone testem silnika, nie na telefonie.
 47. Reprezentacja: prośby klubów i zamiany w kadrze sprawdzone testami silnika i kompilacją, nie na telefonie. Skarga klubu kosztuje tylko zaufanie federacji (bez wpływu na relacje z klubem, których gra nie modeluje).
+48. GitHub Actions (21.12 po południu): wypchnięcia po 73a5f3e nie tworzą przebiegów, a uruchomienie ręczne stoi w kolejce bez zadań. Przyczyna po stronie GitHuba albo ustawień konta – do sprawdzenia; do tego czasu APK budowany lokalnie i wysyłany jako plik, test przepływu ekranów nieuruchomiony dla zmian od 7518622.
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie w klubach AI sprawdzone testami silnika i kompilacją – nie na telefonie. Kluby AI nie przekwalifikowują zawodników.
 40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 
