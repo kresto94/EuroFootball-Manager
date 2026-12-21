@@ -1,10 +1,14 @@
-# Buduje APK aplikacji (debug, do instalacji z pliku) przy każdym wypchnięciu na main.
-# Plik APK: Releases → „Najnowsza wersja” → EuroFootball-Manager.apk (także Actions → przebieg → Artifacts).
+# Buduje APK aplikacji przy każdym wypchnięciu na main (i na żądanie).
+# Plik APK: Releases → „Najnowsza wersja” → EuroFootball-Manager.apk.
+#
+# Bezpieczeństwo:
+# - Uruchamia go tylko wypchnięcie na main albo ręczne „Run workflow” (oba wymagają prawa zapisu do repozytorium).
+#   Brak wyzwalaczy pull_request/pull_request_target: obce forki i PR-y nie uruchamiają tu niczego.
+# - Bez żadnych zewnętrznych akcji (uses:): tylko polecenia powłoki i narzędzia obrazu ubuntu-latest
+#   (JDK 21, Android SDK, gh). Działa przy każdym ustawieniu listy dozwolonych akcji i nie ma obcego kodu.
+# - Token domyślnie bez uprawnień; zapis tylko w tym zadaniu (wydanie z plikiem APK).
 name: Android APK
 
-# Bezpieczeństwo: przebieg uruchamia tylko wypchnięcie na main albo ręczne uruchomienie (oba wymagają prawa zapisu
-# do repozytorium). Brak wyzwalaczy pull_request/pull_request_target: obce forki i PR-y nie uruchamiają tu niczego.
-# Zmiany w samej dokumentacji nie zużywają minut.
 on:
   push:
     branches: [main]
@@ -13,7 +17,6 @@ on:
       - '**.md'
   workflow_dispatch:
 
-# Domyślnie token bez żadnych uprawnień; zapis tylko w zadaniu, które tworzy wydanie.
 permissions: {}
 
 # Nowe wypchnięcie anuluje poprzedni, niedokończony przebieg (oszczędność minut).
@@ -29,36 +32,31 @@ jobs:
     permissions:
       contents: write
     steps:
-      # Akcje przypięte do konkretnych commitów (tag można przestawić, commitu nie).
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      # Repozytorium publiczne: pobranie bez tokenu, dokładnie ten commit, który uruchomił przebieg.
+      - name: Pobranie kodu
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: JDK 21 i Android SDK z obrazu
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       # Wersja release (bez trybu debugowania): ART kompiluje ją w pełni, na emulatorze tworzenie świata
       # szło 2,3 raza szybciej niż w wersji debug. Podpis tym samym kluczem, więc instaluje się na poprzednią.
       - name: Budowa APK
         run: ./gradlew :app:assembleRelease --no-daemon
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: eurofootball-manager-apk
-          path: app/build/outputs/apk/release/*.apk
       # Wydanie „najnowsza” z samym plikiem APK: łatwe pobranie z telefonu, bez rozpakowywania ZIP-a.
-      # Link stały: Releases → najnowsza → EuroFootball-Manager.apk
       - name: Wydanie z plikiem APK
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk EuroFootball-Manager.apk
-          gh release delete najnowsza --cleanup-tag --yes || true
-          gh release create najnowsza EuroFootball-Manager.apk \
+          gh release delete najnowsza --cleanup-tag --yes -R "$GITHUB_REPOSITORY" || true
+          gh release create najnowsza EuroFootball-Manager.apk -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Najnowsza wersja ($(date -u +%Y-%m-%d), ${GITHUB_SHA::7})" \
             --notes "APK zbudowany automatycznie z gałęzi main. Pobierz EuroFootball-Manager.apk na telefonie i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł)."
@@ -67,9 +65,3 @@ jobs:
       - name: Test przepływu ekranów
         timeout-minutes: 25
         run: ./gradlew :app:testDebugUnitTest --no-daemon
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: raport-testow-ui
-          path: app/build/reports/tests/testDebugUnitTest/
-          if-no-files-found: ignore
