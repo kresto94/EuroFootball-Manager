@@ -37,7 +37,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 43. Menedżerowie AI: kara językowa uproszczona (stałe 90%, bez nauki języka), odpraw w przerwie AI nie robi.
 44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 45. Sparingi zimowe przydziela gra; gracz nie umawia sam rywali ani terminów i nie ma obozów przygotowawczych.
-46. GitHub Actions nie uruchamia budowania od 21.12 (komunikat GitHuba: nieudana płatność albo limit wydatków na koncie). APK budowany lokalnie i wgrywany ręcznie do Releases; test przepływu ekranów (Robolectric) od tej pory nie był uruchamiany.
+46. GitHub Actions nie uruchamia budowania od 21.12 (komunikat GitHuba: nieudana płatność albo limit wydatków na koncie). Releases → Najnowsza wersja zostaje na commicie 5b8a34b (sesja Claude nie może edytować wydań); nowsze APK budowane lokalnie. Test przepływu ekranów (Robolectric) od tej pory nie był uruchamiany.
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie w klubach AI sprawdzone testami silnika i kompilacją – nie na telefonie. Kluby AI nie przekwalifikowują zawodników.
 40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 
