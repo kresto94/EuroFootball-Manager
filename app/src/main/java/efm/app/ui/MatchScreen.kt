@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
@@ -372,7 +374,30 @@ private fun contrasting(home: Color, away: Color): Color {
 
 private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
 
+/** Przybliżenie w powtórce gola: płynny najazd na piłkę (×1,9) w fazie zwolnionego tempa. */
 private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, awayColor: Color) {
+    val target = if (s.replayZoom) 1.9f else 1f
+    s.zoomLevel += (target - s.zoomLevel) * 0.08f
+    if (abs(s.zoomLevel - target) < 0.005f) s.zoomLevel = target
+    val z = s.zoomLevel
+    val cur = s.current
+    if (z <= 1.001f || cur == null) { drawPitchCore(s, homeColor, awayColor); return }
+    val vertical = size.height > size.width
+    val lenPx = if (vertical) size.height else size.width
+    val widPx = if (vertical) size.width else size.height
+    val scale = min(lenPx / (L + 2 * MARGIN), widPx / (W + 2 * MARGIN))
+    val offL = (lenPx - L * scale) / 2
+    val offW = (widPx - W * scale) / 2
+    val ball = if (vertical) Offset(offW + cur.by * scale, offL + (L - cur.bx) * scale) else Offset(offL + cur.bx * scale, offW + cur.by * scale)
+    // Piłka przesuwa się ku środkowi ekranu proporcjonalnie do przybliżenia.
+    val t = (z - 1f) / 0.9f
+    val shift = (center - ball) * t
+    clipRect {
+        withTransform({ translate(shift.x, shift.y); scale(z, z, pivot = ball) }) { drawPitchCore(s, homeColor, awayColor) }
+    }
+}
+
+private fun DrawScope.drawPitchCore(s: LiveSession, homeColor: Color, awayColor: Color) {
     val vertical = size.height > size.width
     val lenPx = if (vertical) size.height else size.width
     val widPx = if (vertical) size.width else size.height

@@ -318,6 +318,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
     }
 
     private fun callUps(today: LocalDate, size: Int, euroOnly: Boolean = false) {
+        if (!euroOnly) { _spared = null; _spareAsked = null; _clubRequests = null; _ignored = null; _assistantSubs = null }
         val byNation = nationals()
         for (t in teams.values) {
             if (euroOnly && t.code !in euroQualified) continue
@@ -332,6 +333,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
                 userCallups = null
                 game.inbox.post(today, MessageType.NATIONAL, "Powołania: ${t.callups.size} zawodników",
                     t.callups.mapNotNull { world.playerOrNull(it) }.joinToString { "${it.name} (${it.mainPosition})" })
+                clubRequests(t, today)
             }
             // Zawodnicy klubu gracza powołani do kadr – informacja dla menedżera klubu.
             val user = game.userClubId
@@ -362,6 +364,90 @@ class National(private val game: Game, private val engine: MatchEngine, private 
     }
 
     /**
+     * Kluby AI reagują na powołania gracza-selekcjonera: o zmęczonego (kondycja < 80%), weterana (33+) albo zawodnika
+     * po niedawnym urazie klub prosi, by nie grał po 60 minut. Prośba zignorowana = skarga do federacji (−1 zaufania).
+     */
+    private fun clubRequests(t: NationalTeam, today: LocalDate) {
+        val rng = Random(world.seed * 31L + today.toEpochDay())
+        for (p in t.callups.mapNotNull { world.playerOrNull(it) }) {
+            if (p.clubId < 0 || p.clubId == game.userClubId) continue
+            val reason = when {
+                p.condition < 0.8 -> "zmęczony (kondycja ${(p.condition * 100).roundToInt()}%)"
+                p.age >= 33 -> "${p.age} lat, klub chce go oszczędzać"
+                p.injuryDays > 0 -> "jeszcze leczy uraz"
+                else -> continue
+            }
+            if (rng.nextDouble() > 0.6) continue
+            val map = _clubRequests ?: HashMap<Int, Int>().also { _clubRequests = it }
+            map[p.id] = p.clubId
+            game.inbox.post(today, MessageType.NATIONAL, "${world.club(p.clubId).name} prosi o oszczędzanie: ${p.name}",
+                "Powód: $reason. Klub prosi, by zawodnik nie grał po 60 minut w tym oknie. Zignorowanie prośby to skarga do federacji.")
+        }
+    }
+
+    /** Po meczu kadry gracza: zawodnik z prośbą klubu, który grał 60+ minut, wywołuje skargę (raz na okno). */
+    private fun checkClubRequests(lines: List<efm.sim.PlayerRating>) {
+        val req = _clubRequests ?: return
+        for (pr in lines) {
+            val clubId = req[pr.playerId] ?: continue
+            if (pr.minutes < 60) continue
+            val ign = _ignored ?: HashSet<Int>().also { _ignored = it }
+            if (!ign.add(pr.playerId)) continue
+            val p = world.playerOrNull(pr.playerId) ?: continue
+            federation(-1.0, "${world.club(clubId).name} skarży się do federacji: ${p.name} zagrał ${pr.minutes} min mimo prośby klubu")
+        }
+    }
+
+    /**
+     * Prośba klubu gracza do selekcjonera AI o oszczędzanie powołanego zawodnika (raz na zawodnika w oknie).
+     * Zgoda częstsza przed meczem towarzyskim, przy zmęczeniu i u menedżera z wyższą reputacją; po zgodzie zawodnik siedzi na ławce.
+     */
+    fun askToSpare(playerId: Int): String {
+        val p = world.playerOrNull(playerId) ?: return "Nie ma takiego zawodnika."
+        if (p.clubId != game.userClubId) return "To nie jest zawodnik twojego klubu."
+        val t = teams[p.nationality]
+        if (t == null || playerId !in t.callups) return "${p.name} nie jest powołany do reprezentacji."
+        if (t.code == userTeam) return "To twoja reprezentacja – decydujesz sam."
+        if (playerId in spared) return "Selekcjoner już się zgodził."
+        val asked = _spareAsked ?: HashSet<Int>().also { _spareAsked = it }
+        if (!asked.add(playerId)) return "Już prosiłeś w tym oknie."
+        val next = fixtures.filter { !it.played && it.involves(t.code) && !it.date.isBefore(game.date) }.minByOrNull { it.date }
+        val rep = game.career.rep(world.club(p.clubId).countryCode)
+        val chance = (0.25 + (if (next?.comp == NtComp.FRIENDLY) 0.3 else 0.0) + (if (p.condition < 0.8) 0.2 else 0.0) + rep / 400.0)
+            .coerceIn(0.05, 0.9)
+        val ok = Random(world.seed * 17L + playerId * 3L + game.date.toEpochDay()).nextDouble() < chance
+        val coach = manager(t.code)?.name ?: "Selekcjoner"
+        return if (ok) {
+            (_spared ?: HashSet<Int>().also { _spared = it }) += playerId
+            "$coach się zgadza: ${p.name} zacznie na ławce."
+        } else "$coach odmawia: ${p.name} jest mu potrzebny."
+    }
+
+    /**
+     * Zmiana w kadrze gracza w trakcie okna: można wymienić kontuzjowanego albo dowołanego przez asystenta
+     * na zdrowego rodaka spoza kadry.
+     */
+    fun userReplace(outId: Int, inId: Int): String? {
+        val code = userTeam ?: return "Nie prowadzisz reprezentacji."
+        val t = team(code)
+        if (outId !in t.callups) return "Tego zawodnika nie ma w kadrze."
+        val out = world.player(outId)
+        if (out.injuryDays == 0 && outId !in assistantSubs) return "Wymienić można tylko kontuzjowanego albo dowołanego przez asystenta."
+        val sub = world.playerOrNull(inId) ?: return "Nie ma takiego zawodnika."
+        if (sub.nationality != code || sub.retired || sub.age < 17) return "${sub.name} nie może grać w tej reprezentacji."
+        if (inId in t.callups) return "${sub.name} już jest w kadrze."
+        if (sub.injuryDays > 0) return "${sub.name} jest kontuzjowany."
+        t.callups.remove(outId)
+        t.callups += inId
+        _assistantSubs?.remove(outId)
+        if (out.injuryDays == 0) out.morale = (out.morale - 0.2).coerceAtLeast(1.0)
+        sub.morale = (sub.morale + if (sub.caps == 0) 0.6 else 0.3).coerceAtMost(7.0)
+        userLineup = userLineup?.map { if (it == outId) inId else it }
+        userBench = userBench?.filter { it != outId }
+        return null
+    }
+
+    /**
      * Dowołanie: zawodnik z urazem wykluczającym go z reszty okna wypada z kadry, a na jego miejsce
      * przychodzi najlepszy zdrowy rodak z tej samej formacji (w kadrze gracza dowołuje asystent).
      */
@@ -374,13 +460,34 @@ class National(private val game: Game, private val engine: MatchEngine, private 
                 it.mainPosition.line == p.mainPosition.line }
             .maxByOrNull { it.ca } ?: return
         t.callups += sub.id
-        if (t.code == userTeam) game.inbox.post(date, MessageType.NATIONAL, "Dowołanie: ${sub.name} za ${p.name}",
-            "${p.name} ma uraz na ${p.injuryDays} dni. Asystent dowołał ${sub.name} (${sub.mainPosition.label}, ${sub.ca}).")
+        if (t.code == userTeam) {
+            (_assistantSubs ?: HashSet<Int>().also { _assistantSubs = it }) += sub.id
+            game.inbox.post(date, MessageType.NATIONAL, "Dowołanie: ${sub.name} za ${p.name}",
+                "${p.name} ma uraz na ${p.injuryDays} dni. Asystent dowołał ${sub.name} (${sub.mainPosition.label}, ${sub.ca}). " +
+                    "Możesz go zamienić w zakładce Rozgrywki → Reprezentacje.")
+        }
         else if (sub.clubId >= 0 && sub.clubId == game.userClubId) game.inbox.post(date, MessageType.NATIONAL,
             "${sub.name} dowołany do reprezentacji ${world.countries.getValue(t.code).name}", "Za kontuzjowanego ${p.name}.")
     }
 
     // ---------- Selekcjoner gracza: powołania, skład, odprawy ----------
+
+    // ---------- Reakcje klubów i prośby o oszczędzanie (pola nullowalne: zapisy sprzed tej zmiany) ----------
+
+    /** Zawodnicy, których selekcjoner AI zgodził się oszczędzać w bieżącym oknie (na prośbę klubu gracza): tylko ławka. */
+    private var _spared: HashSet<Int>? = null
+    /** Zawodnicy, o których klub gracza już prosił w bieżącym oknie. */
+    private var _spareAsked: HashSet<Int>? = null
+    /** Prośby klubów AI do selekcjonera-gracza: zawodnik → klub (bieżące okno). */
+    private var _clubRequests: HashMap<Int, Int>? = null
+    /** Prośby, które gracz zignorował (zawodnik grał co najmniej 60 minut): skarga już złożona. */
+    private var _ignored: HashSet<Int>? = null
+    /** Zawodnicy dowołani przez asystenta w bieżącym oknie (gracz może ich zamienić). */
+    private var _assistantSubs: HashSet<Int>? = null
+
+    val spared: Set<Int> get() = _spared.orEmpty()
+    val clubRequests: Map<Int, Int> get() = _clubRequests.orEmpty()
+    val assistantSubs: Set<Int> get() = _assistantSubs.orEmpty()
 
     /** Ostatnie powołania gracza: podpowiedź na kolejne okno. Pole nullowalne: zapisy sprzed etapu 4. */
     private var _lastUserCallups: ArrayList<Int>? = null
@@ -533,7 +640,11 @@ class National(private val game: Game, private val engine: MatchEngine, private 
             val eleven = SquadSelector.bestEleven(first, formation)
             return TeamSheet(name, eleven, formation, instructions = userInstructions, bench = SquadSelector.bench(pool, eleven))
         }
-        val eleven = SquadSelector.bestEleven(first, Game.FORMATION)
+        // Zawodnicy oszczędzani na prośbę klubu gracza zaczynają na ławce (o ile jest kim ich zastąpić).
+        val sp = _spared
+        val starters = if (sp.isNullOrEmpty()) first else first.filter { it.id !in sp }
+            .takeIf { it.size >= 11 && it.any { p -> p.mainPosition == Position.GK } } ?: first
+        val eleven = SquadSelector.bestEleven(starters, Game.FORMATION)
         return TeamSheet(name, eleven, Game.FORMATION, bench = SquadSelector.bench(pool, eleven))
     }
 
@@ -578,6 +689,7 @@ class National(private val game: Game, private val engine: MatchEngine, private 
         }
         groupOf(f)?.record(f.home, f.away, f.homeGoals, f.awayGoals)
         if (isUser) {
+            checkClubRequests(r.ratings)
             userSheet = null
             prematchTalkFactor = null
             prematchTalkReaction = null

@@ -88,6 +88,10 @@ class LiveSession(
     @Volatile var replayLabel: String? = null
     /** Obsada slotów odtwarzanego klipu (null = na żywo). */
     @Volatile var replaySlots: List<SlotInfo>? = null
+    /** Powtórka gola w zwolnionym tempie: widok przybliża się na piłkę. */
+    @Volatile var replayZoom = false
+    /** Bieżące przybliżenie widoku (płynnie dochodzi do celu; ustawia rysowanie). */
+    var zoomLevel = 1f
         private set
     /** Gracz pomija bieżący klip. */
     @Volatile var skipClip = false
@@ -200,6 +204,7 @@ class LiveSession(
             if (skipClip || instant) break
             // Powtórka gola: ostatnie 4 s przed końcem klipu (strzał i gol) w zwolnionym tempie (½ prędkości).
             val slow = prefix == "Powtórka" && clip.goal && f.second >= end - 4.5
+            replayZoom = slow
             val stepNanos = (100_000_000L / (if (slow) speed * 0.5 else speed)).toLong()
             val now = System.nanoTime()
             val shown = f.at(now)
@@ -209,6 +214,7 @@ class LiveSession(
             Thread.sleep(stepNanos / 1_000_000L, (stepNanos % 1_000_000L).toInt())
         }
         replaySlots = null
+        replayZoom = false
         replayLabel = null
         skipClip = false
         lastLive?.let { previous = it.at(System.nanoTime()); current = previous }

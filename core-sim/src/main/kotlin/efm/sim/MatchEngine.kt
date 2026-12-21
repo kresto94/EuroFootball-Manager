@@ -349,6 +349,7 @@ internal class Sim(
 
     private fun halfTime() {
         emit(EventType.HALF_TIME, -1, null, "Przerwa. ${stats[0].goals}:${stats[1].goals}")
+        for (t in 0..1) sheets[t].halftimeTalk?.let { teamTalk(t, it(stats[t].goals, stats[1 - t].goals)) }
         for (i in 0 until n) condition[i] = min(1.0, condition[i] + 0.05)
         handleStoppage(halfTime = true)
         kickoff(1)

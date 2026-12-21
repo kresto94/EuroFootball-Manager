@@ -18,9 +18,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 ## Uproszczenia w symulacji
 
-16. Odprawa w przerwie działa tylko w meczu oglądanym na żywo (przy „Wynik od razu” jest tylko odprawa przed meczem).
 
-24. Reprezentacja: powołania nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika); dowołania w kadrze gracza robi tylko asystent.
 34. Nawyki z generatora podnoszą liczbę goli o ok. 6% (2,54 → 2,70 na mecz w 300 meczach Ekstraklasy) i strzałów o ok. 9%; sprawdzone na jednym ziarnie.
 35. Test silnika „lepszy menedżer zmienia wynik” jest wrażliwy na każdą zmianę silnika (±2% siły na 40 meczach) – może losowo nie przejść po kolejnych zmianach.
 
@@ -28,16 +26,15 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
-27. Powtórki: jest zwolnione tempo ostatnich 4,5 s gola i ustawienie z chwili akcji; nie ma przybliżenia (zoom) na akcję.
-28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania). Dotyczy też instrukcji kadry (nastawienie, pressing) i zwolnionego tempa powtórek.
+28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania). Dotyczy też instrukcji kadry (nastawienie, pressing) oraz zwolnionego tempa i przybliżenia w powtórkach.
 
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
 36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
 39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
-43. Menedżerowie AI: kara językowa uproszczona (stałe 90%, bez nauki języka), odpraw w przerwie AI nie robi.
+43. Menedżerowie AI: kara językowa uproszczona (stałe 90%, bez nauki języka). Reprezentacje AI nie robią odpraw w przerwie.
 44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 45. Sparingi zimowe przydziela gra; gracz nie umawia sam rywali ani terminów i nie ma obozów przygotowawczych.
-46. GitHub Actions nie uruchamia budowania od 21.12 (komunikat GitHuba: nieudana płatność albo limit wydatków na koncie). Releases → Najnowsza wersja zostaje na commicie 5b8a34b (sesja Claude nie może edytować wydań); nowsze APK budowane lokalnie. Test przepływu ekranów (Robolectric) od tej pory nie był uruchamiany.
+47. Reprezentacja: prośby klubów i zamiany w kadrze sprawdzone testami silnika i kompilacją, nie na telefonie. Skarga klubu kosztuje tylko zaufanie federacji (bez wpływu na relacje z klubem, których gra nie modeluje).
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie w klubach AI sprawdzone testami silnika i kompilacją – nie na telefonie. Kluby AI nie przekwalifikowują zawodników.
 40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 

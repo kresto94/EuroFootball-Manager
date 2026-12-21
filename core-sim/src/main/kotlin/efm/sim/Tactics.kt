@@ -155,6 +155,11 @@ class TeamSheet(
     val talkFactor: Double = 1.0,
     /** Dyscyplina menedżera: mnożnik szansy na żółtą kartkę, ok. 0,8–1,2. */
     val cardFactor: Double = 1.0,
+    /**
+     * Odprawa w przerwie bez udziału gracza (asystent albo menedżer AI): z wyniku (gole własne, gole rywala)
+     * daje nowy mnożnik zamiast [talkFactor]. W meczu na żywo gracz może ją nadpisać własną odprawą.
+     */
+    val halftimeTalk: ((Int, Int) -> Double)? = null,
 ) {
     init { require(players.size == 11) }
 }

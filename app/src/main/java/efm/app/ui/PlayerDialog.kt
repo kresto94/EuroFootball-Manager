@@ -98,6 +98,13 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                 if (p.status().isNotEmpty()) KeyValue("Dostępność", p.status(), Bad)
                                 KeyValue("Wartość", money(Economy.value(p, g.date)))
                                 if (p.caps > 0) KeyValue("Reprezentacja", "${p.caps} wyst., ${p.internationalGoals} goli")
+                                val ntCalled = own && g.national.teams[p.nationality]?.callups?.contains(p.id) == true && g.national.userTeam != p.nationality
+                                if (ntCalled) {
+                                    if (p.id in g.national.spared) Text("Powołany – selekcjoner zgodził się go oszczędzać.", style = MaterialTheme.typography.bodySmall, color = Good)
+                                    else androidx.compose.material3.OutlinedButton({ c.toast(g.national.askToSpare(p.id)); c.changed() }) {
+                                        Text("Poproś selekcjonera o oszczędzanie")
+                                    }
+                                }
                             }
                             SectionCard("Kontrakt") {
                                 val k = p.contract

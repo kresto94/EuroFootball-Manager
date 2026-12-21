@@ -1072,7 +1072,27 @@ class Game(
         world.manager(world.club(clubId))?.let { 1.0 - (it[efm.model.StaffAttr.DISCIPLINE] - 10) * 0.018 } ?: 1.0
 
     private fun managed(s: TeamSheet, clubId: Int, f: Fixture) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
-        managerFactor = managerFactor(clubId), talkFactor = if (clubId == userClubId) prematchTalkFactor ?: 1.0 else aiTalkFactor(f, clubId), cardFactor = cardFactor(clubId))
+        managerFactor = managerFactor(clubId), talkFactor = if (clubId == userClubId) prematchTalkFactor ?: 1.0 else aiTalkFactor(f, clubId), cardFactor = cardFactor(clubId),
+        halftimeTalk = halftimeBy(clubId, f))
+
+    /**
+     * Odprawa w przerwie bez gracza: menedżer AI, a w klubie gracza asystent (mecz bez oglądania na żywo; na żywo
+     * gracz może ją zastąpić własną). Trafność jak przed meczem: najlepsza odprawa z szansą 40% + 3% za punkt motywacji.
+     */
+    private fun halftimeBy(clubId: Int, f: Fixture): ((Int, Int) -> Double)? {
+        val user = clubId == userClubId
+        val m = (if (user) userManager else world.manager(world.club(clubId))) ?: return null
+        val motivation = m[efm.model.StaffAttr.MOTIVATION]
+        val eff = if (user) career.effectiveness() else aiEffectiveness(clubId)
+        val seed = world.seed * 104_723L + f.id * 31L + clubId
+        return { gf, ga ->
+            val rng = Random(seed)
+            val sit = TeamTalks.halftimeSituation(gf, ga)
+            val options = TeamTalk.entries.filter { it.halftime }
+            val talk = if (rng.nextDouble() < 0.4 + 0.03 * motivation) TeamTalks.bestFor(sit, options) else options.random(rng)
+            TeamTalks.evaluate(talk, sit, motivation, eff, rng).factor
+        }
+    }
 
     private fun motivation(): Int = userManager?.get(efm.model.StaffAttr.MOTIVATION) ?: 10
 

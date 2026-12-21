@@ -1,6 +1,8 @@
 package efm.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +31,7 @@ import efm.season.Fixture
 import efm.season.Game
 
 @Composable
-fun CompetitionsTab(g: Game, v: Int) {
+fun CompetitionsTab(c: efm.app.GameController, g: Game, v: Int) {
     var sub by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(selectedTabIndex = sub, edgePadding = 8.dp) {
@@ -39,7 +41,7 @@ fun CompetitionsTab(g: Game, v: Int) {
             0 -> TablePanel(g)
             1 -> FixturesPanel(g)
             2 -> CupsPanel(g)
-            3 -> NationalPanel(g)
+            3 -> NationalPanel(c, g)
         }
     }
 }
@@ -183,10 +185,43 @@ private fun CupsPanel(g: Game) {
 }
 
 @Composable
-private fun NationalPanel(g: Game) {
+private fun NationalPanel(c: efm.app.GameController, g: Game) {
     val nt = g.national
+    var replacing by androidx.compose.runtime.remember { mutableStateOf<efm.model.Player?>(null) }
     val ranking = nt.ranking()
     val mine = g.userManager?.nationalTeam
+    val out = replacing
+    if (mine != null && out != null) {
+        val inSquad = nt.team(mine).callups.toSet()
+        val cands = androidx.compose.runtime.remember(out.id) {
+            nt.callUpCandidates(mine, 300).filter { it.id !in inSquad && it.injuryDays == 0 }
+                .sortedWith(compareByDescending<efm.model.Player> { it.mainPosition.line == out.mainPosition.line }.thenByDescending { it.ca }).take(40)
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { replacing = null },
+            confirmButton = {},
+            dismissButton = { androidx.compose.material3.TextButton({ replacing = null }) { Text("Anuluj") } },
+            title = { Text("Za: ${out.name}") },
+            text = {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    items(cands, key = { it.id }) { p ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            val err = nt.userReplace(out.id, p.id)
+                            c.toast(err ?: "Dowołany: ${p.name} za ${out.name}")
+                            replacing = null
+                            c.changed()
+                        }.padding(vertical = 8.dp)) {
+                            Cell(p.mainPosition.label, 0.9f, color = MaterialTheme.colorScheme.secondary)
+                            Cell(p.name, 4f)
+                            Cell("${p.age} l.", 1f, end = true)
+                            Cell("${p.ca}", 0.9f, bold = true, end = true)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            },
+        )
+    }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         if (mine != null) {
             val name = g.world.countries[mine]?.name ?: mine
@@ -207,12 +242,18 @@ private fun NationalPanel(g: Game) {
             val squad = nt.squad(mine)
             if (squad.isNotEmpty()) {
                 item { Text("Kadra (${squad.size}) – powołania przed każdym oknem", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+                item { Text("Kontuzjowanego albo dowołanego przez asystenta możesz zamienić. Pomarańczowe: klub prosi o oszczędzanie (najwyżej 60 minut).",
+                    style = MaterialTheme.typography.bodySmall, color = Muted) }
                 items(squad.size) { i -> val p = squad[i]
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    val canSwap = p.injuryDays > 0 || p.id in nt.assistantSubs
+                    val request = p.id in nt.clubRequests
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                         Cell(p.mainPosition.label, 0.9f, color = MaterialTheme.colorScheme.secondary)
-                        Cell(p.name, 4f)
+                        Cell(p.name + (if (p.injuryDays > 0) " (uraz ${p.injuryDays} dni)" else "") + (if (p.id in nt.assistantSubs) " · dowołany" else ""),
+                            4f, color = if (request) Gold else Color.Unspecified)
                         Cell("${p.caps} wyst.", 1.4f, end = true)
                         Cell("${p.ca}", 0.9f, bold = true, end = true)
+                        if (canSwap) androidx.compose.material3.TextButton({ replacing = p }) { Text("Zamień") }
                     }
                 }
             }

@@ -74,7 +74,7 @@ fun HubScreen(c: GameController, g: Game, v: Int) {
             when (tab) {
                 Tab.DASH -> DashboardTab(c, g, v) { tab = it }
                 Tab.SQUAD -> SquadTab(c, g, v)
-                Tab.COMPETITIONS -> CompetitionsTab(g, v)
+                Tab.COMPETITIONS -> CompetitionsTab(c, g, v)
                 Tab.MARKET -> MarketTab(c, g, v)
                 Tab.CLUB -> ClubTab(c, g, v)
                 Tab.CAREER -> CareerTab(c, g, v)
