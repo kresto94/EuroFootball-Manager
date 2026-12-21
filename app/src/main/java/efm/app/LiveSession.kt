@@ -88,11 +88,12 @@ class LiveSession(
     @Volatile var replayLabel: String? = null
     /** Obsada slotów odtwarzanego klipu (null = na żywo). */
     @Volatile var replaySlots: List<SlotInfo>? = null
+        private set
     /** Powtórka gola w zwolnionym tempie: widok przybliża się na piłkę. */
     @Volatile var replayZoom = false
+        private set
     /** Bieżące przybliżenie widoku (płynnie dochodzi do celu; ustawia rysowanie). */
     var zoomLevel = 1f
-        private set
     /** Gracz pomija bieżący klip. */
     @Volatile var skipClip = false
     /** Klipy goli (do powtórek w trakcie i po meczu). */
