@@ -389,6 +389,11 @@ class National(private val game: Game, private val engine: MatchEngine, private 
     var userFormation: Formation
         get() = _userFormation ?: Game.FORMATION
         set(v) { _userFormation = v }
+    private var _userInstructions: efm.sim.TeamInstructions? = null
+    /** Nastawienie i pressing reprezentacji gracza (zapisy sprzed tej zmiany: domyślne). */
+    var userInstructions: efm.sim.TeamInstructions
+        get() = _userInstructions ?: efm.sim.TeamInstructions()
+        set(v) { _userInstructions = v }
     /** Skład reprezentacji ustawiony przez gracza (id w kolejności slotów) i ławka; null = asystent. */
     var userLineup: List<Int>? = null
         private set
@@ -522,11 +527,11 @@ class National(private val game: Game, private val engine: MatchEngine, private 
                     val eleven = chosen.map { it!! }
                     val bench = (userBench ?: emptyList()).mapNotNull { byId[it] }.filter { it.id !in used }.distinct().take(9).toMutableList()
                     if (bench.size < 9) bench += SquadSelector.bench(pool.filter { it !in bench && it.id !in used }, eleven, 9 - bench.size)
-                    return TeamSheet(name, eleven, formation, bench = bench)
+                    return TeamSheet(name, eleven, formation, instructions = userInstructions, bench = bench)
                 }
             }
             val eleven = SquadSelector.bestEleven(first, formation)
-            return TeamSheet(name, eleven, formation, bench = SquadSelector.bench(pool, eleven))
+            return TeamSheet(name, eleven, formation, instructions = userInstructions, bench = SquadSelector.bench(pool, eleven))
         }
         val eleven = SquadSelector.bestEleven(first, Game.FORMATION)
         return TeamSheet(name, eleven, Game.FORMATION, bench = SquadSelector.bench(pool, eleven))

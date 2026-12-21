@@ -20,7 +20,6 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 16. Odprawa w przerwie działa tylko w meczu oglądanym na żywo (przy „Wynik od razu” jest tylko odprawa przed meczem).
 
-23. Reprezentacja: gracz ustawia tylko formację i skład; instrukcji zespołowych i poleceń warunkowych dla kadry nie ma (gra z domyślnymi).
 24. Reprezentacja: powołania nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika); dowołania w kadrze gracza robi tylko asystent.
 29. Turnieje zimowe: kluby z krajów spoza trzech turniejów (np. Niemcy, Hiszpania, Anglia) nie grają zimą nic; kluby AI nie biorą też udziału w obozach ani sparingach.
 34. Nawyki z generatora podnoszą liczbę goli o ok. 6% (2,54 → 2,70 na mecz w 300 meczach Ekstraklasy) i strzałów o ok. 9%; sprawdzone na jednym ziarnie.
@@ -30,8 +29,8 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
-27. Powtórki: numery i obecność zawodników na boisku są z chwili oglądania, nie z chwili akcji (po zmianie w powtórce widać numer zmiennika); brak zwolnionego tempa i przybliżenia.
-28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania).
+27. Powtórki: jest zwolnione tempo ostatnich 4,5 s gola i ustawienie z chwili akcji; nie ma przybliżenia (zoom) na akcję.
+28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania). Dotyczy też instrukcji kadry (nastawienie, pressing) i zwolnionego tempa powtórek.
 
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
 36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.

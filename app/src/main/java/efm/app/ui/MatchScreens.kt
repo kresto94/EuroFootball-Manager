@@ -79,7 +79,7 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
 
     fun sheet(): TeamSheet? = when {
         state == null -> null
-        national -> TeamSheet(g.world.countries[nt.userTeam!!]?.name ?: nt.userTeam!!, state.eleven.toList(), formation, bench = state.bench.toList())
+        national -> TeamSheet(g.world.countries[nt.userTeam!!]?.name ?: nt.userTeam!!, state.eleven.toList(), formation, instructions = nt.userInstructions, bench = state.bench.toList())
         else -> TeamSheet(g.world.club(g.userClubId!!).name, state.eleven.toList(), formation, instructions = g.userInstructions, bench = state.bench.toList())
     }
 
@@ -112,6 +112,13 @@ fun PreMatchScreen(c: GameController, g: Game, s: Screen.PreMatch) {
                     }
                 } else Text("Odprawa: $said", style = MaterialTheme.typography.bodySmall)
                 ChipRow(Formation.ALL, Formation.ALL.firstOrNull { it.name == formation.name } ?: formation, { it.name }) { formation = it }
+                if (national) {
+                    // Reprezentacja: nastawienie i pressing (w klubie ustawia się je w zakładce Taktyka).
+                    var instr by remember { mutableStateOf(nt.userInstructions) }
+                    ChipRow((1..5).toList(), instr.mentality, { MENTALITY[it - 1] }) { instr = instr.copy(mentality = it); nt.userInstructions = instr }
+                    ChipRow(listOf(0.25, 0.5, 0.8), listOf(0.25, 0.5, 0.8).minBy { kotlin.math.abs(it - instr.pressing) },
+                        { when (it) { 0.25 -> "Niski pressing"; 0.5 -> "Średni pressing"; else -> "Wysoki pressing" } }) { instr = instr.copy(pressing = it); nt.userInstructions = instr }
+                }
                 LineupEditor(state!!, formation, manual, onReset = { if (national) nt.setUserLineup(null, null) else g.setUserLineup(null, null); manual = false; reload++ }, Modifier.weight(1f))
             } else Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

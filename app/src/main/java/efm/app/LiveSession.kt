@@ -40,7 +40,8 @@ class LiveSession(
     }
 
     /** Klip do powtórki: ramki od ok. 10 s przed zdarzeniem do ok. 2,5 s po nim. */
-    class Clip(val label: String, val minute: Int, val team: Int, val goal: Boolean, val frames: List<Frame>)
+    /** Klip akcji z obsadą slotów z chwili akcji (numery i obecność na boisku w powtórce). */
+    class Clip(val label: String, val minute: Int, val team: Int, val goal: Boolean, val frames: List<Frame>, val slots: List<SlotInfo> = emptyList())
 
     /** Stan slotu dla rysowania i listy zawodników. */
     data class SlotInfo(val playerId: Int, val number: Int, val name: String, val active: Boolean, val condition: Double)
@@ -85,6 +86,8 @@ class LiveSession(
         set(value) { field = value; reanchor = true }
     /** Trwa powtórka / klip: podpis do wyświetlenia; null = obraz na żywo. */
     @Volatile var replayLabel: String? = null
+    /** Obsada slotów odtwarzanego klipu (null = na żywo). */
+    @Volatile var replaySlots: List<SlotInfo>? = null
         private set
     /** Gracz pomija bieżący klip. */
     @Volatile var skipClip = false
@@ -189,11 +192,15 @@ class LiveSession(
     /** Odtwarza klip: publikuje ramki w tempie [speed] (sekundy gry na sekundę), potem wraca obraz na żywo. */
     private fun playClip(clip: Clip, speed: Double, prefix: String) {
         replayLabel = "$prefix · ${clip.minute}' ${clip.label}"
+        replaySlots = clip.slots.ifEmpty { null }
         skipClip = false
-        val stepNanos = (100_000_000L / speed).toLong()
+        val end = clip.frames.lastOrNull()?.second ?: 0.0
         var prev: Frame? = null
         for (f in clip.frames) {
             if (skipClip || instant) break
+            // Powtórka gola: ostatnie 4 s przed końcem klipu (strzał i gol) w zwolnionym tempie (½ prędkości).
+            val slow = prefix == "Powtórka" && clip.goal && f.second >= end - 4.5
+            val stepNanos = (100_000_000L / (if (slow) speed * 0.5 else speed)).toLong()
             val now = System.nanoTime()
             val shown = f.at(now)
             previous = prev ?: shown
@@ -201,6 +208,7 @@ class LiveSession(
             prev = shown
             Thread.sleep(stepNanos / 1_000_000L, (stepNanos % 1_000_000L).toInt())
         }
+        replaySlots = null
         replayLabel = null
         skipClip = false
         lastLive?.let { previous = it.at(System.nanoTime()); current = previous }
@@ -263,7 +271,10 @@ class LiveSession(
         for (p in done) {
             val frames = buffer.filter { it.second >= p.from && it.second <= p.to }
             if (frames.size < 5) continue
-            val clip = Clip(p.label, p.minute, p.team, p.goal, frames)
+            val clip = Clip(p.label, p.minute, p.team, p.goal, frames, (0 until 22).map { i ->
+                val pl = live.slotPlayer(i)
+                SlotInfo(pl.id, numbers[pl.id] ?: 0, pl.shortName, live.slotActive(i), live.condition(i))
+            })
             if (p.goal) goalClips = goalClips + clip
             if (highlights) readyHighlights.addLast(clip)
         }

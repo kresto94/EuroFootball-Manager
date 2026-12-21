@@ -417,7 +417,7 @@ private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, away
         ((now - cur.nanos).toFloat() / interval).coerceIn(0f, 1f)
     }
     fun lerp(a: Float, b: Float) = a + (b - a) * alpha
-    val slots = s.slots
+    val slots = s.replaySlots ?: s.slots
     val radius = max(1.15f * scale, 7.dp.toPx())
     numberPaint.textSize = radius * 1.1f
     for (i in 0 until 22) {
