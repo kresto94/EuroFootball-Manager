@@ -6,12 +6,12 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 ## Balans i ekonomia
 
-2. LaLiga nadal rośnie, choć wolniej: 49 → 64 → 58 → 67 → 76 mln € w 4 lata (przebieg z 21.12). Premier League po zmianie kosztów operacyjnych i płac klubów z nadwyżką: 91 → 93 → 101 → 107 → 109 mln € (wcześniej do 214).
-42. Championship: saldo 10,6 → 38,8 mln € w 4 lata (rzeczywiste kluby Championship tracą pieniądze).
+2. LaLiga nadal rośnie, choć wolniej: 49 → 64 → 58 → 67 → 76 mln € w 4 lata (przebieg z 21.12). Premier League po zmianie kosztów operacyjnych i płac klubów z nadwyżką: 91 → 93 → 101 → 107 → 109 mln € (wcześniej do 214). W kolejnym przebiegu (21.12, inne zmiany w AI) 91 → 74 → 85 → 101 → 146 mln € – rozrzut między przebiegami duży, do obserwacji.
+42. Championship: po podniesieniu docelowych płac w drugich ligach (zależnie od różnicy w pieniądzach z TV) saldo 10,6 → 21,9 → 15,7 → 22,7 → 16,3 mln € w 4 lata, 5 z 24 klubów na minusie (wcześniej do 38,8 mln €). Lepiej, ale realnie większość klubów Championship traci pieniądze.
 3. Saldo Ekstraklasy: w ostatnim przebiegu 1,8 → 5,1 → 4,9 → 4,2 → 3,4 mln € (stabilnie), wcześniej jeden klub doszedł do ok. 51 mln € – do obserwacji na kilku ziarnach.
-4. I liga: pensje 62–73% przychodu, w 4. roku 6 klubów z 18 na minusie (wcześniej 3–5) – do sprawdzenia, czy to nie za dużo.
+4. I liga: w 4. roku 7 klubów z 18 na minusie (przebieg z 21.12; wcześniej 3–6), saldo średnio 252 tys. € – do sprawdzenia, czy to nie za dużo.
 5. Poziom najwyższych lig powoli rośnie (Ekstraklasa 112 → 114, Premier League 143 → 147 w 4 lata; wcześniej 117 i 149 w 5 lat).
-38. Liczba juniorów (U19) rosła: 15,6 tys. → 21,4 tys. w 4 lata (średnio 12,4 na klub przy limicie 12). Kluby AI zwalniają teraz juniorów ponad limit po naborze – efekt do potwierdzenia długą symulacją.
+38. Juniorzy (U19): 15,6 tys. → 20,3 tys. w 4 lata, ale średnio 11,8 na klub, czyli poniżej limitu 12 (wcześniej 12,4). Wzrost to dochodzenie od 9 na klub na starcie do limitu – do obserwacji, czy się zatrzyma.
 7. Ekstraklasa: w jednym przebiegu ten sam klub zdobył 3 tytuły z rzędu (w innych 3–4 różnych mistrzów) – do obserwacji na kilku ziarnach.
 8. Prośby o transfer: ok. 6% seniorów, lekko rośnie (2,4 → 2,9 tys. w 3 lata) – do obserwacji w dłuższej symulacji.
 9. Pojedyncze atrybuty mają po normalizacji mały wpływ na wynik (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz).
@@ -37,6 +37,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 43. Menedżerowie AI: kara językowa uproszczona (stałe 90%, bez nauki języka), odpraw w przerwie AI nie robi.
 44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 45. Sparingi zimowe przydziela gra; gracz nie umawia sam rywali ani terminów i nie ma obozów przygotowawczych.
+46. GitHub Actions nie uruchamia budowania od 21.12 (komunikat GitHuba: nieudana płatność albo limit wydatków na koncie). APK budowany lokalnie i wgrywany ręcznie do Releases; test przepływu ekranów (Robolectric) od tej pory nie był uruchamiany.
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie w klubach AI sprawdzone testami silnika i kompilacją – nie na telefonie. Kluby AI nie przekwalifikowują zawodników.
 40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 

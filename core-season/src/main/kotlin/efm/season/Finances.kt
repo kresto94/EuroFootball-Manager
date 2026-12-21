@@ -372,7 +372,19 @@ class Finances(private val game: Game) {
      * (wyższe pensje przy nowych kontraktach i przedłużeniach), a ten, który płaci więcej, go obniża.
      * Zmiana najwyżej o −10% / +20% na sezon, poziom w granicach 0,75–1,8.
      */
-    fun wageTarget(club: Club) = when (world.league(club).level) { 1 -> 0.62; 2 -> 0.63; else -> 0.66 }
+    fun wageTarget(club: Club): Double {
+        val league = world.league(club)
+        return when (league.level) {
+            1 -> 0.62
+            // Drugi poziom: im większa różnica w pieniądzach z TV między ligami, tym mocniej kluby przepłacają w pogoni za awansem
+            // (Championship ok. 100% przychodu na pensje). Do +0,26 przy różnicy 150 mln € na klub.
+            2 -> {
+                val top = world.leaguesOf(league.countryCode).firstOrNull { it.level == 1 }?.let { tvPerClubYear(it) } ?: 0.0
+                0.63 + 0.26 * ((top - tvPerClubYear(league)) / 150_000_000.0).coerceIn(0.0, 1.0)
+            }
+            else -> 0.66
+        }
+    }
 
     /** Pensje zawodników ponad docelowym udziałem w średnim tygodniowym przychodzie. */
     fun overWageTarget(club: Club): Boolean =
