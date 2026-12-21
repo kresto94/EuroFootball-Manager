@@ -155,4 +155,27 @@ class CupTest {
         assertEquals(efm.model.COMP_DOMESTIC_CUP, game.compOf(cupFixture))
         assertEquals(1, star.ban(efm.model.COMP_LEAGUE))
     }
+
+    @Test
+    fun `gracz umawia sparing i rozgrywa go`() {
+        val w = WorldGenerator(7).generatePoland()
+        val game = Game(w, LocalDate.of(2026, 7, 1), parallel = false)
+        val club = w.leaguesOf("POL").first { it.level == 1 }.clubIds.first()
+        game.takeControl(club)
+        val dates = game.friendlyDates()
+        assertTrue(dates.isNotEmpty())
+        val d = dates.first()
+        val opps = game.friendlyOpponents(d)
+        assertTrue(opps.isNotEmpty() && club !in opps)
+        // Rywal o podobnej reputacji zawsze się zgadza.
+        val opp = opps.first { kotlin.math.abs(w.club(it).reputation - w.club(club).reputation) <= 10 }
+        assertTrue(game.arrangeFriendly(opp, d).startsWith("Umówiony"))
+        assertEquals(1, game.pendingUserFriendlies().size)
+        assertTrue(d !in game.friendlyDates())
+        assertTrue(game.arrangeFriendly(opp, d).contains("zajęty"))
+        val f = game.pendingUserFriendlies().single()
+        while (!game.date.isAfter(d)) game.advanceDay()
+        assertTrue(f.played)
+        assertTrue(game.pendingUserFriendlies().isEmpty())
+    }
 }

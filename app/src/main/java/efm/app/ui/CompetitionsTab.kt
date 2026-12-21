@@ -40,7 +40,7 @@ fun CompetitionsTab(c: efm.app.GameController, g: Game, v: Int) {
         when (sub) {
             0 -> TablePanel(g)
             1 -> FixturesPanel(g)
-            2 -> CupsPanel(g)
+            2 -> CupsPanel(c, g)
             3 -> NationalPanel(c, g)
         }
     }
@@ -155,14 +155,63 @@ private fun FixturesPanel(g: Game) {
 }
 
 @Composable
-private fun CupsPanel(g: Game) {
+private fun CupsPanel(c: efm.app.GameController, g: Game) {
     val user = g.userClubId
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    var pickedDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    if (arranging && user != null) {
+        val day = pickedDay?.let { java.time.LocalDate.ofEpochDay(it) }
+        val dates = androidx.compose.runtime.remember(g.date) { g.friendlyDates().take(24) }
+        val opps = androidx.compose.runtime.remember(day) { day?.let { g.friendlyOpponents(it) } ?: emptyList() }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { arranging = false; pickedDay = null },
+            confirmButton = {},
+            dismissButton = { androidx.compose.material3.TextButton({ if (day != null) pickedDay = null else arranging = false }) { Text(if (day != null) "Wstecz" else "Anuluj") } },
+            title = { Text(if (day == null) "Sparing: wybierz termin" else "Sparing ${day.short()}: wybierz rywala") },
+            text = {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
+                    if (day == null) {
+                        if (dates.isEmpty()) item { Text("Brak wolnych terminów w najbliższych 60 dniach.", color = Muted) }
+                        items(dates, key = { it.toEpochDay() }) { d ->
+                            Text("${d.short()} (${d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("pl"))})",
+                                Modifier.fillMaxWidth().clickable { pickedDay = d.toEpochDay() }.padding(vertical = 10.dp))
+                            HorizontalDivider()
+                        }
+                    } else {
+                        if (opps.isEmpty()) item { Text("Żaden klub nie jest wolny w tym terminie.", color = Muted) }
+                        items(opps, key = { it }) { id ->
+                            val cl = g.world.club(id)
+                            Row(Modifier.fillMaxWidth().clickable {
+                                c.toast(g.arrangeFriendly(id, day))
+                                arranging = false; pickedDay = null
+                                c.changed()
+                            }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Cell(cl.name, 4f)
+                                Cell(g.world.countries[cl.countryCode]?.name ?: cl.countryCode, 2f, color = Muted)
+                                Cell("rep. ${cl.reputation}", 1.4f, end = true)
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            },
+        )
+    }
     val country = user?.let { g.world.club(it).countryCode } ?: g.userManager?.nationality
     // 8 grup eliminacji regionalnych PP i sparingi zimowe pokazujemy tylko klubowi, który w nich gra.
     val cups = g.cups.filter { (it.countryCode == null || it.countryCode == country) &&
-        ((it.kind != efm.season.CupKind.REGIONAL && it.kind != efm.season.CupKind.FRIENDLY) || (user != null && it.fixtures.any { f -> f.involves(user) })) }
+        ((it.kind != efm.season.CupKind.REGIONAL && it.kind != efm.season.CupKind.FRIENDLY) || (user != null && it.fixtures.any { f -> f.involves(user) })) &&
+        it.name != Game.USER_FRIENDLIES }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("") }
+        if (user != null) item {
+            SectionCard("Sparingi") {
+                val pending = g.pendingUserFriendlies()
+                if (pending.isEmpty()) Text("Brak umówionych sparingów. Rywal zgadza się, gdy nie jest dużo bardziej znany (najwyżej 4 naraz).", color = Muted)
+                pending.forEach { FixtureRow(g, it, user, it.stage) }
+                androidx.compose.material3.OutlinedButton({ arranging = true }, enabled = pending.size < 4) { Text("Umów sparing") }
+            }
+        }
         items(cups, key = { it.id }) { cup ->
             SectionCard(cup.name) {
                 if (cup.winner >= 0) KeyValue("Zwycięzca", g.world.club(cup.winner).name, Gold)

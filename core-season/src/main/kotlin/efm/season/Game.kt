@@ -27,6 +27,7 @@ import efm.sim.TeamInstructions
 import efm.sim.TeamSheet
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -970,6 +971,64 @@ class Game(
         }
     }
 
+    // ---------- Sparingi umawiane przez gracza ----------
+
+    /** Dni zajęte przez klub (mecz ±1 dzień) w przedziale [from, to]. */
+    private fun busyDays(clubId: Int, from: LocalDate, to: LocalDate): Set<LocalDate> {
+        val out = HashSet<LocalDate>()
+        for (f in seasons.values.asSequence().flatMap { it.fixtures } + cups.asSequence().flatMap { it.fixtures }) {
+            if (f.played || !f.involves(clubId) || f.date.isBefore(from.minusDays(1)) || f.date.isAfter(to.plusDays(1))) continue
+            out += f.date.minusDays(1); out += f.date; out += f.date.plusDays(1)
+        }
+        return out
+    }
+
+    /** Wolne terminy na sparing klubu gracza: od 3 do 60 dni naprzód, bez dni okien reprezentacyjnych. */
+    fun friendlyDates(): List<LocalDate> {
+        val u = userClubId ?: return emptyList()
+        val from = date.plusDays(3); val to = date.plusDays(60)
+        val busy = busyDays(u, from, to)
+        val nt = national.fixtures.map { it.date }.toSet()
+        return generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.filter { it !in busy && it !in nt }.toList()
+    }
+
+    /** Kandydaci na rywala w dniu [d]: wolne kluby z dwóch najwyższych lig całej Europy, od najbliższej reputacji. */
+    fun friendlyOpponents(d: LocalDate, limit: Int = 30): List<Int> {
+        val u = userClubId ?: return emptyList()
+        val rep = world.club(u).reputation
+        // Jedno przejście po terminarzach: kluby grające w dniu d ±1.
+        val busy = HashSet<Int>()
+        for (f in seasons.values.asSequence().flatMap { it.fixtures } + cups.asSequence().flatMap { it.fixtures })
+            if (!f.played && abs(f.date.toEpochDay() - d.toEpochDay()) <= 1) { busy += f.home; busy += f.away }
+        return world.leagues.filter { it.level <= 2 }.flatMap { it.clubIds }.filter { it != u && it !in busy }
+            .sortedBy { abs(world.club(it).reputation - rep) }.take(limit)
+    }
+
+    /** Sparingi gracza jeszcze nierozegrane. */
+    fun pendingUserFriendlies(): List<Fixture> {
+        val u = userClubId ?: return emptyList()
+        return cups.filter { it.kind == CupKind.FRIENDLY }.flatMap { it.fixtures }.filter { !it.played && it.involves(u) }.sortedBy { it.date }
+    }
+
+    /**
+     * Propozycja sparingu: rywal zgadza się, gdy nie jest wyraźnie bardziej znany (do 10 pkt reputacji zawsze,
+     * potem szansa maleje o 4% na punkt). Najwyżej 4 umówione sparingi naraz; neutralny teren, bez biletów i zawieszeń.
+     */
+    fun arrangeFriendly(opponent: Int, d: LocalDate): String {
+        val u = userClubId ?: return "Nie prowadzisz klubu."
+        if (pendingUserFriendlies().size >= 4) return "Masz już 4 umówione sparingi."
+        if (d !in friendlyDates()) return "Ten termin jest zajęty."
+        if (d in busyDays(opponent, d, d)) return "${world.club(opponent).name} gra w tym terminie."
+        val gap = world.club(opponent).reputation - world.club(u).reputation
+        val chance = if (gap <= 10) 1.0 else (1.0 - (gap - 10) * 0.04).coerceAtLeast(0.0)
+        if (Random(world.seed * 53L + opponent * 7L + d.toEpochDay()).nextDouble() >= chance)
+            return "${world.club(opponent).name} odmawia: nie jest zainteresowany sparingiem."
+        val cup = cups.filterIsInstance<FriendlyCup>().firstOrNull { it.name == USER_FRIENDLIES && !it.finished }
+            ?: FriendlyCup(nextCupId(), USER_FRIENDLIES, d.year).also { registerCup(it) }
+        cup.add(this, d, u, opponent, cup.fixtures.size + 1)
+        return "Umówiony sparing: ${world.club(u).name} – ${world.club(opponent).name}, ${d}."
+    }
+
     /**
      * Sparingi zimowe: kluby dwóch najwyższych lig, które nie grają w turnieju zimowym, dostają do 3 meczów kontrolnych
      * (10–28 stycznia) z rywalami o podobnej reputacji, tylko w dni, w które oba kluby są wolne (±1 dzień).
@@ -1646,6 +1705,7 @@ class Game(
 
     companion object {
         /** Turnieje zimowe i kraje zapraszane (GDD). */
+        const val USER_FRIENDLIES = "Sparingi"
         val WINTER_TOURNAMENTS = listOf(
             "Puchar Bałtycki" to listOf("POL", "LTU", "LVA", "EST", "FIN", "SWE", "DEN", "BLR"),
             "Puchar Dunaju" to listOf("AUT", "HUN", "SVK", "CZE", "SRB", "CRO", "ROU", "BUL"),
