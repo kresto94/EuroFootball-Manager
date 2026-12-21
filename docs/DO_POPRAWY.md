@@ -11,7 +11,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 3. Saldo Ekstraklasy: w ostatnim przebiegu 1,8 → 5,1 → 4,9 → 4,2 → 3,4 mln € (stabilnie), wcześniej jeden klub doszedł do ok. 51 mln € – do obserwacji na kilku ziarnach.
 4. I liga: pensje 62–73% przychodu, w 4. roku 6 klubów z 18 na minusie (wcześniej 3–5) – do sprawdzenia, czy to nie za dużo.
 5. Poziom najwyższych lig powoli rośnie (Ekstraklasa 112 → 114, Premier League 143 → 147 w 4 lata; wcześniej 117 i 149 w 5 lat).
-38. Liczba juniorów (U19) w klubach rośnie: 15,6 tys. → 21,4 tys. w 4 lata, przy stałej liczbie seniorów (limit 12 na klub ogranicza wzrost) – do obserwacji.
+38. Liczba juniorów (U19) rosła: 15,6 tys. → 21,4 tys. w 4 lata (średnio 12,4 na klub przy limicie 12). Kluby AI zwalniają teraz juniorów ponad limit po naborze – efekt do potwierdzenia długą symulacją.
 7. Ekstraklasa: w jednym przebiegu ten sam klub zdobył 3 tytuły z rzędu (w innych 3–4 różnych mistrzów) – do obserwacji na kilku ziarnach.
 8. Prośby o transfer: ok. 6% seniorów, lekko rośnie (2,4 → 2,9 tys. w 3 lata) – do obserwacji w dłuższej symulacji.
 9. Pojedyncze atrybuty mają po normalizacji mały wpływ na wynik (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz).
@@ -21,7 +21,6 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 16. Odprawa w przerwie działa tylko w meczu oglądanym na żywo (przy „Wynik od razu” jest tylko odprawa przed meczem).
 
 24. Reprezentacja: powołania nie wywołują reakcji klubów (np. prośby o oszczędzanie zawodnika); dowołania w kadrze gracza robi tylko asystent.
-29. Turnieje zimowe: kluby z krajów spoza trzech turniejów (np. Niemcy, Hiszpania, Anglia) nie grają zimą nic; kluby AI nie biorą też udziału w obozach ani sparingach.
 34. Nawyki z generatora podnoszą liczbę goli o ok. 6% (2,54 → 2,70 na mecz w 300 meczach Ekstraklasy) i strzałów o ok. 9%; sprawdzone na jednym ziarnie.
 35. Test silnika „lepszy menedżer zmienia wynik” jest wrażliwy na każdą zmianę silnika (±2% siły na 40 meczach) – może losowo nie przejść po kolejnych zmianach.
 
@@ -37,6 +36,7 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
 43. Menedżerowie AI: kara językowa uproszczona (stałe 90%, bez nauki języka), odpraw w przerwie AI nie robi.
 44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
+45. Sparingi zimowe przydziela gra; gracz nie umawia sam rywali ani terminów i nie ma obozów przygotowawczych.
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie w klubach AI sprawdzone testami silnika i kompilacją – nie na telefonie. Kluby AI nie przekwalifikowują zawodników.
 40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
 

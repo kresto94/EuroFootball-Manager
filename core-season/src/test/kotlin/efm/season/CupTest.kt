@@ -63,8 +63,10 @@ class CupTest {
         var leagueSizes = emptyList<Int>()
         var nextPolishCup: KnockoutCup? = null
         val winterSeen = LinkedHashSet<WinterCup>()
+        val friendliesSeen = LinkedHashSet<FriendlyCup>()
         run(game, 364) { d ->
             winterSeen += game.cups.filterIsInstance<WinterCup>()
+            friendliesSeen += game.cups.filterIsInstance<FriendlyCup>()
             if (d == LocalDate.of(2026, 9, 20)) leagueSizes = game.europe.cups.map { it.leagueTeams.size }
             if (nextPolishCup == null) nextPolishCup = game.cups.filterIsInstance<KnockoutCup>()
                 .firstOrNull { it.kind == CupKind.DOMESTIC && it.countryCode == "POL" && it.year == 2027 }
@@ -79,6 +81,14 @@ class CupTest {
         assertTrue(winterClubs.none { it in inLeaguePhase })
         assertTrue(winter.all { it.finished && it.fixtures.all { f -> f.played && f.neutral } })
         assertTrue(winter.all { it.fixtures.all { f -> f.date.monthValue == 1 } })
+        // Sparingi zimowe: kluby spoza turniejów, najwyżej 3 mecze na klub, wszystkie rozegrane w styczniu, bez nowych zawieszeń.
+        val friendlies = friendliesSeen.single()
+        assertTrue(friendlies.fixtures.size > 300, "sparingów: ${friendlies.fixtures.size}")
+        assertTrue(friendlies.fixtures.all { it.played && it.date.monthValue == 1 && it.home !in winterClubs && it.away !in winterClubs })
+        val perClub = friendlies.fixtures.flatMap { listOf(it.home, it.away) }.groupingBy { it }.eachCount()
+        assertTrue(perClub.values.all { it in 1..3 })
+        assertTrue(game.cupHistory.none { it.kind == CupKind.FRIENDLY })
+        assertTrue(game.cups.none { it.kind == CupKind.FRIENDLY })
         // Eliminacje regionalne do Pucharu Polski: 8 grup, 8 zwycięzców i finalistów czeka na następny sezon.
         val regional = game.cupHistory.filter { it.kind == CupKind.REGIONAL }
         assertEquals(8, regional.size)

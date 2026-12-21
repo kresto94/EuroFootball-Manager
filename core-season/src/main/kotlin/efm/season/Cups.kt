@@ -17,6 +17,8 @@ enum class CupKind(val label: String, val european: Boolean, val importance: Dou
     REGIONAL("Eliminacje regionalne", false, 0.5),
     /** Zaproszeniowy turniej w przerwie zimowej (neutralny teren, bez punktów do rankingu). */
     WINTER("Turniej zimowy", false, 0.0),
+    /** Sparingi w przerwie zimowej (bez zwycięzcy, nagród i zawieszeń). Na końcu: zapis trzyma kolejność wartości. */
+    FRIENDLY("Sparingi", false, 0.0),
 }
 
 /** Dwumecz albo pojedynczy mecz pucharowy. Klub [a] jest gospodarzem pierwszego meczu. */
@@ -43,7 +45,7 @@ abstract class Cup(
         protected set
     var runnerUp = -1
         protected set
-    val finished: Boolean get() = winner >= 0
+    open val finished: Boolean get() = winner >= 0
     /** Bieżący etap (do raportów i wiadomości). */
     var stage = ""
         protected set
@@ -417,5 +419,23 @@ class WinterCup(
             stage = "Finał"
             finalTie = tie(game, a, b, "Finał", listOf(maxOf(finalDate, date.plusDays(1))), neutral = true)
         } else if (ft.decided) finish(game, ft)
+    }
+}
+
+/**
+ * Sparingi zimowe: kluby, które nie grają w turnieju zimowym, rozgrywają do 3 meczów kontrolnych
+ * z rywalami o podobnej reputacji (także zagranicznymi). Bez zwycięzcy, nagród, biletów i zawieszeń.
+ */
+class FriendlyCup(id: Int, name: String, year: Int) : Cup(id, CupKind.FRIENDLY, name, year, null) {
+    override val finished: Boolean get() = fixtures.all { it.played }
+
+    init { stage = "Sparingi" }
+
+    fun add(game: Game, date: LocalDate, home: Int, away: Int, no: Int) {
+        fixtures += Fixture(game.nextFixtureId(), -1, no, date, home, away, id, -1, neutral = true, stage = "Sparing $no")
+    }
+
+    override fun afterDay(game: Game, date: LocalDate, rng: Random) {
+        if (fixtures.all { it.played }) stage = "zakończone" else stage = "Sparingi"
     }
 }

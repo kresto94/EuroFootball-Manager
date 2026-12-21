@@ -88,6 +88,7 @@ class Lifecycle(private val game: Game) {
                 ids += p.id
                 report.intake++
             }
+            if (!isUser) trimYouth(club, report, today)
             if (isUser) {
                 game.openIntake(club.id, ids, today.plusDays(INTAKE_DAYS))
                 game.inbox.post(today, MessageType.ACADEMY, "Nabór do U19: wybierz z ${names.size} juniorów",
@@ -214,6 +215,26 @@ class Lifecycle(private val game: Game) {
                 game.market.release(p, today, compensation = false)
                 report.released++
             }
+        }
+    }
+
+    /**
+     * Powyżej limitu U19 AI zwalnia juniorów o najmniejszej wartości (CA×2 + PA), zostawiając
+     * co najmniej jednego bramkarza. Bez tego naboru (zawsze co najmniej 1 miejsce) liczba juniorów rosła z roku na rok.
+     */
+    fun trimYouth(club: Club, report: LifecycleReport?, today: LocalDate) {
+        if (club.id == game.userClubId) return
+        val youth = world.squad(club).filter { it.isYouth && it.loan == null }.toMutableList()
+        while (youth.size > U19_LIMIT) {
+            val gks = youth.count { it.mainPosition == Position.GK }
+            val worst = youth.sortedBy { it.ca * 2 + it.pa }
+                .firstOrNull { it.mainPosition != Position.GK || gks > 1 } ?: break
+            youth -= worst
+            // Wraca do amatorskiej piłki (jak odrzuceni z naboru): nie zasila rynku wolnych zawodników.
+            club.playerIds.remove(worst.id)
+            worst.clubId = -1; worst.contract = null; worst.retired = true
+            world.removePlayer(worst.id)
+            report?.let { it.released++ }
         }
     }
 

@@ -516,7 +516,7 @@ class Game(
         }
         market.aiDay(today, rng)
         if (today.monthValue == 7 && today.dayOfMonth == 1) europe.newSeason(today.year, rng)
-        if (today.monthValue == 1 && today.dayOfMonth == 2) createWinterCups(today.year, rng)
+        if (today.monthValue == 1 && today.dayOfMonth == 2) { createWinterCups(today.year, rng); createFriendlies(today.year, rng) }
 
         val count = HashMap<SimLevel, Int>()
         val fixtures = todaysFixtures(today)
@@ -769,6 +769,7 @@ class Game(
         !f.isCup -> 2
         cup(f.cupId).kind.european -> 0
         cup(f.cupId).kind == CupKind.WINTER -> 3
+        cup(f.cupId).kind == CupKind.FRIENDLY -> 4
         else -> 1
     }
 
@@ -805,6 +806,7 @@ class Game(
     }
 
     fun cupFinished(cup: Cup) {
+        if (cup.kind == CupKind.FRIENDLY) return
         cupHistory += CupResult(cup.year, cup.kind, cup.name, cup.countryCode, cup.winner, cup.runnerUp)
         if (cup.winner >= 0 && cup.winner == userClubId) career.cupWon("${cup.name} ${cup.year}", cup.kind.european, world.club(cup.winner).countryCode, cup.kind)
         when (cup.kind) {
@@ -968,6 +970,53 @@ class Game(
         }
     }
 
+    /**
+     * Sparingi zimowe: kluby dwóch najwyższych lig, które nie grają w turnieju zimowym, dostają do 3 meczów kontrolnych
+     * (10–28 stycznia) z rywalami o podobnej reputacji, tylko w dni, w które oba kluby są wolne (±1 dzień).
+     */
+    private fun createFriendlies(year: Int, rng: Random) {
+        val winter = cups.filter { it.kind == CupKind.WINTER && it.year == year - 1 }.flatMap { c -> c.fixtures.flatMap { listOf(it.home, it.away) } }.toSet()
+        val clubs = world.leagues.filter { it.level <= 2 }.flatMap { it.clubIds }.filter { it !in winter }
+        if (clubs.size < 2) return
+        val from = LocalDate.of(year, 1, 8); val to = LocalDate.of(year, 1, 28)
+        val busy = HashMap<Int, MutableSet<LocalDate>>()
+        fun mark(c: Int, d: LocalDate) { val s = busy.getOrPut(c) { HashSet() }; s += d.minusDays(1); s += d; s += d.plusDays(1) }
+        for (f in seasons.values.flatMap { it.fixtures } + cups.flatMap { it.fixtures })
+            if (!f.played && !f.date.isBefore(from.minusDays(1)) && !f.date.isAfter(to.plusDays(1))) { mark(f.home, f.date); mark(f.away, f.date) }
+        val cup = FriendlyCup(nextCupId(), "Sparingi zimowe", year - 1)
+        val days = generateSequence(LocalDate.of(year, 1, 10)) { it.plusDays(3) }.takeWhile { !it.isAfter(to) }.toList()
+        val met = HashSet<Long>()
+        val played = HashMap<Int, Int>()
+        for (round in 1..3) {
+            // Klucz losowany raz na klub (losowanie w komparatorze łamie kontrakt sortowania).
+            val key = clubs.associateWith { world.club(it).reputation + rng.nextDouble(-6.0, 6.0) }
+            val order = clubs.filter { (played[it] ?: 0) < 3 }.sortedByDescending { key.getValue(it) }
+            val left = order.toMutableList()
+            while (left.size >= 2) {
+                val a = left.removeAt(0)
+                val idx = (0 until minOf(6, left.size)).firstOrNull { i ->
+                    val b = left[i]
+                    val key = minOf(a, b).toLong() * 100_000 + maxOf(a, b)
+                    key !in met && days.any { d -> d !in busy[a].orEmpty() && d !in busy[b].orEmpty() }
+                } ?: continue
+                val b = left.removeAt(idx)
+                val d = days.first { d -> d !in busy[a].orEmpty() && d !in busy[b].orEmpty() }
+                met += minOf(a, b).toLong() * 100_000 + maxOf(a, b)
+                val (h, aw) = if (rng.nextBoolean()) a to b else b to a
+                cup.add(this, d, h, aw, round)
+                mark(a, d); mark(b, d)
+                played[a] = (played[a] ?: 0) + 1; played[b] = (played[b] ?: 0) + 1
+            }
+        }
+        if (cup.fixtures.isEmpty()) return
+        registerCup(cup)
+        userClubId?.let { u ->
+            val mine = cup.fixtures.filter { it.involves(u) }.sortedBy { it.date }
+            if (mine.isNotEmpty()) inbox.post(date, MessageType.CUP, "Sparingi zimowe: ${mine.size}",
+                mine.joinToString("\n") { "${it.date}: ${world.club(it.home).name} – ${world.club(it.away).name}" })
+        }
+    }
+
     /** Stadion w pucharach europejskich (GDD: Wymogi stadionu): bez spełnienia wymogów mecz na wynajętym obiekcie. */
     private fun euroVenueOk(club: efm.model.Club, cup: Cup, qualifying: Boolean): Boolean {
         val s = club.stadium
@@ -1119,7 +1168,8 @@ class Game(
     /** Rozgrywki meczu dla zawieszeń: liga, puchar krajowy albo europejski. */
     fun compOf(f: Fixture): Int {
         if (f.cupId < 0) return efm.model.COMP_LEAGUE
-        return if (cupMap[f.cupId]?.kind?.european == true) efm.model.COMP_EUROPE else efm.model.COMP_DOMESTIC_CUP
+        val kind = cupMap[f.cupId]?.kind
+        return if (kind == CupKind.FRIENDLY) efm.model.COMP_FRIENDLY else if (kind?.european == true) efm.model.COMP_EUROPE else efm.model.COMP_DOMESTIC_CUP
     }
 
     /** Rozgrywki najbliższego meczu klubu gracza (dla składu na ekranie przedmeczowym i w Kadrze). */

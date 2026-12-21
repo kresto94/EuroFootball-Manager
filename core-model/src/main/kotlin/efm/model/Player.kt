@@ -147,6 +147,7 @@ class Player(
     fun ban(comp: Int): Int = if (comp == COMP_LEAGUE) suspendedMatches else _cupBans?.getOrNull(comp - 1) ?: 0
 
     fun addBan(comp: Int, matches: Int) {
+        if (comp == COMP_FRIENDLY) return
         if (comp == COMP_LEAGUE) { suspendedMatches = (suspendedMatches + matches).coerceAtLeast(0); return }
         val b = _cupBans ?: IntArray(2).also { _cupBans = it }
         b[comp - 1] = (b[comp - 1] + matches).coerceAtLeast(0)
@@ -172,3 +173,5 @@ class Player(
 const val COMP_LEAGUE = 0
 const val COMP_DOMESTIC_CUP = 1
 const val COMP_EUROPE = 2
+/** Sparingi: kartki bez zawieszeń, zawieszenia z innych rozgrywek nie obowiązują. */
+const val COMP_FRIENDLY = 3

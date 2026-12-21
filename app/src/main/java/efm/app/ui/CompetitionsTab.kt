@@ -156,9 +156,9 @@ private fun FixturesPanel(g: Game) {
 private fun CupsPanel(g: Game) {
     val user = g.userClubId
     val country = user?.let { g.world.club(it).countryCode } ?: g.userManager?.nationality
-    // 8 grup eliminacji regionalnych PP pokazujemy tylko klubowi, który w nich gra.
+    // 8 grup eliminacji regionalnych PP i sparingi zimowe pokazujemy tylko klubowi, który w nich gra.
     val cups = g.cups.filter { (it.countryCode == null || it.countryCode == country) &&
-        (it.kind != efm.season.CupKind.REGIONAL || (user != null && it.fixtures.any { f -> f.involves(user) })) }
+        ((it.kind != efm.season.CupKind.REGIONAL && it.kind != efm.season.CupKind.FRIENDLY) || (user != null && it.fixtures.any { f -> f.involves(user) })) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("") }
         items(cups, key = { it.id }) { cup ->
