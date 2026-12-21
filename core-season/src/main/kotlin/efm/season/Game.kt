@@ -506,6 +506,7 @@ class Game(
             staffMarket.rollover(rng)
             career.rollover(rng)
             morale.aiRoles()
+            mentoring.aiSeason(rng)
         }
         if (today.dayOfMonth == 1 && (today.monthValue == 1 || today.monthValue == 7)) market.warnExpiring(today)
         userClubId?.let { u ->

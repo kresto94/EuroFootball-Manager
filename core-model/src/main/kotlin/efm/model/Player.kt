@@ -125,6 +125,9 @@ class Player(
     /** Nawyk w nauce: ordinal + 1 (0 = żaden, bo stare zapisy mają tu 0) i tygodnie do końca nauki. */
     var learningHabit: Int = 0
     var habitWeeks: Int = 0
+    /** Przekwalifikowanie: pozycja docelowa jako ordinal + 1 (0 = brak; stare zapisy mają 0). */
+    var retrainTo: Int = 0
+    val retrainPosition: Position? get() = if (retrainTo > 0) Position.entries.getOrNull(retrainTo - 1) else null
 
     fun has(h: Habit): Boolean = habits and h.bit != 0
     val habitList: List<Habit> get() = Habit.entries.filter { has(it) }

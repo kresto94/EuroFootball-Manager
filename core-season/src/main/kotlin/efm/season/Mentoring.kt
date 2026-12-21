@@ -4,6 +4,7 @@ import efm.model.Attr
 import efm.model.Habit
 import efm.model.Hidden
 import efm.model.Player
+import efm.model.Position
 import kotlin.random.Random
 
 /** Grupa mentorska: doświadczony zawodnik i 1–4 młodszych z tego samego klubu. */
@@ -85,10 +86,81 @@ class MentoringSystem(private val game: Game) {
 
     fun forgetHabit(p: Player, h: Habit) { p.habits = p.habits and h.bit.inv() }
 
+    // ---------- Przekwalifikowanie (GDD: 3–9 miesięcy) ----------
+
+    /** Tygodnie od obcej (0) do naturalnej (20) znajomości pozycji: 3–9 miesięcy. */
+    fun retrainWeeks(p: Player, to: Position): Int {
+        val sameLine = to.line == p.mainPosition.line
+        var w = if (sameLine) 18.0 else 30.0
+        if (p.age <= 21) w *= 0.75 else if (p.age >= 30) w *= 1.3
+        w *= 1.15 - p[Hidden.PROFESSIONALISM] * 0.015
+        return w.toInt().coerceIn(13, 39)
+    }
+
+    /** Ile tygodni zostało do naturalnej znajomości pozycji (szacunek). */
+    fun retrainLeft(p: Player): Int {
+        val to = p.retrainPosition ?: return 0
+        return ((20 - p.familiarity(to)) * retrainWeeks(p, to) / 20.0).toInt().coerceAtLeast(1)
+    }
+
+    fun startRetrain(p: Player, to: Position): String? {
+        if (to == Position.GK || p.mainPosition == Position.GK) return "Bramkarza nie da się przekwalifikować na gracza z pola (i odwrotnie)."
+        if (p.familiarity(to) >= 20) return "${p.shortName} zna już tę pozycję."
+        p.retrainTo = to.ordinal + 1
+        return null
+    }
+
+    fun stopRetrain(p: Player) { p.retrainTo = 0 }
+
+    /** Klub AI: na początku sezonu ustawia grupy mentorskie (najbardziej wpływowy weteran + najzdolniejsza młodzież). */
+    fun aiSeason(rng: Random) {
+        val user = game.userClubId
+        groups.removeAll { g -> game.world.playerOrNull(g.mentorId)?.clubId != user }
+        for (club in game.world.clubs) {
+            if (club.id == user) continue
+            val squad = game.world.squad(club).filter { !it.retired && it.loan == null }
+            val mentors = squad.filter { canMentor(it) && it.age >= 27 && influence(it) >= 0.6 }.sortedByDescending { influence(it) }.take(2)
+            val taken = HashSet<Int>()
+            for (m in mentors) {
+                val mentees = squad.filter { it.id !in taken && it.id != m.id && canBeMentored(it, m) }
+                    .sortedByDescending { it.pa }.take(3)
+                if (mentees.isEmpty()) continue
+                groups += MentorGroup(m.id, ArrayList(mentees.map { it.id }))
+                mentees.forEach { taken += it.id }; taken += m.id
+            }
+            // Jeden młody zawodnik zaczyna czasem naukę nawyku typowego dla pozycji.
+            if (rng.nextDouble() < 0.3) {
+                val young = squad.filter { it.age <= 23 && it.habitInTraining == null && it.habitList.size < Habit.MAX }.maxByOrNull { it.pa }
+                val h = young?.let { y -> Habit.typicalFor(y.mainPosition).filter { !y.has(it) }.randomOrNull(rng) }
+                if (young != null && h != null) startHabit(young, h)
+            }
+        }
+        aiFormed = true
+    }
+
+    /** Czy kluby AI mają już grupy (zapisy sprzed tej zmiany mają false). */
+    var aiFormed: Boolean = false
+
     // ---------- Tydzień ----------
 
     fun week(rng: Random) {
         val user = game.userClubId
+        if (!aiFormed) aiSeason(rng)
+        // Przekwalifikowanie: znajomość pozycji rośnie tydzień po tygodniu.
+        for (p in game.world.players) {
+            val to = p.retrainPosition ?: continue
+            if (p.clubId < 0 || p.retired) { p.retrainTo = 0; continue }
+            val perWeek = 20.0 / retrainWeeks(p, to)
+            var gain = perWeek.toInt() + if (rng.nextDouble() < perWeek - perWeek.toInt()) 1 else 0
+            if (p.injuryDays > 7) gain = 0
+            val fam = (p.familiarity(to) + gain).coerceAtMost(20)
+            p.positionFamiliarity[to.ordinal] = fam
+            if (fam >= 20) {
+                p.retrainTo = 0
+                if (p.clubId == user) game.inbox.post(game.date, MessageType.TRAINING, "${p.shortName} zna już pozycję: ${to.label}",
+                    "Przekwalifikowanie zakończone: ${to.label} jest dla niego naturalną pozycją.")
+            }
+        }
         // Nauka nawyków (rozpoczyna ją gracz; zawodnik, który zmienił klub, kontynuuje).
         for (p in game.world.players) {
             val h = p.habitInTraining ?: continue

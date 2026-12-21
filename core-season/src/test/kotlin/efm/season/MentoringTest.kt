@@ -79,6 +79,53 @@ class MentoringTest {
     }
 
     @Test
+    fun `przekwalifikowanie podnosi znajomosc pozycji w 3 do 9 miesiecy`() {
+        val (game, club) = newGame()
+        val p = game.world.squad(game.world.club(club)).first { it.mainPosition == efm.model.Position.CB && it.age in 22..28 }
+        val to = efm.model.Position.DM
+        assertNotNull(game.mentoring.startRetrain(p, efm.model.Position.GK))
+        val before = p.familiarity(to)
+        val ratingBefore = efm.model.PositionRating.rating(p, to)
+        assertNull(game.mentoring.startRetrain(p, to))
+        // Zapis w trakcie przekwalifikowania.
+        val out = ByteArrayOutputStream(); SaveGame.write(game, out)
+        val loaded = SaveGame.read(ByteArrayInputStream(out.toByteArray())).also { it.afterLoad() }
+        val q = loaded.world.player(p.id)
+        assertEquals(to, q.retrainPosition)
+        val rng = Random(9)
+        var weeks = 0
+        while (q.retrainPosition != null && weeks < 60) { q.injuryDays = 0; loaded.mentoring.week(rng); weeks++ }
+        assertEquals(20, q.familiarity(to))
+        val expected = (20 - before) * loaded.mentoring.retrainWeeks(q, to) / 20
+        assertTrue(weeks in (expected * 0.6).toInt()..(expected * 1.5 + 2).toInt(), "$weeks tygodni, oczekiwano ok. $expected")
+        assertTrue(efm.model.PositionRating.rating(q, to) > ratingBefore)
+        assertTrue(loaded.inbox.messages.any { "zna już pozycję" in it.title })
+    }
+
+    @Test
+    fun `kluby AI tworza grupy mentorskie`() {
+        val (game, club) = newGame()
+        game.mentoring.aiSeason(Random(3))
+        val groups = game.mentoring.groups
+        val clubs = groups.map { game.world.player(it.mentorId).clubId }.toSet()
+        assertTrue(club !in clubs, "grupy gracza ustawia gracz")
+        assertTrue(clubs.size > game.world.clubs.size / 3, "grupy w ${clubs.size} z ${game.world.clubs.size} klubów")
+        val seen = HashSet<Int>()
+        for (g in groups) {
+            val m = game.world.player(g.mentorId)
+            assertTrue(seen.add(m.id))
+            for (id in g.menteeIds) {
+                assertTrue(seen.add(id), "zawodnik w dwóch grupach")
+                assertTrue(game.mentoring.canBeMentored(game.world.player(id), m))
+            }
+        }
+        // Kolejny sezon: grupy AI ustawiane od nowa, bez duplikatów.
+        val n = groups.size
+        game.mentoring.aiSeason(Random(4))
+        assertTrue(game.mentoring.groups.size in (n * 0.8).toInt()..(n * 1.2).toInt())
+    }
+
+    @Test
     fun `edytor nazw zmienia nazwe i pilnuje unikalnosci`() {
         val (game, club) = newGame()
         val other = game.world.clubs.first { it.id != club }

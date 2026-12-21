@@ -170,6 +170,27 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                     }
                                 }
                             }
+                            SectionCard("Pozycje") {
+                                androidx.compose.runtime.key(tick) {
+                                    fun level(f: Int) = when { f >= 20 -> "naturalna"; f >= 13 -> "przyzwoita"; f >= 6 -> "słaba"; else -> "obca" }
+                                    val known = efm.model.Position.entries.filter { p.familiarity(it) >= 6 }.sortedByDescending { p.familiarity(it) }
+                                    Text(known.joinToString { "${it.label}: ${level(p.familiarity(it))}" }, style = MaterialTheme.typography.bodySmall)
+                                    val to = p.retrainPosition
+                                    if (to != null) {
+                                        Text("Przekwalifikowanie na ${to.label}: ${level(p.familiarity(to))} (${p.familiarity(to)}/20), ok. ${g.mentoring.retrainLeft(p)} tyg. do końca",
+                                            color = MaterialTheme.colorScheme.secondary)
+                                        if (own) TextButton({ g.mentoring.stopRetrain(p); tick++; c.changed() }) { Text("Przerwij") }
+                                    } else if (own && p.mainPosition != efm.model.Position.GK) {
+                                        Text("Przekwalifikuj na (3–9 miesięcy, szybciej w tej samej formacji i u młodych):",
+                                            style = MaterialTheme.typography.bodySmall, color = Muted)
+                                        val options = efm.model.Position.entries.filter { it != efm.model.Position.GK && p.familiarity(it) < 20 }
+                                        ChipRow<efm.model.Position?>(options, null, { it?.let { o -> "${o.label} (${g.mentoring.retrainWeeks(p, o)} tyg.)" } ?: "" }) { o ->
+                                            if (o != null) g.mentoring.startRetrain(p, o)?.let { c.toast(it) }
+                                            tick++; c.changed()
+                                        }
+                                    }
+                                }
+                            }
                             Actions(c, g, p, own, onBid = { clubTalks = it }, onTalks = { playerTalks = it }, onRelease = { confirmRelease = true },
                                 onMorale = { moraleTalk = true }, onLoanOut = { loanOut = true }, onLoanIn = { loanIn = true }, onClose = onClose)
                         }
