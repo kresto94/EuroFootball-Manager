@@ -82,7 +82,8 @@ class CupTest {
         // Eliminacje regionalne do Pucharu Polski: 8 grup, 8 zwycięzców i finalistów czeka na następny sezon.
         val regional = game.cupHistory.filter { it.kind == CupKind.REGIONAL }
         assertEquals(8, regional.size)
-        assertTrue(regional.all { r -> w.league(w.club(r.winner)).level >= 4 })
+        // Zwycięzca grał w IV lidze lub niżej; po przełomie roku mógł awansować o szczebel.
+        assertTrue(regional.all { r -> w.league(w.club(r.winner)).level >= 3 })
         // Puchar Polski 2027/28: 10 klubów spoza trzech szczebli, prawie wszyscy z finałów eliminacji
         // (klub, który awansował do II ligi, gra już jako jej członek, a jego miejsce dostaje kolejny finalista).
         val pp = assertNotNull(nextPolishCup, "brak Pucharu Polski 2027")

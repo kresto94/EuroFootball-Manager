@@ -6,10 +6,10 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 ## Balans i ekonomia
 
-1. Salda w Premier League rosną (średnio 91 → 214 mln € w 4 lata, przebieg z 19.12). W rzeczywistości kluby Premier League łącznie tracą pieniądze.
-2. LaLiga rośnie podobnie (48 → 109 mln € w 4 lata).
+2. LaLiga nadal rośnie, choć wolniej: 49 → 64 → 58 → 67 → 76 mln € w 4 lata (przebieg z 21.12). Premier League po zmianie kosztów operacyjnych i płac klubów z nadwyżką: 91 → 93 → 101 → 107 → 109 mln € (wcześniej do 214).
+42. Championship: saldo 10,6 → 38,8 mln € w 4 lata (rzeczywiste kluby Championship tracą pieniądze).
 3. Saldo Ekstraklasy: w ostatnim przebiegu 1,8 → 5,1 → 4,9 → 4,2 → 3,4 mln € (stabilnie), wcześniej jeden klub doszedł do ok. 51 mln € – do obserwacji na kilku ziarnach.
-4. I liga: pensje 72–76% przychodu, 3–5 klubów z 18 na minusie (do sprawdzenia, czy to nie za dużo).
+4. I liga: pensje 62–73% przychodu, w 4. roku 6 klubów z 18 na minusie (wcześniej 3–5) – do sprawdzenia, czy to nie za dużo.
 5. Poziom najwyższych lig powoli rośnie (Ekstraklasa 112 → 114, Premier League 143 → 147 w 4 lata; wcześniej 117 i 149 w 5 lat).
 38. Liczba juniorów (U19) w klubach rośnie: 15,6 tys. → 21,4 tys. w 4 lata, przy stałej liczbie seniorów (limit 12 na klub ogranicza wzrost) – do obserwacji.
 7. Ekstraklasa: w jednym przebiegu ten sam klub zdobył 3 tytuły z rzędu (w innych 3–4 różnych mistrzów) – do obserwacji na kilku ziarnach.

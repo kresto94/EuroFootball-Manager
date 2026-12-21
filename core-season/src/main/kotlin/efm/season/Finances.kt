@@ -138,9 +138,9 @@ class Finances(private val game: Game) {
 
     /**
      * Koszty operacyjne (administracja, podróże i organizacja, akademia, dział komercyjny, drużyna kobiet) jako część
-     * przychodu: 4% w małych klubach, do 14% w największych (w Premier League pozostałe koszty to ok. 30% przychodu).
+     * przychodu: 4% w małych klubach, do 18% w największych (w Premier League pozostałe koszty to ok. 30% przychodu).
      */
-    fun operationsShare(club: Club): Double = 0.04 + 0.10 * ((club.reputation - 40) / 60.0).coerceIn(0.0, 1.0)
+    fun operationsShare(club: Club): Double = 0.04 + 0.14 * ((club.reputation - 40) / 60.0).coerceIn(0.0, 1.0)
 
     /** Sponsorzy względem pozostałych przychodów: 0,25 (reputacja ≤ 40) do 0,55 (reputacja ≥ 90). */
     fun commercialRatio(rep: Int): Double = 0.25 + 0.3 * ((rep - 40) / 50.0).coerceIn(0.0, 1.0)
@@ -372,7 +372,7 @@ class Finances(private val game: Game) {
      * (wyższe pensje przy nowych kontraktach i przedłużeniach), a ten, który płaci więcej, go obniża.
      * Zmiana najwyżej o −10% / +20% na sezon, poziom w granicach 0,75–1,8.
      */
-    fun wageTarget(club: Club) = when (world.league(club).level) { 1 -> 0.60; 2 -> 0.63; else -> 0.66 }
+    fun wageTarget(club: Club) = when (world.league(club).level) { 1 -> 0.62; 2 -> 0.63; else -> 0.66 }
 
     /** Pensje zawodników ponad docelowym udziałem w średnim tygodniowym przychodzie. */
     fun overWageTarget(club: Club): Boolean =
@@ -384,9 +384,9 @@ class Finances(private val game: Game) {
             .sumOf { f.lastSeason[it.ordinal] }
         val wages = -f.lastSeason[FinanceItem.WAGES.ordinal]
         if (revenue <= 0 || wages <= 0) return
-        // Klub AI z nadwyżką gotówki (ponad pół roku przychodów) płaci więcej: pieniądze z TV napędzają płace, jak w Premier League.
+        // Klub AI z nadwyżką gotówki (ponad 30% rocznych przychodów) płaci więcej: pieniądze z TV napędzają płace, jak w Premier League.
         val cash = club.balance.toDouble() / revenue
-        val surplus = if (club.id != game.userClubId && cash > 0.5) (0.1 * (cash - 0.5)).coerceAtMost(0.2) else 0.0
+        val surplus = if (club.id != game.userClubId && cash > 0.3) (0.15 * (cash - 0.3)).coerceAtMost(0.3) else 0.0
         val target = wageTarget(club) + surplus
         val step = sqrt(target / (wages.toDouble() / revenue)).coerceIn(0.9, if (surplus > 0) 1.3 else 1.2)
         f.wageLevel = (f.wageLevel * step).coerceIn(0.75, MAX_WAGE_LEVEL)
