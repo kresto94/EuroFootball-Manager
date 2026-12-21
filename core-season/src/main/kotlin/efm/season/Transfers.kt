@@ -207,6 +207,8 @@ class TransferMarket(private val game: Game) {
         }
         wage *= 1 + (p[Hidden.AMBITION] - 10) * 0.015
         agent(p)?.let { wage *= 1 + (it.greed - 10) * 0.015 }
+        // Klub AI ponad celem płac przedłuża bez podwyżki.
+        if (renewal && current != null && club.id != game.userClubId && game.finances.overWageTarget(club)) wage = min(wage, current.toDouble())
         val rank = world.squad(club).filter { !it.isYouth && it.id != p.id }.count { it.ca > p.ca }
         val role = if (p.isYouth || p.age <= 19) SquadRole.PROSPECT else roleFor(rank, p.age)
         val years = when { p.age <= 28 -> 4; p.age <= 31 -> 3; else -> 2 }
@@ -229,7 +231,11 @@ class TransferMarket(private val game: Game) {
         world.squad(club).sumOf { game.loans.borrowerWage(it) } + world.staffOf(club).sumOf { (it.contract?.wage ?: 0).toLong() }
 
     /** Miejsce na pensje: 75% przychodu minus obecne pensje. */
-    fun wageRoom(club: Club): Long = (game.finances.revenueEstimate(club) * 0.75).roundToLong() - wageBill(club)
+    /** Miejsce na pensje przy zakupie AI: do celu ligi + 7 pkt proc. (najwyżej 75% przychodu; bogaty klub zawsze 75%). */
+    fun wageRoom(club: Club): Long {
+        val share = if (rich(club)) 0.75 else min(0.75, game.finances.wageTarget(club) + 0.07)
+        return (game.finances.revenueEstimate(club) * share).roundToLong() - wageBill(club)
+    }
 
     /** Budżet transferowy AI: 60% salda plus miesiąc przychodów; przy długu większym niż 2 miesiące przychodów – zero. */
     fun transferBudget(club: Club): Long {
@@ -358,7 +364,9 @@ class TransferMarket(private val game: Game) {
                 continue
             }
             val level = game.lifecycle.clubLevel(club)
-            val useful = p.age <= 32 && (p.ca >= level - 15 || (p.age <= 23 && p.pa - p.ca >= 20))
+            // Klub ponad celem płac zatrzymuje tylko kluczowych zawodników.
+            val over = game.finances.overWageTarget(club)
+            val useful = p.age <= 32 && (p.ca >= level - (if (over) 5 else 15) || (p.age <= 23 && p.pa - p.ca >= (if (over) 30 else 20)))
             if (useful && rng.nextDouble() < 0.8) {
                 val d = demand(p, club, renewal = true)
                 p.contract = Contract.from(d.copy(years = if (p.age >= 30) 1 + rng.nextInt(2) else d.years.coerceAtMost(3)),

@@ -50,7 +50,8 @@ class NationalManagerTest {
         val chosenFinal = nt.team(code).callups.toList()
         val f = stop.fixture
         assertTrue(nt.clubRequests.isNotEmpty(), "brak próśb klubów")
-        assertTrue(nt.clubRequests.keys.all { id -> veterans.any { it.id == id } })
+        // Prośby dotyczą powołanych (weteranów, ale też zmęczonych lub leczących uraz).
+        assertTrue(nt.clubRequests.keys.all { id -> id in chosenFinal }, "prośba o niepowołanego: ${nt.clubRequests.keys}")
         // Zamiana w kadrze: zdrowego (niedowołanego przez asystenta) nie można wymienić, kontuzjowanego tak.
         val outsider = cands.first { it.mainPosition != Position.GK && it.id !in nt.team(code).callups && it.injuryDays == 0 }
         val healthy = outfield.first { it.injuryDays == 0 && it.id !in nt.clubRequests }

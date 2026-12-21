@@ -174,8 +174,14 @@ class CupTest {
         assertTrue(d !in game.friendlyDates())
         assertTrue(game.arrangeFriendly(opp, d).contains("zajęty"))
         val f = game.pendingUserFriendlies().single()
+        val before = w.club(club).finance.homeMatches
+        val tickets = { w.club(club).finance.season[efm.model.FinanceItem.TICKETS.ordinal] }
+        val t0 = tickets()
         while (!game.date.isAfter(d)) game.advanceDay()
         assertTrue(f.played)
+        assertTrue(!f.neutral && f.home == club, "sparing u gracza")
+        assertEquals(before, w.club(club).finance.homeMatches, "sparing poza średnią frekwencji")
+        assertTrue(tickets() > t0, "bilety ze sparingu")
         assertTrue(game.pendingUserFriendlies().isEmpty())
     }
 }

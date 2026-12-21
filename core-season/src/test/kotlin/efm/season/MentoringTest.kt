@@ -110,6 +110,20 @@ class MentoringTest {
         val clubs = groups.map { game.world.player(it.mentorId).clubId }.toSet()
         assertTrue(club !in clubs, "grupy gracza ustawia gracz")
         assertTrue(clubs.size > game.world.clubs.size / 3, "grupy w ${clubs.size} z ${game.world.clubs.size} klubów")
+        assertTrue(game.world.players.none { it.retrainPosition != null && it.clubId == club }, "nie za gracza")
+        // Brak prawych obrońców w kadrze AI: klub przekwalifikowuje kogoś z nadmiarowej pozycji.
+        val squads = game.world.clubs.filter { it.id != club }.map { c ->
+            game.world.squad(c).filter { it.mainPosition != efm.model.Position.RB && it.retrainPosition == null }
+        }
+        val squad = squads.first { sq ->
+            val seniors = sq.filter { !it.isYouth }
+            val n = seniors.groupingBy { it.mainPosition }.eachCount()
+            seniors.none { it.retrainPosition != null } && seniors.any { it.mainPosition != efm.model.Position.GK && it.age <= 28 &&
+                n.getValue(it.mainPosition) > (Lifecycle.TEMPLATE[it.mainPosition] ?: 0) }
+        }
+        game.mentoring.aiRetrain(squad)
+        val r = squad.singleOrNull { it.retrainPosition != null }
+        assertTrue(r != null && r.retrainPosition == efm.model.Position.RB && r.age <= 28, "przekwalifikowanie AI: $r")
         val seen = HashSet<Int>()
         for (g in groups) {
             val m = game.world.player(g.mentorId)

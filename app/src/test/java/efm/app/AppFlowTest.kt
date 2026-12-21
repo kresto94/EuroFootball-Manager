@@ -1,6 +1,9 @@
 package efm.app
 
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import efm.app.ui.short
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -117,6 +120,32 @@ class AppFlowTest {
                 "Klub" -> listOf("Stadion", "Sztab", "Herb", "Kariera", "Nazwy klubów", "Finanse").forEach { click(it) }
             }
         }
+
+        // Karta zawodnika (morale, przekwalifikowanie, nawyki) rysuje się i zamyka.
+        click("Kadra"); click("Zawodnicy")
+        val g = c.game!!
+        val shown = g.world.squad(g.world.club(g.userClubId!!)).first { rule.onAllNodesWithText(it.name).fetchSemanticsNodes().isNotEmpty() }
+        click(shown.name)
+        rule.onNodeWithText("Ocena ogólna").assertExists()
+        step("przekwalifikowanie na karcie: ${rule.onAllNodesWithText("Przekwalifik", substring = true).fetchSemanticsNodes().size}")
+        click("Zamknij")
+
+        // Sparing z okna dialogowego: termin, potem rywal.
+        click("Rozgrywki"); click("Puchary"); click("Umów sparing")
+        rule.onNodeWithText("Sparing: wybierz termin").assertExists()
+        val day = g.friendlyDates().first()
+        step("termin sparingu: $day")
+        rule.onAllNodes(hasText("${day.short()} (", substring = true) and hasAnyAncestor(isDialog())).onFirst().performClick()
+        rule.mainClock.advanceTimeBy(100)
+        val rival = g.friendlyOpponents(day).firstOrNull { kotlin.math.abs(g.world.club(it).reputation - g.world.club(g.userClubId!!).reputation) <= 10 }
+        if (rival != null) {
+            val name = g.world.club(rival).name
+            step("rywal: $name")
+            rule.onAllNodes(hasText(name) and hasAnyAncestor(isDialog())).onFirst().performClick()
+            rule.mainClock.advanceTimeBy(100)
+            assertTrue("sparing nieumówiony", g.pendingUserFriendlies().size == 1)
+        } else click("Wstecz")
+        click("Pulpit")
 
         // „Dalej” do dnia meczu.
         repeat(15) {

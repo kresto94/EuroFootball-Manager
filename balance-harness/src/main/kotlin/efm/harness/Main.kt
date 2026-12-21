@@ -50,6 +50,7 @@ fun main(args: Array<String>) {
         "cups" -> cups(count ?: 1)
         "drift" -> drift(count ?: 3)
         "morale" -> moraleDiag(count ?: 20)
+        "habits" -> habitsImpact(count ?: 300)
         "attrmean" -> {
             val xis = world.leaguesOf("POL").first().clubIds.map { sheetFor(world, it).players }
             println(Attr.entries.joinToString(", ") { a -> "%.2f".format(Locale.ROOT, xis.flatten().map { it[a] }.average()) })
@@ -487,4 +488,33 @@ private fun moraleDiag(weeks: Int) {
     }
     val byLevel = seniors.groupBy { w.league(w.club(it.clubId)).level.coerceAtMost(3) }
     for ((lvl, l) in byLevel.toSortedMap()) println("  poziom $lvl: morale %.2f, udział %.2f".format(l.map { it.morale }.average(), l.map { it.playShare }.average()))
+}
+
+
+/** Wpływ nawyków z generatora: te same mecze Ekstraklasy z nawykami i bez nich, na kilku ziarnach świata. */
+private fun habitsImpact(n: Int) {
+    for (seed in listOf(2026L, 7L, 99L, 1234L)) {
+        val w = WorldGenerator(seed).generatePoland()
+        val clubs = w.leaguesOf("POL").first { it.level == 1 }.clubIds
+        fun run(): Pair<Double, Double> {
+            val rng = Random(5)
+            var goals = 0; var shots = 0
+            repeat(n) { i ->
+                val h = clubs.random(rng); val a = clubs.filter { it != h }.random(rng)
+                val r = engine.play(sheetFor(w, h), sheetFor(w, a), seed = i.toLong(), mode = SimMode.COARSE)
+                goals += r.homeGoals + r.awayGoals; shots += r.home.shots + r.away.shots
+            }
+            return goals.toDouble() / n to shots.toDouble() / n
+        }
+        val with = run()
+        val players = w.players.toList()
+        val saved = players.map { it.habits }
+        val share = players.count { it.habits != 0 }.toDouble() / players.size
+        players.forEach { it.habits = 0 }
+        val without = run()
+        players.forEachIndexed { i, p -> p.habits = saved[i] }
+        println("ziarno $seed (nawyki ma ${"%.0f".format(share * 100)}% zawodników): gole ${"%.2f".format(without.first)} → ${"%.2f".format(with.first)} " +
+            "(${"%+.1f".format((with.first / without.first - 1) * 100)}%), strzały ${"%.1f".format(without.second)} → ${"%.1f".format(with.second)} " +
+            "(${"%+.1f".format((with.second / without.second - 1) * 100)}%)")
+    }
 }

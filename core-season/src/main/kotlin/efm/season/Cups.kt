@@ -18,7 +18,7 @@ enum class CupKind(val label: String, val european: Boolean, val importance: Dou
     /** Zaproszeniowy turniej w przerwie zimowej (neutralny teren, bez punktów do rankingu). */
     WINTER("Turniej zimowy", false, 0.0),
     /** Sparingi w przerwie zimowej (bez zwycięzcy, nagród i zawieszeń). Na końcu: zapis trzyma kolejność wartości. */
-    FRIENDLY("Sparingi", false, 0.0),
+    FRIENDLY("Sparingi", false, 0.35),
 }
 
 /** Dwumecz albo pojedynczy mecz pucharowy. Klub [a] jest gospodarzem pierwszego meczu. */
@@ -431,8 +431,9 @@ class FriendlyCup(id: Int, name: String, year: Int) : Cup(id, CupKind.FRIENDLY, 
 
     init { stage = "Sparingi" }
 
+    /** Sparing na stadionie gospodarza: bilety przy ok. 1/3 zainteresowania meczem ligowym. */
     fun add(game: Game, date: LocalDate, home: Int, away: Int, no: Int) {
-        fixtures += Fixture(game.nextFixtureId(), -1, no, date, home, away, id, -1, neutral = true, stage = "Sparing $no")
+        fixtures += Fixture(game.nextFixtureId(), -1, no, date, home, away, id, -1, stage = "Sparing $no")
     }
 
     override fun afterDay(game: Game, date: LocalDate, rng: Random) {

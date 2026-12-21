@@ -581,6 +581,7 @@ class Game(
     }
 
     private fun endOfWeek(rng: Random) {
+        aiLanguageWeek()
         morale.week(weekMinutes, rng)
         market.processAddOns(date)
         trainingWeek(weekMinutes, weekRating, rng)
@@ -1108,7 +1109,28 @@ class Game(
         val club = world.club(clubId)
         val m = world.manager(club) ?: return 1.0
         val clubLang = ManagerCareer.LANGUAGE[club.countryCode] ?: return 1.0
-        return if (ManagerCareer.LANGUAGE[m.nationality] == clubLang) 1.0 else 0.9
+        if (ManagerCareer.LANGUAGE[m.nationality] == clubLang) return 1.0
+        // Nauka języka: od 90% w pierwszym tygodniu do 100% po [AI_LANGUAGE_WEEKS] tygodniach w klubie.
+        val weeks = aiLanguage?.get(m.id)?.takeIf { it[0] == clubId }?.get(1) ?: 0
+        return 0.9 + 0.1 * (weeks.toDouble() / AI_LANGUAGE_WEEKS).coerceAtMost(1.0)
+    }
+
+    /** Menedżerowie AI w klubach z obcym językiem: id → [klub, tygodnie w nim]. Null w zapisach sprzed tej zmiany. */
+    private var aiLanguage: HashMap<Int, IntArray>? = null
+
+    private fun aiLanguageWeek() {
+        val map = aiLanguage ?: HashMap<Int, IntArray>().also { aiLanguage = it }
+        val seen = HashSet<Int>()
+        for (club in world.clubs) {
+            if (club.id == userClubId) continue
+            val m = world.manager(club) ?: continue
+            val lang = ManagerCareer.LANGUAGE[club.countryCode] ?: continue
+            if (ManagerCareer.LANGUAGE[m.nationality] == lang) continue
+            seen += m.id
+            val e = map[m.id]
+            if (e == null || e[0] != club.id) map[m.id] = intArrayOf(club.id, 1) else e[1]++
+        }
+        map.keys.retainAll(seen)
     }
 
     /**
@@ -1499,7 +1521,7 @@ class Game(
         if (!f.neutral) {
             val qualifying = cup is EuroCup && f.round < 10
             val rented = homeClub.stadium.rented || (cup != null && cup.kind.european && !euroVenueOk(homeClub, cup, qualifying))
-            finances.settleMatch(homeClub, world.club(f.away), f.date, cup?.kind?.importance ?: 1.0, rented)
+            finances.settleMatch(homeClub, world.club(f.away), f.date, cup?.kind?.importance ?: 1.0, rented, cup?.kind == CupKind.FRIENDLY)
         }
         if (cup != null) {
             if (f.decider) cup.ties[f.tieId]?.winner = o.winner
@@ -1706,6 +1728,8 @@ class Game(
     companion object {
         /** Turnieje zimowe i kraje zapraszane (GDD). */
         const val USER_FRIENDLIES = "Sparingi"
+        /** Tygodnie, po których menedżer AI w obcym kraju mówi językiem szatni (1,5 sezonu). */
+        const val AI_LANGUAGE_WEEKS = 78
         val WINTER_TOURNAMENTS = listOf(
             "Puchar Bałtycki" to listOf("POL", "LTU", "LVA", "EST", "FIN", "SWE", "DEN", "BLR"),
             "Puchar Dunaju" to listOf("AUT", "HUN", "SVK", "CZE", "SRB", "CRO", "ROU", "BUL"),

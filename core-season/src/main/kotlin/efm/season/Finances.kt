@@ -180,14 +180,14 @@ class Finances(private val game: Game) {
     private fun accessCap(club: Club): Int = when (club.stadium.parking) { 1 -> 9000; 2 -> 30000; else -> Int.MAX_VALUE }
 
     /** Mecz u siebie: frekwencja według typów miejsc i wpływy. Posiadacze karnetów nie płacą za bilet. */
-    fun gate(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented): Gate {
+    fun gate(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented, friendly: Boolean = false): Gate {
         val s = home.stadium
         val f = home.finance
         val general = listOf(SeatType.STANDING, SeatType.BENCH, SeatType.SEAT, SeatType.COVERED)
         val capGeneral = general.sumOf { s.capacity(it) }.coerceAtLeast(1)
         var attendance = 0
         var tickets = 0.0
-        val seasonSeats = seasonTicketSeats(home)
+        val seasonSeats = if (friendly) 0 else seasonTicketSeats(home) // karnet nie obejmuje sparingów
         for (t in general) {
             val cap = s.capacity(t)
             if (cap == 0) continue
@@ -213,8 +213,8 @@ class Finances(private val game: Game) {
     private fun seasonTicketSeats(club: Club) = min(club.finance.seasonTickets, (seatedCapacity(club) * 0.6).roundToInt())
 
     /** Rozliczenie meczu: wpływy gospodarza, czynsz (stadion miejski 25% biletów, wynajęty +15%), koszty organizacji, podróż gości. */
-    fun settleMatch(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented): Gate {
-        val g = gate(home, away, date, importance, rentedVenue)
+    fun settleMatch(home: Club, away: Club, date: LocalDate, importance: Double = 1.0, rentedVenue: Boolean = home.stadium.rented, friendly: Boolean = false): Gate {
+        val g = gate(home, away, date, importance, rentedVenue, friendly)
         home.record(FinanceItem.TICKETS, g.tickets)
         home.record(FinanceItem.VIP, g.vip)
         home.record(FinanceItem.CATERING, g.catering)
@@ -223,6 +223,7 @@ class Finances(private val game: Game) {
         home.record(FinanceItem.MATCH_COSTS, -((g.attendance * 0.4 + 500) * priceLevel(home)).roundToLong())
         val lvl = world.league(away).level
         away.record(FinanceItem.TRAVEL, -((if (lvl <= 2) 600.0 else 250.0) * priceLevel(away)).roundToLong())
+        if (friendly) return g // sparing nie wchodzi do średniej frekwencji
         val f = home.finance
         f.lastAttendance = g.attendance
         f.attendanceSum += g.attendance
@@ -370,7 +371,7 @@ class Finances(private val game: Game) {
      * Docelowy udział pensji zawodników w przychodzie (bez transferów, kredytów i dopłat właściciela):
      * 60% w najwyższej lidze, 63% na drugim poziomie, 66% niżej. Klub, który płaci mniej, podnosi poziom płac
      * (wyższe pensje przy nowych kontraktach i przedłużeniach), a ten, który płaci więcej, go obniża.
-     * Zmiana najwyżej o −10% / +20% na sezon, poziom w granicach 0,75–1,8.
+     * Zmiana najwyżej o −10% (−20%, gdy płace są o 10 pkt proc. ponad celem) / +20% na sezon (+30% z nadwyżką gotówki), poziom 0,75–4,0.
      */
     fun wageTarget(club: Club): Double {
         val league = world.league(club)
@@ -396,11 +397,14 @@ class Finances(private val game: Game) {
             .sumOf { f.lastSeason[it.ordinal] }
         val wages = -f.lastSeason[FinanceItem.WAGES.ordinal]
         if (revenue <= 0 || wages <= 0) return
-        // Klub AI z nadwyżką gotówki (ponad 30% rocznych przychodów) płaci więcej: pieniądze z TV napędzają płace, jak w Premier League.
+        // Klub AI z nadwyżką gotówki (ponad 25% rocznych przychodów) płaci więcej: pieniądze z TV napędzają płace, jak w Premier League.
         val cash = club.balance.toDouble() / revenue
-        val surplus = if (club.id != game.userClubId && cash > 0.3) (0.15 * (cash - 0.3)).coerceAtMost(0.3) else 0.0
+        val surplus = if (club.id != game.userClubId && cash > 0.25) (0.25 * (cash - 0.25)).coerceAtMost(0.35) else 0.0
         val target = wageTarget(club) + surplus
-        val step = sqrt(target / (wages.toDouble() / revenue)).coerceIn(0.9, if (surplus > 0) 1.3 else 1.2)
+        // Płace wyraźnie ponad celem (o 10 pkt proc. i więcej): szybsza korekta w dół (do −20% na sezon zamiast −10%).
+        val ratio = wages.toDouble() / revenue
+        val floor = if (ratio > target + 0.1) 0.8 else 0.9
+        val step = sqrt(target / ratio).coerceIn(floor, if (surplus > 0) 1.3 else 1.2)
         f.wageLevel = (f.wageLevel * step).coerceIn(0.75, MAX_WAGE_LEVEL)
         if (club.id != game.userClubId && wages < revenue * (target - 0.04)) game.market.aiPayRises(club, revenue, target)
     }

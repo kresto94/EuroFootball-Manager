@@ -134,8 +134,27 @@ class MentoringSystem(private val game: Game) {
                 val h = young?.let { y -> Habit.typicalFor(y.mainPosition).filter { !y.has(it) }.randomOrNull(rng) }
                 if (young != null && h != null) startHabit(young, h)
             }
+            aiRetrain(squad)
         }
         aiFormed = true
+    }
+
+    /**
+     * Klub AI z brakiem na pozycji (mniej seniorów niż w szablonie kadry) przekwalifikowuje jednego zawodnika
+     * z pozycji, na której ma nadmiar: do 28 lat, najlepiej oceniany na brakującej pozycji. Jeden na sezon.
+     */
+    internal fun aiRetrain(squad: List<Player>) {
+        val seniors = squad.filter { !it.isYouth }
+        if (seniors.any { it.retrainPosition != null }) return
+        val count = seniors.groupingBy { it.mainPosition }.eachCount()
+        val short = Lifecycle.TEMPLATE.entries.filter { (pos, n) -> pos != Position.GK && (count[pos] ?: 0) < n }.map { it.key }
+        if (short.isEmpty()) return
+        val surplus = seniors.filter { p ->
+            p.mainPosition != Position.GK && p.age <= 28 && (count[p.mainPosition] ?: 0) > (Lifecycle.TEMPLATE[p.mainPosition] ?: 0)
+        }
+        val best = short.flatMap { to -> surplus.filter { it.familiarity(to) < 20 }.map { it to to } }
+            .maxByOrNull { (p, to) -> efm.model.PositionRating.rating(p, to) } ?: return
+        startRetrain(best.first, best.second)
     }
 
     /** Czy kluby AI mają już grupy (zapisy sprzed tej zmiany mają false). */

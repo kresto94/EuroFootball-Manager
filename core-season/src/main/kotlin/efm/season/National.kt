@@ -599,8 +599,25 @@ class National(private val game: Game, private val engine: MatchEngine, private 
 
     private fun cardFactor(code: String): Double = manager(code)?.let { 1.0 - (it[StaffAttr.DISCIPLINE] - 10) * 0.018 } ?: 1.0
 
-    private fun managed(s: TeamSheet, code: String) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
-        managerFactor = managerFactor(code), talkFactor = if (code == userTeam) prematchTalkFactor ?: 1.0 else 1.0, cardFactor = cardFactor(code))
+    private fun managed(s: TeamSheet, code: String, f: NationalFixture) = TeamSheet(s.name, s.players, s.formation, s.map, s.instructions, s.bench, s.orders, s.autoManage,
+        managerFactor = managerFactor(code), talkFactor = if (code == userTeam) prematchTalkFactor ?: 1.0 else 1.0, cardFactor = cardFactor(code),
+        halftimeTalk = halftimeBy(code, f))
+
+    /** Odprawa w przerwie bez gracza: selekcjoner AI, a w kadrze gracza asystent (jak w klubach: trafność 40% + 3% za Motywację). */
+    private fun halftimeBy(code: String, f: NationalFixture): ((Int, Int) -> Double)? {
+        val user = code == userTeam
+        val m = (if (user) game.userManager else manager(code)) ?: return null
+        val motivation = m[StaffAttr.MOTIVATION]
+        val eff = if (user) effectiveness() else 1.0
+        val seed = world.seed * 92_821L + f.id * 29L + code.hashCode()
+        return { gf, ga ->
+            val rng = Random(seed)
+            val sit = TeamTalks.halftimeSituation(gf, ga)
+            val options = TeamTalk.entries.filter { it.halftime }
+            val talk = if (rng.nextDouble() < 0.4 + 0.03 * motivation) TeamTalks.bestFor(sit, options) else options.random(rng)
+            TeamTalks.evaluate(talk, sit, motivation, eff, rng).factor
+        }
+    }
 
     // ---------- Mecz ----------
 
@@ -651,8 +668,8 @@ class National(private val game: Game, private val engine: MatchEngine, private 
     private fun play(f: NationalFixture, rng: Random) {
         val user0 = userTeam
         val mine = userSheet?.takeIf { user0 != null && f.involves(user0) }
-        val hs = managed(if (f.home == user0 && mine != null) mine else sheet(f.home), f.home)
-        val aws = managed(if (f.away == user0 && mine != null) mine else sheet(f.away), f.away)
+        val hs = managed(if (f.home == user0 && mine != null) mine else sheet(f.home), f.home, f)
+        val aws = managed(if (f.away == user0 && mine != null) mine else sheet(f.away), f.away, f)
         val seed = world.seed * 999_983L + f.id * 7L + 13
         val user = userTeam
         val isUser = user != null && f.involves(user)
