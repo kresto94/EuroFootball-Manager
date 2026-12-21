@@ -501,7 +501,7 @@ Decyzja: model hybrydowy. Mecz oglądany jest liczony na bieżąco, więc zmiany
 
 Polecenie to zmiana zawodnika albo zmiana instrukcji (mentalność, pressing, tempo, szerokość). Polecenie wykonuje się raz, przy pierwszej przerwie w grze, gdy wszystkie warunki są spełnione. Limit 5 zmian w 3 okienkach obowiązuje w obu trybach.
 
-Bez poleceń mecz prowadzi asystent: od 58. minuty zdejmuje najbardziej zmęczonych (kondycja poniżej 66%), przy porażce po 70. minucie przechodzi na grę ofensywną, przy prowadzeniu po 80. minucie na defensywną. Zmiany po kontuzji są zawsze automatyczne. Po czerwonej kartce dla bramkarza wchodzi bramkarz z ławki, a gdy nie ma już zmian, do bramki staje zawodnik z pola.
+Bez poleceń mecz prowadzi asystent: od 58. minuty zdejmuje najbardziej zmęczonych (kondycja poniżej 66%), przy porażce po 70. minucie przechodzi na grę ofensywną, przy prowadzeniu po 80. minucie na defensywną. Gdy gracz sam zmieni w trakcie meczu ustawienie albo instrukcje, asystent już ich nie rusza (dalej zdejmuje zmęczonych). Zmiany po kontuzji są zawsze automatyczne. Po czerwonej kartce dla bramkarza wchodzi bramkarz z ławki, a gdy nie ma już zmian, do bramki staje zawodnik z pola.
 
 ### Przepisy w silniku
 

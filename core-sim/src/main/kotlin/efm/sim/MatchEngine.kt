@@ -85,9 +85,9 @@ class LiveMatch internal constructor(private val sim: Sim) {
     /** Zleca zmianę; false, gdy zawodników nie ma na boisku / ławce albo limit zmian jest wyczerpany. */
     fun substitute(team: Int, outPlayerId: Int, inPlayerId: Int): Boolean = sim.queueSub(team, outPlayerId, inPlayerId)
 
-    fun setInstructions(team: Int, instructions: TeamInstructions) = sim.setInstructions(team, instructions, live = true)
+    fun setInstructions(team: Int, instructions: TeamInstructions) { sim.manual[team] = true; sim.setInstructions(team, instructions, live = true) }
     /** Zmiana ustawienia w trakcie meczu (zawodnicy z pola dostają nowe role). */
-    fun changeFormation(team: Int, formation: Formation) = sim.changeFormation(team, formation)
+    fun changeFormation(team: Int, formation: Formation) { sim.manual[team] = true; sim.changeFormation(team, formation) }
     fun formation(team: Int): Formation = sim.formationOf(team)
 
     /** Odprawa (np. w przerwie): nowy mnożnik atrybutów drużyny w miejsce poprzedniej odprawy. */
@@ -130,6 +130,8 @@ internal class Sim(
     private val subsUsed = IntArray(2)
     private val windowsUsed = IntArray(2)
     private val aiFlags = arrayOf(HashSet<String>(), HashSet())
+    /** Gracz sam zmienił ustawienie lub instrukcje w trakcie meczu: asystent już ich nie rusza (dalej zmienia zmęczonych). */
+    val manual = BooleanArray(2)
 
     // Atrybuty jako Double z normalizacją poziomu, premią gospodarzy i formą.
     private val a = Array(Attr.entries.size) { DoubleArray(n) }
@@ -941,7 +943,7 @@ internal class Sim(
             }
         }
         // Przegrywamy po 70. minucie: bardziej ofensywnie i dodatkowy napastnik.
-        if (m >= 70 && own < other && "attack" !in flags) {
+        if (m >= 70 && own < other && "attack" !in flags && !manual[t]) {
             flags += "attack"
             setInstructions(t, instr[t].copy(mentality = min(5, instr[t].mentality + 1)), live = false, reason = " (decyzja asystenta)")
             // Ustawienie: z defensywnego na 4-3-3, z 4-3-3 na dwóch napastników.
@@ -953,7 +955,7 @@ internal class Sim(
             }
         }
         // Prowadzimy po 80. minucie: bronimy wyniku.
-        if (m >= 80 && own > other && "defend" !in flags) {
+        if (m >= 80 && own > other && "defend" !in flags && !manual[t]) {
             flags += "defend"
             setInstructions(t, instr[t].copy(mentality = max(1, instr[t].mentality - 1)), live = false, reason = " (decyzja asystenta)")
             // Przy prowadzeniu jedną bramką zwarte 4-1-4-1.
