@@ -16,20 +16,16 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 8. Prośby o transfer: ok. 6% seniorów, lekko rośnie (2,4 → 2,9 tys. w 3 lata) – do obserwacji w dłuższej symulacji.
 9. Pojedyncze atrybuty mają po normalizacji mały wpływ na wynik (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz).
 
-## Uproszczenia w symulacji
-
-
 ## Aplikacja
 
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
 20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
 28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania). Dotyczy też instrukcji kadry (nastawienie, pressing) oraz zwolnionego tempa i przybliżenia w powtórkach.
-
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
 36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
 39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
 43. Reprezentacje AI i asystent gracza robią odprawy w przerwie, a menedżerowie AI uczą się języka (pełna skuteczność po ok. 1,5 roku) – sprawdzone testami silnika, nie na telefonie.
-44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
+44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI (asystent nie rusza ustawienia zmienionego przez gracza), odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 45. Sparingi: gracz umawia je sam (termin i rywal), mecz na stadionie gospodarza z biletami (ok. 1/3 zainteresowania meczem ligowym, karnety nie obowiązują). Nie ma obozów przygotowawczych. Umawianie sprawdzone testem przepływu ekranów na CI, nie na telefonie.
 47. Reprezentacja: prośby klubów i zamiany w kadrze sprawdzone testami silnika i kompilacją, nie na telefonie. Skarga klubu kosztuje tylko zaufanie federacji (bez wpływu na relacje z klubem, których gra nie modeluje).
 41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie oraz przekwalifikowania w klubach AI (gdy brakuje zawodnika na pozycji) – sprawdzone testami silnika; karta zawodnika otwierana w teście przepływu ekranów, nie na telefonie.
@@ -37,4 +33,4 @@ dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
 ## Wydajność
 
-21. Najdłuższy tydzień gry: ok. 7,1–7,5 s na komputerze (wcześniej ok. 6,5 s); średnio 2,7–2,8 s.
+21. Najdłuższy tydzień gry: ok. 7,1–7,5 s na komputerze, średnio 2,7–2,8 s; na telefonie nie mierzone (limit gracza: 45 s).
