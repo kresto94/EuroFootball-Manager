@@ -79,6 +79,17 @@ class AppFlowTest {
         rule.mainClock.advanceTimeBy(100)
     }
 
+    /** Stuknięcie przez akcję semantyczną (działa także dla elementu poza widocznym obszarem przewijanej listy). */
+    private fun press(text: String, substring: Boolean = false) {
+        step("akcja: $text")
+        rule.onAllNodesWithText(text, substring = substring).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.mainClock.advanceTimeBy(100)
+    }
+
+    private fun exists(text: String, substring: Boolean = false) =
+        rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+
     @Test
     fun nowaGraMeczZapisIOdczyt() {
         rule.mainClock.autoAdvance = false
@@ -128,7 +139,21 @@ class AppFlowTest {
         click(shown.name)
         rule.onNodeWithText("Ocena ogólna").assertExists()
         step("przekwalifikowanie na karcie: ${rule.onAllNodesWithText("Przekwalifik", substring = true).fetchSemanticsNodes().size}")
-        click("Zamknij")
+        // Rozmowa o morale i wypożyczenie: okna otwierają się i zamykają.
+        press("Rozmowa")
+        assertTrue("brak okna rozmowy", exists("Zamknij"))
+        press("Zamknij")
+        press("Wypożycz")
+        assertTrue("brak okna wypożyczenia", exists("Zamknij"))
+        press("Zamknij")
+        press("Zamknij")
+
+        // Prośba do zarządu: odpowiedź w oknie.
+        click("Klub"); click("Finanse")
+        press(efm.season.BoardRequest.MORE_BUDGET.label)
+        assertTrue("brak odpowiedzi zarządu", exists("OK"))
+        press("OK")
+        assertTrue("prośba nie zablokowana na 8 tygodni", exists("(za ", substring = true))
 
         // Sparing z okna dialogowego: termin, potem rywal.
         click("Rozgrywki"); click("Puchary"); click("Umów sparing")
@@ -159,10 +184,18 @@ class AppFlowTest {
         waitFor(what = "mecz na żywo") { c.screen.value is Screen.Live }
         val session = (c.screen.value as Screen.Live).session
         waitFor(what = "pierwsze ramki") { session.current != null }
+        // Kontrolki meczu: tylko akcje (włącz i wyłącz), taktyka, statystyki, okno zmian.
+        press("Tylko akcje"); repeat(20) { shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeBy(200) }
+        assertTrue("brak opisu trybu tylko akcje", exists("Tylko akcje: mecz biegnie w tle", substring = true))
+        press("Tylko akcje")
+        press("Taktyka"); assertTrue(exists("Zastosuj")); press("Anuluj")
+        press("Statystyki"); assertTrue(exists("Zamknij")); press("Zamknij")
+        press("Zmiany (", substring = true); press("Anuluj")
         click("30×")
         click("Do końca")
         waitFor(what = "koniec meczu") { session.simFinished }
         waitFor(what = "przycisk Zakończ") { rule.onAllNodesWithText("Zakończ").fetchSemanticsNodes().isNotEmpty() }
+        if (session.goalClips.isNotEmpty()) { press("Powtórki goli"); press("Zamknij") }
         click("Zakończ")
         waitFor(what = "wynik") { c.screen.value is Screen.Result && c.busy.value == null }
         val result = (c.screen.value as Screen.Result).result
