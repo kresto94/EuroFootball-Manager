@@ -53,7 +53,7 @@ fun seatColor(t: SeatType): Color = when (t) {
     SeatType.BENCH -> Color(0xFFB07A45)
     SeatType.SEAT -> Color(0xFF3F7FD0)
     SeatType.COVERED -> Color(0xFF2E5FA8)
-    SeatType.VIP -> Color(0xFFC9A227)
+    SeatType.VIP -> Color(0xFF8E5BC8) // fiolet: wyraźnie inny niż żółty „w budowie”
     SeatType.AWAY -> Color(0xFFC0473F)
 }
 

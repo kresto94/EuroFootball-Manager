@@ -61,7 +61,10 @@ enum class Tab(val label: String, val icon: ImageVector) {
 }
 
 @Composable
-fun HubScreen(c: GameController, g: Game, v: Int) {
+fun HubScreen(c: GameController, g: Game, version: Int) {
+    // Stan Compose [GameController.ver] zmienia się razem z [version]; odczyt tutaj gwarantuje, że zakładki
+    // i nagłówek (saldo) odświeżą się po każdej akcji gracza.
+    val v = version + c.ver
     val employed = g.userClubId != null
     val tabs = if (employed) listOf(Tab.DASH, Tab.SQUAD, Tab.COMPETITIONS, Tab.MARKET, Tab.CLUB)
     else listOf(Tab.DASH, Tab.COMPETITIONS, Tab.CAREER)
@@ -107,6 +110,7 @@ fun HubScreen(c: GameController, g: Game, v: Int) {
 
 @Composable
 private fun TopBar(c: GameController, g: Game, v: Int) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var menu by remember { mutableStateOf(false) }
     val club = g.userClubId?.let { g.world.club(it) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
