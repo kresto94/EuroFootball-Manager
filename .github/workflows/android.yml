@@ -91,20 +91,32 @@ jobs:
           git checkout -q FETCH_HEAD
       - name: JDK 21 z obrazu
         run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-      - name: Budowa wersji Windows
-        run: ./gradlew :desktop:packageMsi :desktop:createDistributable --no-daemon
-      - name: Pliki do wydania
-        shell: pwsh
-        run: |
-          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
-          Copy-Item $msi.FullName EuroFootball-Manager-Windows.msi
-          Compress-Archive -Path "desktop/build/compose/binaries/main/app/EuroFootball Manager" -DestinationPath EuroFootball-Manager-Windows-przenosna.zip
-      - name: Dodanie do wydania
+      # Najpierw wersja przenośna (katalog z programem i własną Javą), niezależna od instalatora.
+      - name: Budowa wersji przenośnej
+        run: ./gradlew :desktop:createDistributable --no-daemon
+      - name: Wersja przenośna do wydania
         if: github.ref == 'refs/heads/main'
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload najnowsza EuroFootball-Manager-Windows.msi EuroFootball-Manager-Windows-przenosna.zip --clobber -R "$GITHUB_REPOSITORY"
+        run: |
+          Compress-Archive -Path "desktop/build/compose/binaries/main/app/EuroFootball Manager" -DestinationPath EuroFootball-Manager-Windows-przenosna.zip
+          gh release upload najnowsza EuroFootball-Manager-Windows-przenosna.zip --clobber -R "$env:GITHUB_REPOSITORY"
       # Przejście przez grę w oknie na Windowsie (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
       - name: Test przejścia przez grę
         timeout-minutes: 25
         run: ./gradlew :desktop:test --no-daemon
+      - name: Budowa instalatora MSI
+        run: ./gradlew :desktop:packageMsi --no-daemon
+      - name: Log instalatora (przy błędzie)
+        if: failure()
+        run: cat desktop/build/compose/logs/packageMsi/*.txt || true
+      - name: Instalator do wydania
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          Copy-Item $msi.FullName EuroFootball-Manager-Windows.msi
+          gh release upload najnowsza EuroFootball-Manager-Windows.msi --clobber -R "$env:GITHUB_REPOSITORY"
