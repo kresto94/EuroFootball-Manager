@@ -726,11 +726,8 @@ Gdy saldo jest ujemne przez 8 tygodni, zarząd wymusza sprzedaż zawodników alb
 | Aktywna obietnica | +0,6 |
 | Prośba o transfer | −0,5 |
 | Niezadowolony lider szatni (Przywództwo 15+) | −0,3 dla reszty kadry |
-| Ambicja: zawodnik (Ambicja 11+, do 30 lat) o CA wyraźnie wyższym niż otoczenie (średnia poziomu klubu i ligi + 12) chce grać wyżej | do −2,2 (pełna kara przy przewadze 24+ i Ambicji 18+) |
 
 - Profesjonalizm tłumi wahania (20 pkt: o 25% słabsze).
-- Składnik ambicji to mechanizm odpływu gwiazd z małych lig: najlepsi zawodnicy dominatora Ekstraklasy (albo gwiazdy drugich lig) z czasem proszą o transfer i są sprzedawani do mocniejszych klubów. Dotyczy też kadry gracza: lider ligi musi liczyć się z prośbami swoich najlepszych zawodników, jak w FM.
-- Kluby AI z ujemnym saldem nie płacą kwot odstępnego (budżet transferowy 0, wolni zawodnicy nadal dostępni) i kupują tylko w granicach celu płac minus 3 pkt proc.; z dodatnim saldem – do celu plus 3 pkt proc.
 - W meczu morale mnoży atrybuty od 0,96 do 1,04 (4 = bez zmian); w szybkich trybach symulacji to ±3 pkt CA. Celowo słabiej niż w FM.
 - Zawodnik gracza z morale poniżej 2,3 może poprosić o transfer (wiadomość „Morale i obietnice”). U klubów AI taki zawodnik trafia na listę transferową z ceną niższą o 15%.
 - **Rozmowy** (raz na 14 dni): pochwała (działa przy formie 7+ albo dobrym morale), rozmowa o roli (skuteczność zależy od Motywacji menedżera i Profesjonalizmu zawodnika), obietnica więcej gry (rozliczana po 10 tygodniach), obietnica zgody na odejście (przez 20 tygodni nie wolno odrzucić oferty za co najmniej 90% wartości).

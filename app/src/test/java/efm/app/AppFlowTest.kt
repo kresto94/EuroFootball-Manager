@@ -7,6 +7,7 @@ import efm.app.ui.short
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -87,6 +88,14 @@ class AppFlowTest {
         rule.mainClock.advanceTimeBy(100)
     }
 
+    /** Stuknięcie w ostatni pasujący element: przycisk okna na wierzchu, gdy pod spodem jest drugie okno z takim samym napisem. */
+    private fun pressTop(text: String) {
+        step("akcja (wierzch): $text")
+        rule.onAllNodesWithText(text).onLast().performSemanticsAction(SemanticsActions.OnClick)
+        shadowOf(Looper.getMainLooper()).idle()
+        rule.mainClock.advanceTimeBy(100)
+    }
+
     private fun exists(text: String, substring: Boolean = false) =
         rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
 
@@ -141,11 +150,11 @@ class AppFlowTest {
         step("przekwalifikowanie na karcie: ${rule.onAllNodesWithText("Przekwalifik", substring = true).fetchSemanticsNodes().size}")
         // Rozmowa o morale i wypożyczenie: okna otwierają się i zamykają.
         press("Rozmowa")
-        assertTrue("brak okna rozmowy", exists("Zamknij"))
-        press("Zamknij")
+        assertTrue("brak okna rozmowy", rule.onAllNodesWithText("Zamknij").fetchSemanticsNodes().size >= 2)
+        pressTop("Zamknij")
         press("Wypożycz")
-        assertTrue("brak okna wypożyczenia", exists("Zamknij"))
-        press("Zamknij")
+        assertTrue("brak okna wypożyczenia", rule.onAllNodesWithText("Zamknij").fetchSemanticsNodes().size >= 2)
+        pressTop("Zamknij")
         press("Zamknij")
 
         // Prośba do zarządu: odpowiedź w oknie.

@@ -77,7 +77,7 @@ class MoraleSystem(private val game: Game) {
      * obietnica, prośba o transfer, niezadowolony lider szatni.
      */
     fun components(p: Player, unhappyLeaderClubs: Set<Int> = emptySet()): DoubleArray {
-        val c = DoubleArray(7)
+        val c = DoubleArray(6)
         if (p.clubId < 0) return c
         val club = world.club(p.clubId)
         // Strefa tolerancji ±0,1 udziału: drobne różnice w minutach nie zmieniają nastroju.
@@ -97,25 +97,7 @@ class MoraleSystem(private val game: Game) {
         // Kara za prośbę tylko u gracza (napięcie z menedżerem); u AI zawodnik po prostu jest na liście transferowej.
         if (p.transferRequest && p.clubId == game.userClubId) c[4] = -0.5
         if (p.clubId in unhappyLeaderClubs && p[Attr.LEADERSHIP] < 15) c[5] = -0.3
-        c[6] = outgrown(p, club)
         return c
-    }
-
-    /** Średni poziom klubów w lidze, liczony raz w tygodniu (do ambicji zawodników). */
-    private val leagueLevel = HashMap<Int, Double>()
-
-    /**
-     * Ambitny zawodnik (Ambicja 11+, do 30 lat), wyraźnie lepszy od swojego otoczenia (średnia poziomu klubu i ligi plus 12),
-     * chce grać wyżej: do −2,2 morale. Tak najlepsi zawodnicy dominatora małej ligi trafiają na listę transferową i są
-     * sprzedawani do mocniejszych lig, jak w rzeczywistości. Wcześniej jeden klub Ekstraklasy potrafił zdobyć 6 tytułów w 7 sezonach.
-     */
-    fun outgrown(p: Player, club: efm.model.Club): Double {
-        if (p.age > 30 || p[Hidden.AMBITION] <= 10) return 0.0
-        val league = leagueLevel[club.leagueId] ?: return 0.0
-        val ref = 0.5 * game.lifecycle.clubLevel(club) + 0.5 * league
-        val excess = ((p.ca - ref - 12.0) / 12.0).coerceIn(0.0, 1.0)
-        val amb = ((p[Hidden.AMBITION] - 10) / 8.0).coerceIn(0.0, 1.0)
-        return -2.2 * excess * amb
     }
 
     /** Wartość docelowa morale. */
@@ -131,8 +113,6 @@ class MoraleSystem(private val game: Game) {
         val today = game.date
         val user = game.userClubId
         val leaders = HashSet<Int>()
-        leagueLevel.clear()
-        for (l in world.leagues) leagueLevel[l.id] = l.clubIds.map { game.lifecycle.clubLevel(world.club(it)) }.average()
         for (p in world.players) if (p.clubId >= 0 && !p.isYouth && p[Attr.LEADERSHIP] >= 15 && p.morale < 2.5) leaders += p.clubId
         for (p in world.players) {
             if (p.clubId < 0 || p.isYouth) { p.morale += (4.0 - p.morale) * 0.2; continue }

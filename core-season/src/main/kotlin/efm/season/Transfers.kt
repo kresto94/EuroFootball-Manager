@@ -242,21 +242,14 @@ class TransferMarket(private val game: Game) {
     /** Miejsce na pensje: 75% przychodu minus obecne pensje. */
     /** Miejsce na pensje przy zakupie AI: do celu ligi + 7 pkt proc. (najwyżej 75% przychodu; bogaty klub zawsze 75%). */
     fun wageRoom(club: Club): Long {
-        // Klub na minusie kupuje tylko w granicach celu płac minus 3 pkt proc.; inaczej cel plus 3 pkt proc. (wcześniej plus 7,
-        // przez co II liga dochodziła do 68–71% przychodu na pensje i 28% klubów kończyło rok na minusie).
-        val share = when {
-            rich(club) -> 0.75
-            club.balance < 0 -> game.finances.wageTarget(club) - 0.03
-            else -> min(0.75, game.finances.wageTarget(club) + 0.03)
-        }
+        val share = if (rich(club)) 0.75 else min(0.75, game.finances.wageTarget(club) + 0.07)
         return (game.finances.revenueEstimate(club) * share).roundToLong() - wageBill(club)
     }
 
-    /** Budżet transferowy AI: 60% salda plus miesiąc przychodów; przy ujemnym saldzie – zero. */
+    /** Budżet transferowy AI: 60% salda plus miesiąc przychodów; przy długu większym niż 2 miesiące przychodów – zero. */
     fun transferBudget(club: Club): Long {
         val income = game.finances.revenueEstimate(club)
-        // Klub na minusie nie wydaje na kwoty odstępnego (wolni zawodnicy nadal możliwi).
-        return if (club.balance < 0 && club.id != game.userClubId) 0 else max(0L, (club.balance * 0.6).roundToLong() + income * 4)
+        return if (club.balance < -income * 8) 0 else max(0L, (club.balance * 0.6).roundToLong() + income * 4)
     }
 
     // ---------- Wykonanie ----------
