@@ -35,7 +35,9 @@ class PlayerGenerator(private val rng: Random, private val names: NameData) {
         val (first, last) = pickName(nationality)
         val attrs = generateAttributes(position, targetCa / 10.0)
         val ca = PositionRating.currentAbility(attrs, position)
-        val pa = (fixedPa ?: (ca + headroom(age))).coerceIn(ca, 200)
+        // Zapas potencjału rośnie z poziomem: utalentowany 19-latek z IV ligi zwykle już gra wyżej. Przy zapasie
+        // niezależnym od poziomu w 7-letnim przebiegu niższe ligi polskie rosły o 6 pkt, a czołowe ligi traciły 5.
+        val pa = (fixedPa ?: (ca + (headroom(age) * (ca / 100.0).coerceIn(0.5, 1.3)).roundToInt())).coerceIn(ca, 200)
         val hidden = IntArray(Hidden.entries.size) { (11 + gaussian() * 3.5).roundToInt().coerceIn(1, 20) }
         return Player(
             id = nextId++,

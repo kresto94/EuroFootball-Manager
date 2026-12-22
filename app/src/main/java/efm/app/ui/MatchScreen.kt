@@ -341,6 +341,7 @@ private val BANNER = setOf(EventType.GOAL, EventType.RED_CARD, EventType.PENALTY
 
 @Composable
 private fun SubstitutionDialog(c: GameController, s: LiveSession, onClose: () -> Unit) {
+    DialogGuard(c)
     var out by remember { mutableIntStateOf(-1) }
     val base = if (s.userTeam == 0) 0 else 11
     val onPitch = s.slots.subList(base, base + 11).filter { it.active }

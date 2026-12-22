@@ -127,7 +127,7 @@ class TransferMarket(private val game: Game) {
             rank < 18 -> 1.05
             else -> 0.85
         }
-        if (seller.balance < 0) price *= 0.85
+        if (seller.balance < 0) price *= if (seller.finance.weeksNegative >= 8 && seller.id != game.userClubId) 0.7 else 0.85
         // Zawodnik z prośbą o transfer (klub AI): niższa cena.
         if (p.transferRequest && seller.id != game.userClubId) price *= 0.85
         // Rynek gwiazd: powyżej 150 mln € cena rośnie o połowę wolniej (rekord świata to ok. 220 mln €).
@@ -182,10 +182,15 @@ class TransferMarket(private val game: Game) {
 
     fun refusalReason(p: Player, buyer: Club): String? {
         if (p.clubId == buyer.id) return null
-        if (p.clubId < 0) return null
+        val threshold = -6.0 - (20 - p[Hidden.AMBITION]) * 0.6
+        if (p.clubId < 0) {
+            // Wolny zawodnik porównuje ofertę z klubem, z którego odszedł; z każdym tygodniem bez klubu godzi się na mniej.
+            if (p.lastAppeal <= 0.0) return null
+            return if (appeal(buyer) - p.lastAppeal < threshold - p.weeksFree * 0.6)
+                "${p.name} czeka na ofertę z mocniejszej ligi (po dłuższym czasie bez klubu może zmienić zdanie)." else null
+        }
         val current = world.club(p.clubId)
         val diff = appeal(buyer) - appeal(current)
-        val threshold = -6.0 - (20 - p[Hidden.AMBITION]) * 0.6
         if (diff < threshold) return "${p.name} nie chce przejść do słabszego klubu."
         if (p[Hidden.LOYALTY] >= 16 && p.homegrownClubId == current.id && diff < 10) return "${p.name} jest przywiązany do swojego klubu."
         return null
@@ -203,6 +208,10 @@ class TransferMarket(private val game: Game) {
         // Przejście do mniej atrakcyjnego klubu lub ligi: zawodnik chce dopłaty (4% za każdy punkt różnicy).
         if (!renewal && p.clubId >= 0 && p.clubId != club.id) {
             val gap = appeal(world.club(p.clubId)) - appeal(club)
+            if (gap > 0) wage *= 1 + 0.04 * gap
+        } else if (!renewal && p.clubId < 0 && p.lastAppeal > 0.0) {
+            // Wolny zawodnik też chce dopłaty za zejście ligę niżej, coraz mniejszej, im dłużej szuka klubu (zero po pół roku).
+            val gap = (p.lastAppeal - appeal(club)) * max(0.0, 1.0 - p.weeksFree / 26.0)
             if (gap > 0) wage *= 1 + 0.04 * gap
         }
         wage *= 1 + (p[Hidden.AMBITION] - 10) * 0.015
@@ -325,6 +334,7 @@ class TransferMarket(private val game: Game) {
         if (compensation && c != null) club.record(FinanceItem.COMPENSATION, -(c.wage * max(0L, c.daysLeft(today)) / 7 / 2))
         club.playerIds.remove(p.id)
         bids.values.removeIf { it.playerId == p.id }
+        p.lastAppeal = appeal(club)
         p.clubId = -1
         p.isYouth = false
         p.weeksFree = 0

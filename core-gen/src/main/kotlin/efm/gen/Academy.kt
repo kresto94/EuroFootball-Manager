@@ -18,7 +18,10 @@ object Academy {
         // z roku na rok (wcześniej 55 + obiekty + reputacja dawało juniorom PA ok. 115–120 w klubach poziomu 88).
         // Poziom klubu to średnia 15 najlepszych, więc wychowanek przeciętnie dochodzi nieco poniżej niej (pierwszy skład
         // uzupełniają transfery); przy +6 rocznik z akademii po 5 latach przewyższał szczyt starszych o 8–10 pkt.
-        val mean = clubLevel - 8.0 + club.youthFacilities * 1.0 + (countryStrength - 55) * 0.1
+        // Odstęp od poziomu klubu zależy od poziomu: najlepszy junior z małej akademii trafia wyżej (transfer, wolny),
+        // a do dużych klubów spływa talent z niższych lig. Przy stałym −8 w 7-letnim przebiegu IV liga rosła o 7 pkt,
+        // a Bundesliga i Serie A traciły 5 (świat się spłaszczał): −13,7 przy poziomie 62, −2,5 przy 137.
+        val mean = clubLevel - 8.0 + (clubLevel - 100.0) * 0.15 + club.youthFacilities * 1.0 + (countryStrength - 55) * 0.1
         var pa = (mean + gaussian(rng) * 16.0).roundToInt()
         // Wielki talent (PA 160–195): częściej w dużych klubach i silnych krajach. Bez tego kraj z wieloma poziomami lig
         // (Polska: ok. 200 akademii) produkował kilka razy więcej gwiazd niż Niemcy czy Anglia.

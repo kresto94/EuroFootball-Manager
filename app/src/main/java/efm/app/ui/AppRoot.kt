@@ -34,7 +34,13 @@ fun AppRoot(c: GameController) {
     val busy by c.busy.collectAsState()
     val version by c.version.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { c.toasts.collect { snackbar.showSnackbar(it) } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        c.toasts.collect {
+            if (c.dialogDepth > 0) android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+            else snackbar.showSnackbar(it)
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {

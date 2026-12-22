@@ -258,7 +258,8 @@ class Lifecycle(private val game: Game) {
             var have = world.squad(club).count { !it.isYouth && it.mainPosition == pos }
             while (have < need) {
                 val free = world.freeAgents.asSequence().map { world.player(it) }
-                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 30)..(target - 4) && it.injuryDays < 30 && it.preContractClubId < 0 }
+                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 30)..(target - 4) && it.injuryDays < 30 && it.preContractClubId < 0 &&
+                        game.market.refusalReason(it, club) == null }
                     .maxByOrNull { it.ca }
                 if (free != null) {
                     game.market.complete(free, club, TransferOffer(0), game.market.demand(free, club), today)

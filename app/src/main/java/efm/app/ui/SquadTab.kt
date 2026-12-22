@@ -283,6 +283,7 @@ private fun TrainingPanel(c: GameController, g: Game, v: Int) {
 /** Nowa grupa mentorska: mentor, potem 1–4 podopiecznych z tego samego klubu. */
 @Composable
 private fun MentorGroupDialog(c: GameController, g: Game, club: efm.model.Club, onClose: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var mentor by remember { mutableStateOf<efm.model.Player?>(null) }
     val chosen = remember { androidx.compose.runtime.mutableStateListOf<Int>() }

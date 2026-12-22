@@ -160,6 +160,7 @@ internal class Sim(
     private var owner = -1
     private var lastTouch = -1
     private var passer = -1
+    private var crossQuality = 0.0
     private var receiver = -1
     private var lastPasser = -1
     private var lastPassTime = -100.0
@@ -623,7 +624,8 @@ internal class Sim(
             val attemptP = 0.10 * (0.6 + attr(Attr.WORK_RATE, j) / 25.0)
             if (rng.nextDouble() > attemptP) continue
             val def = attr(Attr.TACKLING, j) + 0.4 * attr(Attr.STRENGTH, j) + 0.3 * attr(Attr.POSITIONING, j)
-            val att = attr(Attr.TECHNIQUE, o) + 0.2 * attr(Attr.AGILITY, o) + 0.3 * attr(Attr.STRENGTH, o)
+            // Decyzje: zawodnik oddaje piłkę albo osłania ją we właściwym momencie (średnio bez zmiany: −2,5 przy Decyzjach 10).
+            val att = attr(Attr.TECHNIQUE, o) + 0.2 * attr(Attr.AGILITY, o) + 0.3 * attr(Attr.STRENGTH, o) + 0.25 * attr(Attr.DECISIONS, o) - 2.5
             val p = sig((def - att) * 0.12 - 0.3)
             if (rng.nextDouble() < p) {
                 stats[opp].tacklesWon++
@@ -1022,12 +1024,16 @@ internal class Sim(
             val pTake: Double = when {
                 state == BallState.PASS && i == receiver -> {
                     val pressure = if (nearestOpponentDist(i) < 1.5) 0.12 else 0.0
-                    0.86 + attr(Attr.TECHNIQUE, i) * 0.006 - pressure
+                    // Dokładne podanie łatwiej opanować: liczy się też technika podającego.
+                    0.86 + attr(Attr.TECHNIQUE, i) * 0.006 + (if (passer >= 0) (attr(Attr.PASSING, passer) - 10.0) * 0.006 else 0.0) - pressure
                 }
                 state == BallState.PASS && team(i) == team(passer) -> if (ballSpeed < 8) 0.8 else 0.0
                 state == BallState.PASS -> {
                     if (i == passer) 0.0
-                    else 0.16 * (0.5 + (attr(Attr.TACKLING, i) + attr(Attr.POSITIONING, i)) / 40.0) * (if (bz < 1.0) 1.0 else 0.5) * (1.0 - min(ballSpeed, 30.0) / 40.0)
+                    // Wizja podającego: widzi linię podania, więc rywalowi trudniej je przeciąć (wcześniej Wizja tylko
+                    // zachęcała do zagrań w pole karne i +4 w Wizji pogarszało wynik drużyny).
+                    else 0.16 * (0.5 + (attr(Attr.TACKLING, i) + attr(Attr.POSITIONING, i)) / 40.0) * (if (bz < 1.0) 1.0 else 0.5) * (1.0 - min(ballSpeed, 30.0) / 40.0) *
+                        (if (passer >= 0) (1.0 - (attr(Attr.VISION, passer) - 10.0) * 0.03).coerceIn(0.55, 1.45) else 1.0)
                 }
                 else -> 0.7 + attr(Attr.TECHNIQUE, i) * 0.01
             }
@@ -1120,9 +1126,10 @@ internal class Sim(
             if (habits and Habit.KILLER_BALLS.bit != 0 && progress > 8) score += 0.015 * progress
             if (habits and Habit.PLAYS_SIMPLE.bit != 0) score += 0.05 * min(open, 5.0) - 0.01 * max(progress, 0.0) - (if (lofted) 0.15 else 0.0)
             if (open < 1.5) score -= 1.6
-            if (lofted) score -= 0.4 - attr(Attr.PASSING, o) * 0.01
+            // Długie podanie: stała kara (umiejętność decyduje o celności, nie o tym, jak często zawodnik ryzykuje).
+            if (lofted) score -= 0.3
             val inBox = relX(t, lx) > 0.84 && abs(relY(t, ly) - 0.5) < 0.3
-            if (inBox) score += 0.35 + attr(Attr.VISION, o) * 0.015
+            if (inBox) score += 0.5
             // Podający widzi spalonego tym lepiej, im lepsze ma Decyzje i Wizję.
             if (!noOffsideNextPass && isOffsidePosition(k)) score -= 0.2 + (attr(Attr.DECISIONS, o) + attr(Attr.VISION, o)) * 0.08
             score += rng.nextDouble(-0.5, 0.5) * noise
@@ -1151,7 +1158,9 @@ internal class Sim(
         var crossScore = -9.0
         val crossFrom = if (habits and Habit.CROSSES_EARLY.bit != 0) 0.62 else 0.76
         if (!isGk && rx > crossFrom && wide) {
-            crossScore = 0.9 + attr(Attr.CROSSING, o) * 0.04 + rng.nextDouble(-0.4, 0.4) * noise
+            // Dośrodkowania decydują o jakości dośrodkowania (launchCross, resolveCross), a nie o tym, jak często zawodnik
+            // dośrodkowuje: wcześniej lepszy dośrodkowujący częściej wybierał to mało wartościowe zagranie i drużyna traciła.
+            crossScore = 1.3 + rng.nextDouble(-0.4, 0.4) * noise
             if (cutInside) crossScore -= 0.6
         }
 
@@ -1200,9 +1209,11 @@ internal class Sim(
         val lofted = d > 28
         val pressure = if (nearestOpponentDist(o) < 2.0) 1.0 else 0.0
         val skill = attr(Attr.PASSING, o)
-        val angSd = (0.07 - skill * 0.003).coerceAtLeast(0.01) * (1 + 0.6 * pressure) + (if (lofted) 0.02 else 0.0)
+        // Ta sama celność co wcześniej przy Podaniach 10, ale silniej zależna od umiejętności (wcześniej +4 w Podaniach
+        // nie poprawiało wyniku: zysk z celności był mniejszy niż koszt częstszych długich podań).
+        val angSd = (0.04 - (skill - 10) * 0.004).coerceAtLeast(0.008) * (1 + 0.6 * pressure) + (if (lofted) 0.02 else 0.0)
         val ang = atan2(ly - y[o], lx - x[o]) + gaussian() * angSd
-        val dist = d * (1 + gaussian() * (0.08 - skill * 0.003).coerceAtLeast(0.02))
+        val dist = d * (1 + gaussian() * (0.05 - (skill - 10) * 0.004).coerceAtLeast(0.015))
         owner = -1
         passer = o
         receiver = k
@@ -1241,9 +1252,27 @@ internal class Sim(
         state = BallState.CROSS
         noOffsideNextPass = false
         val skill = if (isSetPiece) (attr(Attr.SET_PIECES, o) + attr(Attr.CROSSING, o)) / 2 else attr(Attr.CROSSING, o)
-        val err = (2.8 - skill * 0.1).coerceAtLeast(0.8)
-        crossX = goalX(t) - dir(t) * (7.0 + rng.nextDouble(0.0, 6.0)) + gaussian() * err
-        crossY = W / 2 + rng.nextDouble(-7.0, 7.0) + gaussian() * err
+        val err = (1.8 - (skill - 10) * 0.12).coerceAtLeast(0.6)
+        // Dobre dośrodkowanie trafia między obrońców: przewaga napastnika w walce o piłkę (resolveCross).
+        crossQuality = skill - 10
+        // Dobry dośrodkowujący szuka partnera w polu karnym; słaby kieruje piłkę w okolice pola karnego. Wcześniej
+        // zawsze w losowy punkt: tylko co piąte dośrodkowanie trafiało w zasięg napastnika i atrybut prawie nic nie
+        // zmieniał (+4 w Dośrodkowaniach: 0,00 strzału na mecz).
+        var aimX = goalX(t) - dir(t) * (7.0 + rng.nextDouble(0.0, 6.0))
+        var aimY = W / 2 + rng.nextDouble(-7.0, 7.0)
+        if (rng.nextDouble() < (0.3 + (skill - 10) * 0.05).coerceIn(0.05, 0.8)) {
+            var best = -1; var bestD = Double.MAX_VALUE
+            for (k in t * 11 until t * 11 + 11) {
+                if (k == o || !active[k] || k == gk(t)) continue
+                val rk = relX(t, x[k])
+                if (rk < 0.82 || abs(relY(t, y[k]) - 0.5) > 0.25) continue
+                val dd = abs(goalX(t) - x[k])
+                if (dd < bestD) { bestD = dd; best = k }
+            }
+            if (best >= 0) { aimX = x[best] + vx[best] * 0.8; aimY = y[best] + vy[best] * 0.8 }
+        }
+        crossX = aimX + gaussian() * err
+        crossY = aimY + gaussian() * err
         bx = x[o]; by = y[o]; bz = 0.0
         val d = hypot(crossX - bx, crossY - by)
         val hs = 18.0
@@ -1270,14 +1299,15 @@ internal class Sim(
         }
         bx = crossX; by = crossY; bz = 0.0; bvz = 0.0
         if (bestA < 0 && bestD < 0) { looseBall(bx, by, 2.0); return }
-        val attWins = bestD < 0 || (bestA >= 0 && rng.nextDouble() < sig((scoreA - scoreD) * 0.22 - 0.5))
+        val attWins = bestD < 0 || (bestA >= 0 && rng.nextDouble() < sig((scoreA - scoreD) * 0.22 - 0.5 + crossQuality * 0.12))
         if (attWins && bestA >= 0) {
             x[bestA] = crossX; y[bestA] = crossY
             owner = bestA
             lastTouch = bestA
             lastPasser = passer; lastPassTime = time
             stats[att].passesCompleted++
-            val xg = xgModel(bestA) * 0.55
+            // Dokładne dośrodkowanie daje też lepszą okazję do strzału głową.
+            val xg = xgModel(bestA) * 0.55 * (1.0 + crossQuality * 0.05).coerceIn(0.5, 1.6)
             shoot(bestA, xg, freeKick = false, header = true)
         } else if (bestD >= 0) {
             acc(bestD).rating += 0.1

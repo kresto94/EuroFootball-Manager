@@ -371,6 +371,7 @@ class Game(
         national.initialize(date, Random(world.seed * 3L + 11))
         finances.initialize()
         for (club in world.clubs) finances.seasonStart(club, (world.league(club).clubIds.size - 1).coerceAtLeast(1))
+        staffMarket.topUp(Random(world.seed * 5L + 3))
         ready = true
     }
 
@@ -389,6 +390,8 @@ class Game(
         userClubId = clubId
         userManager = m
         if (fresh) career.startAtClub(club, emptySet())
+        // Bezrobotni z kraju nowego klubu (pula na starcie gry nie znała klubu gracza).
+        staffMarket.topUp(Random(world.seed * 7L + clubId))
         club.trainingPlan.assistant = true
         board.reset()
         board.seasonStart()

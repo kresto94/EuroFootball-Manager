@@ -100,6 +100,12 @@ class GameController(private val dir: File) {
 
     fun toast(text: String) { toasts.tryEmit(text) }
 
+    /**
+     * Liczba otwartych okien dialogowych. Pasek komunikatów ekranu głównego leży pod oknem dialogowym, więc komunikat
+     * (np. odmowa rozmów po „Złóż ofertę”) był niewidoczny; przy otwartym oknie AppRoot pokazuje go jako systemowy Toast.
+     */
+    var dialogDepth = 0
+
     /** Praca w wątku gry z ekranem postępu. */
     /**
      * Gracz wychodzi z meczu na żywo. Wątek gry liczy jeszcze pozostałe mecze dnia i zapisuje grę, co na telefonie

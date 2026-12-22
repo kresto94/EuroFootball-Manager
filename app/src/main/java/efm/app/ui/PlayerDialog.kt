@@ -55,6 +55,7 @@ import efm.season.TransferOffer
 /** Karta zawodnika (pełny ekran): atrybuty, kontrakt, statystyki i akcje zależne od klubu zawodnika. */
 @Composable
 fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var clubTalks by remember { mutableStateOf<ClubTalks?>(null) }
     var playerTalks by remember { mutableStateOf<PlayerTalks?>(null) }
@@ -276,6 +277,7 @@ private fun thousands(v: Long): String = if (v % 1000 == 0L) "${v / 1000}" else 
 
 @Composable
 fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Unit, onAgreed: () -> Unit) {
+    DialogGuard(c)
     val p = t.player
     var fee by remember { mutableStateOf(thousands(Economy.value(p, g.date))) }
     var months by remember { mutableIntStateOf(0) }
@@ -328,6 +330,7 @@ fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Uni
 
 @Composable
 fun PlayerTalksDialog(c: GameController, t: PlayerTalks, onClose: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var wage by remember { mutableStateOf("${t.demand.wage}") }
     var years by remember { mutableIntStateOf(t.demand.years) }
@@ -382,6 +385,7 @@ fun PlayerTalksDialog(c: GameController, t: PlayerTalks, onClose: () -> Unit) {
 
 @Composable
 private fun MoraleTalkDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val log = remember { mutableStateListOf<String>() }
     var tick by remember { mutableIntStateOf(0) }
@@ -410,6 +414,7 @@ private fun MoraleTalkDialog(c: GameController, g: Game, p: Player, onClose: () 
 
 @Composable
 private fun LoanOutDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val offers = remember { g.loanOffers(p) }
     AlertDialog(
@@ -435,6 +440,7 @@ private fun LoanOutDialog(c: GameController, g: Game, p: Player, onClose: () -> 
 
 @Composable
 private fun LoanInDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    DialogGuard(c)
     @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var share by remember { mutableIntStateOf(75) }
     val asking = remember { g.market.askingPrice(p, g.date) }

@@ -1,5 +1,6 @@
 package efm.app.ui
 
+import efm.app.GameController
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -106,4 +107,14 @@ fun RowScope.Cell(text: String, weight: Float, bold: Boolean = false, color: Col
         style = MaterialTheme.typography.bodyMedium,
         textAlign = if (end) androidx.compose.ui.text.style.TextAlign.End else null,
     )
+}
+
+
+/** Wywołaj na początku okna dialogowego: komunikaty z [GameController.toast] będą widoczne nad oknem. */
+@Composable
+fun DialogGuard(c: GameController) {
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        c.dialogDepth++
+        onDispose { c.dialogDepth-- }
+    }
 }

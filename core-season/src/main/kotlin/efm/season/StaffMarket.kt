@@ -75,7 +75,35 @@ class StaffMarket(private val game: Game) {
 
     // ---------- Tydzień ----------
 
+    /**
+     * Pula bezrobotnych: co najmniej [MIN_POOL] osób w każdej roli w Europie i [MIN_POOL_HOME] w kraju klubu gracza.
+     * Wcześniej bezrobotni pojawiali się tylko po zwolnieniach i emeryturach zawodników, więc na starcie gry lista była
+     * pusta i nie dało się zatrudnić nikogo do sztabu.
+     */
+    fun topUp(rng: Random) {
+        val clubs = world.clubs
+        if (clubs.isEmpty()) return
+        val home = game.userClubId?.let { world.club(it) }
+        val pool = unemployed.groupBy { it.role }
+        for (role in StaffRole.entries) {
+            val list = pool[role].orEmpty()
+            repeat((MIN_POOL - list.size).coerceAtLeast(0)) { createUnemployed(role, clubs.random(rng), rng) }
+            if (home != null) {
+                val local = list.count { it.nationality == home.countryCode }
+                // Kluby z tej samej ligi i niżej: bezrobotny trener zwykle szuka pracy na poziomie, na którym pracował.
+                val near = world.leaguesOf(home.countryCode).flatMap { it.clubIds }.map { world.club(it) }
+                repeat((MIN_POOL_HOME - local).coerceAtLeast(0)) { createUnemployed(role, near.random(rng), rng, home.countryCode) }
+            }
+        }
+    }
+
+    private fun createUnemployed(role: StaffRole, like: efm.model.Club, rng: Random, nationality: String = like.countryCode) {
+        val q = gen.qualityFor(like.reputation) - 0.5 - rng.nextDouble() * 2.0
+        gen.create(world, role, q, nationality, gen.licenceFor(role, world.league(like).level))
+    }
+
     fun week(rng: Random) {
+        topUp(rng)
         for (s in world.staff.toList()) {
             if (s.clubId >= 0 || s.isUser || s.nationalTeam != null) continue
             s.weeksUnemployed++
@@ -247,5 +275,7 @@ class StaffMarket(private val game: Game) {
     companion object {
         /** Bezrobotny trener lub menedżer znika po 1,5 sezonu bez pracy. */
         const val UNEMPLOYED_WEEKS = 78
+        const val MIN_POOL = 30
+        const val MIN_POOL_HOME = 4
     }
 }

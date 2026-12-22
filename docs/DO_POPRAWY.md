@@ -4,29 +4,35 @@ Lista narastająca: rzeczy znalezione w trakcie prac, do załatwienia na etapie 
 Punkt znika dopiero po poprawieniu i sprawdzeniu. Funkcje zaplanowane w kolejnych etapach planu (reprezentacja gracza,
 dodatki do meczu na żywo, kalendarz, szlif) nie są tu powtarzane.
 
+Balans sprawdza `balance-harness audit 7 <ziarno>`: 7 sezonów całego świata, wskaźniki co rok i werdykt według stałych
+kryteriów (dryf poziomu lig ≤ 4 pkt, gotówka czołowych lig ≤ 0,6 rocznego przychodu, pensje 50–75% w czołowych ligach
+i 50–85% w Polsce, na minusie ≤ 25% klubów w Polsce i ≤ 40% w drugich ligach, co najmniej 3 różnych mistrzów w 7 latach).
+Ostatni pomiar (22.12): 3 światy (ziarna 2026, 7, 99), po 5, 2 i 3 niespełnione kryteria; przed poprawkami z 22.12
+było ich 12 na jednym świecie.
+
 ## Balans i ekonomia
 
-2. Premier League: saldo średnio 91 → 112 → 131 → 176 → 249 → 243 → 212 → 242 mln € w 7 lat (przebieg z 22.12 po ustabilizowaniu poziomu świata i podniesieniu limitu poziomu płac do 5,0). Przestaje rosnąć po 4–5 latach, ale zatrzymuje się wysoko: pojedyncze kluby mają 350–470 mln €.
-42. Championship: w 7-letnim przebiegu z 22.12 część klubów na minusie (do 1/3), średnie saldo dodatnie – realnie większość klubów Championship traci pieniądze, gra jest łagodniejsza.
-3. Ekstraklasa: mistrz i wicemistrz dochodzą okresowo do 25–35 mln € (puchary), reszta kilka mln € – czołówka ucieka finansowo, ale poziomem tylko o kilka punktów; mistrzowie w 7 latach: WLO, ZIE, WLO, ZIE, WLO, SKR, ZIE.
-4. Niższe ligi polskie: pensje 69–77% przychodu (wcześniej do 128%), ale w III i IV lidze ok. połowa klubów kończy sezon z lekkim minusem (saldo średnio ok. 0) – do obserwacji.
-9. Pojedyncze atrybuty mają po normalizacji mały wpływ na wynik (+4 w jednym atrybucie: 0,0–0,2 gola różnicy na mecz).
+3. Ekstraklasa: w jednym z trzech światów ten sam klub zdobył 6 tytułów w 7 sezonach (saldo do 43 mln € przy średniej 5 mln €). W pozostałych dwóch światach po 5–6 różnych mistrzów. Pieniądze z pucharów wciąż potrafią zbudować dominatora.
+4. Niższe ligi polskie: II liga kończy rok z 22–28% klubów na minusie (cel ≤ 25%), pensje 68–71% przychodu mimo docelowych 62%. III i IV liga 15–18% na minusie (wcześniej do 53% w IV lidze).
+42. Championship: na minusie 13–17% klubów, średnie saldo dodatnie. W rzeczywistości większość klubów Championship traci pieniądze, więc gra jest łagodniejsza. To świadomy wybór, do decyzji, czy zaostrzać.
+49. Poziom lig w 7 latach: czołowe ligi (LaLiga, Bundesliga, Ligue 1, Serie A) tracą 4–5 pkt (granica kryterium to 4), 2. Bundesliga zyskuje 6,7 pkt w jednym z trzech światów, I–III liga polska do +4,4. Wcześniej IV liga zyskiwała 13,7 pkt, a czołowe ligi traciły do 6,4.
 
 ## Aplikacja
 
+Sprawdzone 22.12 na emulatorze (Android 11, bez przyspieszenia sprzętowego): kreator menedżera, wybór klubu, pulpit, kadra, karta zawodnika, przekwalifikowanie, skład (boisko i ławka), taktyka, trening, akademia, rynek z ofertą, puchary, sparing, obóz, finanse, stadion, sztab, herb, kariera z osiągnięciami, edytor nazw, galeria sław, zapis, menu główne, eksport i import zapisu przez systemowe okno plików, ekran startowy w orientacji poziomej.
+
 19. Po „Zakończ” w meczu na żywo gra dolicza resztę dnia w tle; czas czekania nie był mierzony na telefonie.
-20. Nowe ekrany (morale, wypożyczenia, premie, zarząd, odprawy, powołania i skład reprezentacji) nie były sprawdzane na telefonie ani emulatorze – tylko kompilacja i test przepływu ekranów.
+20. Ekrany morale, wypożyczeń, premii, zarządu, odpraw oraz powołań i składu reprezentacji nie były sprawdzane na telefonie ani emulatorze, tylko kompilacją i testem przepływu ekranów.
 28. „Tylko akcje” i powtórki nie były sprawdzane na telefonie (czas liczenia meczu w tle, płynność odtwarzania). Dotyczy też instrukcji kadry (nastawienie, pressing) oraz zwolnionego tempa i przybliżenia w powtórkach.
 31. Eliminacje regionalne i turnieje zimowe sprawdzone tylko testami silnika, nie na telefonie.
-36. Etap 7 (sloty, kopie, eksport/import, osiągnięcia, galeria sław, nowa kariera, edytor nazw, nawyki, grupy mentorskie, samouczek) sprawdzony testami silnika, testem logiki zapisu na JVM i testem przepływu ekranów – nie na telefonie. Eksport/import przez systemowe okno plików nie jest objęty żadnym testem.
-39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją – nie na telefonie.
-43. Reprezentacje AI i asystent gracza robią odprawy w przerwie, a menedżerowie AI uczą się języka (pełna skuteczność po ok. 1,5 roku) – sprawdzone testami silnika, nie na telefonie.
-44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI (asystent nie rusza ustawienia zmienionego przez gracza), odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI – sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
-45. Sparingi i obozy przygotowawcze (krajowy, zagraniczny): umawianie sparingu sprawdzone testem przepływu ekranów na CI, obozy testem silnika – oba nie na telefonie.
+36. Etap 7: nie sprawdzono na emulatorze przywracania kopii zapisu i nowej kariery po emeryturze.
+39. Nabór do U19, tabele grup turniejów zimowych, dowołania i morale po powołaniach sprawdzone testami silnika i kompilacją, nie na telefonie.
+41. Grupy mentorskie i przekwalifikowania w klubach AI sprawdzone tylko testami silnika (samo rozpoczęcie przekwalifikowania sprawdzone na emulatorze).
+43. Reprezentacje AI i asystent gracza robią odprawy w przerwie, a menedżerowie AI uczą się języka (pełna skuteczność po ok. 1,5 roku). Sprawdzone testami silnika, nie na telefonie.
+44. „Tylko akcje” (filtr niegroźnych strzałów), 6 ustawień, zmiana ustawienia przez AI, odprawy AI, kartki i urazy w lidze tła, wykupy i premie AI sprawdzone testami silnika i kompilacją, nie na telefonie; liczby klipów na mecz nie mierzono.
 47. Reprezentacja: prośby klubów i zamiany w kadrze sprawdzone testami silnika i kompilacją, nie na telefonie. Skarga klubu kosztuje tylko zaufanie federacji (bez wpływu na relacje z klubem, których gra nie modeluje).
-41. Przekwalifikowanie na nową pozycję (karta zawodnika) i grupy mentorskie oraz przekwalifikowania w klubach AI (gdy brakuje zawodnika na pozycji) – sprawdzone testami silnika; karta zawodnika otwierana w teście przepływu ekranów, nie na telefonie.
-40. Kreator menedżera: „+” nie dodawał punktu po wcześniejszym „−” (wykryte testem ekranów). Po zmianie obsługi „+” i dodatkowej obsłudze kolejki w teście przechodzi, ale nie wiadomo, która z dwóch zmian usunęła przyczynę – do sprawdzenia na telefonie.
+50. Mecz na żywo, „Dalej” do dnia meczu i ekrany gry w orientacji poziomej nie zostały sprawdzone na emulatorze: bez przyspieszenia sprzętowego jeden tydzień gry nie skończył się w 10 minut, zapis trwał 9 minut, a wczytanie 18 minut. Te czasy nie mówią nic o telefonie (procesor emulowany programowo), ale same ekrany trzeba sprawdzić na urządzeniu.
 
 ## Wydajność
 
-21. Najdłuższy tydzień gry: 8,2 s na komputerze (wcześniej 23 s przez sparingi zimowe liczone pełnym silnikiem), średnio 3,4 s; na telefonie nie mierzone (limit gracza: 45 s).
+21. Najdłuższy tydzień gry: 9,0 s na komputerze, średnio 3,8 s (pomiar 22.12, jeden proces; wcześniej 8,2 s i 3,4 s); na telefonie nie mierzone (limit gracza: 45 s).

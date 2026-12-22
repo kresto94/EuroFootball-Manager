@@ -71,7 +71,14 @@ fun MarketTab(c: GameController, g: Game, v: Int) {
                 Slider(maxPriceM, { maxPriceM = it }, Modifier.weight(1f), valueRange = 0f..1f)
             }
         }
-        PlayerList(g, results, v, showClub = true, byPosition = false) { selected = it }
+        if (results.isEmpty()) {
+            // Pusta lista bez słowa wyglądała na błąd (np. „Wolni” w pierwszym dniu gry, zanim wygasną pierwsze kontrakty).
+            Text(
+                if (freeOnly) "Brak wolnych zawodników spełniających filtry. Wolni pojawiają się, gdy wygasają kontrakty (koniec sezonu) i gdy kluby zwalniają zawodników."
+                else "Brak zawodników spełniających filtry. Poluzuj wiek, cenę albo formację.",
+                Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium, color = Muted,
+            )
+        } else PlayerList(g, results, v, showClub = true, byPosition = false) { selected = it }
     }
     selected?.let { PlayerDialog(c, g, it) { selected = null } }
 }

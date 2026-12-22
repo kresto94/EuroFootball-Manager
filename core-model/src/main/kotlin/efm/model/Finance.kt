@@ -15,7 +15,7 @@ enum class FinanceItem(val label: String, val income: Boolean) {
     SUBSIDY("Dotacja miejska", true),
     PRIZES("Nagrody krajowe", true),
     PRIZES_EUROPE("Nagrody europejskie", true),
-    INJECTION("Dopłata właściciela", true),
+    INJECTION("Właściciel: dopłaty i wypłaty", true),
     TRANSFERS_IN("Transfery (sprzedaż)", true),
     LOAN_IN("Kredyt (wypłata)", true),
     WAGES("Pensje zawodników", false),

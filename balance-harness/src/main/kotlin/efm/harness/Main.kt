@@ -32,6 +32,7 @@ fun main(args: Array<String>) {
     Locale.setDefault(Locale.forLanguageTag("pl-PL"))
     val cmd = args.getOrNull(0) ?: "season"
     val count = args.getOrNull(1)?.toIntOrNull()
+    if (cmd == "audit") { audit(count ?: 7, args.getOrNull(2)?.toLongOrNull() ?: 2026L); return }
     if (cmd == "gentime") {
         // Czas tworzenia świata (cel z GDD: 20 s na telefonie) i powtarzalność: ten sam seed, ten sam świat.
         repeat(3) { val ms = measureTimeMillis { WorldGenerator(seed = 2026L + it).generate() }; println("generate: $ms ms") }
@@ -42,7 +43,7 @@ fun main(args: Array<String>) {
     val world = WorldGenerator(seed = 2026).generatePoland()
     when (cmd) {
         "season" -> seasons(world, count ?: 2)
-        "attrs" -> attributeImpact(world, count ?: 200)
+        "attrs" -> attributeImpact(world, count ?: 200, args.getOrNull(2)?.split(",")?.map { n -> Attr.valueOf(n) })
         "match" -> singleMatch(world)
         "calibrate" -> calibrate(world, count ?: 1500)
         "world" -> worldSeason(count ?: 52)
@@ -161,11 +162,14 @@ private fun pct(a: Int, b: Int) = "%.0f%%".format(100.0 * a / b)
  * Test wpływu atrybutów (wzór: FM-Arena): drużyna bazowa kontra jej kopia z atrybutem +4 u wszystkich zawodników.
  * Wynik: różnica bramek na mecz drużyny wzmocnionej. Celem balansu jest, by żaden atrybut nie dominował.
  */
-private fun attributeImpact(world: World, matchesPerAttr: Int) {
+private fun attributeImpact(world: World, matchesPerAttr: Int, only: List<Attr>? = null) {
     val ek = world.leaguesOf("POL").first()
     val baseId = ek.clubIds[ek.clubIds.size / 2]
-    val base = sheetFor(world, baseId)
-    val tested = listOf(
+    val base0 = sheetFor(world, baseId)
+    // Rywal z tych samych kopii co drużyna z premią: kopia gubi morale i nawyki, więc porównanie kopii z oryginałem
+    // dawało każdemu atrybutowi ok. −0,07 gola na mecz.
+    val base = TeamSheet(base0.name, base0.players.map { boostCopy(it, Attr.PACE, 0) }, base0.formation)
+    val tested = only ?: listOf(
         Attr.PACE, Attr.PASSING, Attr.TECHNIQUE, Attr.FINISHING, Attr.TACKLING, Attr.POSITIONING,
         Attr.DECISIONS, Attr.VISION, Attr.STAMINA, Attr.AGILITY, Attr.HEADING, Attr.CROSSING, Attr.REFLEXES,
     )
@@ -174,17 +178,37 @@ private fun attributeImpact(world: World, matchesPerAttr: Int) {
     for (attr in tested) {
         val boosted = TeamSheet(base.name + " +", base.players.map { boostCopy(it, attr, 4) }, base.formation)
         var gd = 0
+        val acc = DoubleArray(10)
         for (m in 0 until matchesPerAttr) {
             val home = m % 2 == 0
             val r = if (home) engine.play(boosted, base, seed = m.toLong(), mode = SimMode.COARSE)
             else engine.play(base, boosted, seed = m.toLong(), mode = SimMode.COARSE)
             gd += if (home) r.homeGoals - r.awayGoals else r.awayGoals - r.homeGoals
+            val (us, them) = if (home) r.home to r.away else r.away to r.home
+            acc[0] += us.shots - them.shots.toDouble(); acc[1] += us.xg - them.xg
+            acc[2] += us.passesCompleted.toDouble() / us.passes.coerceAtLeast(1) - them.passesCompleted.toDouble() / them.passes.coerceAtLeast(1)
+            acc[3] += (us.possessionSeconds - them.possessionSeconds) / (us.possessionSeconds + them.possessionSeconds).coerceAtLeast(1.0)
+            acc[4] += us.offsides - them.offsides.toDouble(); acc[5] += us.corners - them.corners.toDouble()
+            acc[6] += us.passes - them.passes.toDouble()
         }
         val perMatch = gd.toDouble() / matchesPerAttr
         results += attr to perMatch
-        println("  ${attr.label.padEnd(22)} +4: różnica bramek/mecz ${"%+.2f".format(perMatch)}")
+        val k = matchesPerAttr.toDouble()
+        println("  ${attr.label.padEnd(22)} +4: różnica bramek/mecz ${"%+.2f".format(perMatch)}   [strzały ${"%+.2f".format(acc[0] / k)}, xG ${"%+.2f".format(acc[1] / k)}, cel. podań ${"%+.1f".format(acc[2] / k * 100)} pp, posiadanie ${"%+.1f".format(acc[3] / k * 100)} pp, podania ${"%+.0f".format(acc[6] / k)}, spalone ${"%+.2f".format(acc[4] / k)}, rożne ${"%+.2f".format(acc[5] / k)}]")
+    }
+    // Skala odniesienia: +1 we wszystkich atrybutach (ok. +10 CA) i rzeczywista różnica bramek przy różnicy poziomów.
+    run {
+        val all = TeamSheet(base.name + " ++", base.players.map { p -> Attr.entries.fold(p) { acc, a -> boostCopy(acc, a, 1) } }, base.formation)
+        var gd = 0
+        for (m in 0 until matchesPerAttr) {
+            val home = m % 2 == 0
+            val r = if (home) engine.play(all, base, seed = m.toLong(), mode = SimMode.COARSE) else engine.play(base, all, seed = m.toLong(), mode = SimMode.COARSE)
+            gd += if (home) r.homeGoals - r.awayGoals else r.awayGoals - r.homeGoals
+        }
+        println("  ${"wszystkie +1".padEnd(22)}   : różnica bramek/mecz ${"%+.2f".format(gd.toDouble() / matchesPerAttr)}")
     }
     val sorted = results.sortedByDescending { it.second }
+    if (sorted.size < 3) return
     val top = sorted[0].second
     val nextTwo = sorted[1].second + sorted[2].second
     println("\nNajmocniejszy: ${sorted[0].first.label}. Zasada GDD: najmocniejszy ≤ suma dwóch kolejnych -> " +
@@ -517,4 +541,77 @@ private fun habitsImpact(n: Int) {
             "(${"%+.1f".format((with.first / without.first - 1) * 100)}%), strzały ${"%.1f".format(without.second)} → ${"%.1f".format(with.second)} " +
             "(${"%+.1f".format((with.second / without.second - 1) * 100)}%)")
     }
+}
+
+
+/**
+ * Audyt balansu: [years] sezonów pełnego świata z ziarnem [seed], zwięzłe wskaźniki lig co rok i werdykt według
+ * stałych kryteriów (poziom świata, gotówka czołowych lig, długi niższych lig, rotacja mistrzów).
+ */
+private fun audit(years: Int, seed: Long) {
+    val w = WorldGenerator(seed = seed).generate()
+    val game = Game(w, LocalDate.of(2026, 7, 1))
+    val inc = efm.model.FinanceItem.entries.filter { it.income && it != efm.model.FinanceItem.TRANSFERS_IN && it != efm.model.FinanceItem.LOAN_IN && it != efm.model.FinanceItem.INJECTION }
+    data class Group(val name: String, val clubs: () -> List<efm.model.Club>)
+    fun lv(code: String, level: Int) = Group("$code$level") { w.leaguesOf(code).filter { it.level == level }.flatMap { it.clubIds }.map { w.club(it) } }
+    val groups = listOf(lv("ENG", 1), lv("ESP", 1), lv("GER", 1), lv("ITA", 1), lv("FRA", 1), lv("ENG", 2), lv("GER", 2), lv("POL", 1), lv("POL", 2), lv("POL", 3), lv("POL", 4), lv("POL", 5))
+    class Kpi(val lvl: Double, val rev: Double, val cash: Double, val maxCash: Double, val neg: Double, val wages: Double, val op: Double)
+    fun kpi(g: Group): Kpi {
+        val cl = g.clubs()
+        val rev = cl.sumOf { c -> inc.sumOf { c.finance.lastSeason[it.ordinal] } }.toDouble().coerceAtLeast(1.0)
+        fun sum(i: efm.model.FinanceItem) = cl.sumOf { it.finance.lastSeason[i.ordinal] }.toDouble()
+        val all = efm.model.FinanceItem.entries.sumOf { sum(it) }
+        val op = all - sum(efm.model.FinanceItem.TRANSFERS_IN) - sum(efm.model.FinanceItem.TRANSFERS_OUT) - sum(efm.model.FinanceItem.LOAN_IN) -
+            sum(efm.model.FinanceItem.CONSTRUCTION) - sum(efm.model.FinanceItem.INJECTION)
+        return Kpi(cl.map { game.lifecycle.clubLevel(it) }.average(), rev / cl.size, cl.map { it.balance.toDouble() }.average(),
+            cl.maxOf { it.balance }.toDouble(), cl.count { it.balance < 0 }.toDouble() / cl.size, -sum(efm.model.FinanceItem.WAGES) / rev, op / rev)
+    }
+    fun m(v: Double) = if (kotlin.math.abs(v) >= 1e6) "%.0fM".format(v / 1e6) else "%.0fk".format(v / 1e3)
+    val start = groups.associate { it.name to kpi(it).lvl }
+    val champions = HashMap<String, MutableList<String>>()
+    var last = emptyMap<String, Kpi>()
+    val times = ArrayList<Long>()
+    println("audyt: ziarno $seed, ${w.clubs.size} klubów")
+    val firstNewId = w.nextPlayerId
+    fun tierOf(clubId: Int): String? = if (clubId < 0) null else w.club(clubId).let { c -> w.leaguesOf(c.countryCode).firstOrNull { c.id in it.clubIds }?.let { "${c.countryCode}${it.level}" } }
+    val startTier = w.players.associate { it.id to (tierOf(it.clubId) ?: "-") }
+    fun origins(g: Group) {
+        val rows = g.clubs().flatMap { c -> w.squad(c).filter { !it.isYouth }.sortedByDescending { it.ca }.take(15).map { c to it } }
+        val cat = rows.groupBy { (c, p) -> when {
+            p.loan != null -> "wypożyczony"
+            p.id >= firstNewId && p.homegrownClubId == c.id -> "akademia własna"
+            p.id >= firstNewId && p.homegrownClubId >= 0 -> "akademia innego"
+            p.id >= firstNewId -> "regen/uzupełnienie"
+            startTier[p.id] == g.name -> "ze startu, ta liga"
+            else -> "ze startu, z ${startTier[p.id]?.let { t -> if (t.take(3) == g.name.take(3) && t.drop(3) < g.name.drop(3)) "wyższej" else t }}"
+        } }
+        println("  pochodzenie 15 najlepszych w ${g.name}: " + cat.entries.sortedByDescending { it.value.size }.joinToString("; ") { (k, v) ->
+            "$k %.0f%% (CA %.0f, wiek %.1f)".format(100.0 * v.size / rows.size, v.map { it.second.ca }.average(), v.map { it.second.age }.average()) })
+    }
+    for (y in 1..years) {
+        repeat(52) { times += game.advanceWeek().millis }
+        for (code in listOf("POL", "ENG", "ESP", "GER")) game.lastTopStandings[code]?.firstOrNull()?.let { champions.getOrPut(code) { ArrayList() } += w.club(it).shortName }
+        last = groups.associate { it.name to kpi(it) }
+        println("rok $y  " + groups.joinToString("  ") { g -> val k = last.getValue(g.name)
+            "${g.name}: poz %.0f, przych %s, saldo %s (max %s, %.1f× przych.), minus %.0f%%, pensje %.0f%%, wynik %+.0f%%".format(
+                k.lvl, m(k.rev), m(k.cash), m(k.maxCash), k.cash / k.rev, k.neg * 100, k.wages * 100, k.op * 100) })
+    }
+    for (g in groups.filter { it.name in setOf("ESP1", "GER1", "GER2", "POL3", "POL4", "POL5") }) origins(g)
+    println("mistrzowie: " + champions.entries.joinToString("; ") { "${it.key} ${it.value.joinToString(",")}" })
+    println("tydzień: średnio ${times.average().toLong()} ms, max ${times.max()} ms")
+    // Kryteria (cel: realistyczna, stabilna gra długoterminowa).
+    val fails = ArrayList<String>()
+    for (g in groups) {
+        val k = last.getValue(g.name)
+        val drift = k.lvl - start.getValue(g.name)
+        if (kotlin.math.abs(drift) > 4) fails += "${g.name}: dryf poziomu %+.1f".format(drift)
+        val top = g.name.endsWith("1") && !g.name.startsWith("POL")
+        if (top && k.cash / k.rev > 0.6) fails += "${g.name}: gotówka %.1f× rocznego przychodu (cel ≤ 0,6)".format(k.cash / k.rev)
+        if (top && k.wages !in 0.50..0.75) fails += "${g.name}: pensje %.0f%% (cel 50–75%%)".format(k.wages * 100)
+        if (g.name.startsWith("POL") && k.neg > 0.25) fails += "${g.name}: na minusie %.0f%% klubów (cel ≤ 25%%)".format(k.neg * 100)
+        if (g.name.startsWith("POL") && k.wages !in 0.50..0.85) fails += "${g.name}: pensje %.0f%% (cel 50–85%%)".format(k.wages * 100)
+        if (g.name.endsWith("2") && !g.name.startsWith("POL") && k.neg > 0.4) fails += "${g.name}: na minusie %.0f%% (cel ≤ 40%%)".format(k.neg * 100)
+    }
+    for ((code, list) in champions) if (list.size >= 5 && list.toSet().size < 3) fails += "$code: tylko ${list.toSet().size} różnych mistrzów w ${list.size} sezonach"
+    println(if (fails.isEmpty()) "WERDYKT: OK" else "WERDYKT: ${fails.size} niespełnionych:\n  " + fails.joinToString("\n  "))
 }

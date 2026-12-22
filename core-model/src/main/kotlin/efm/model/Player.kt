@@ -90,6 +90,11 @@ class Player(
     var retired: Boolean = false
     /** Tygodnie bez klubu (wolny zawodnik). */
     var weeksFree: Int = 0
+    /**
+     * Atrakcyjność ostatniego klubu (liga, kraj, reputacja) wolnego zawodnika; 0 = nieznana (np. stary zapis).
+     * Zwolniony z mocnej ligi nie idzie od razu grać w dużo słabszej – dopiero po długim czasie bez klubu.
+     */
+    var lastAppeal: Double = 0.0
     var contract: Contract? = null
     var agentId: Int = -1
     /** Licencja trenerska zdobywana jeszcze w trakcie kariery (szansa na pracę w sztabie po emeryturze). */

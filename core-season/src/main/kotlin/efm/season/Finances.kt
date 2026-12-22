@@ -365,6 +365,13 @@ class Finances(private val game: Game) {
         if (club.owner == OwnerType.BENEFACTOR && club.balance < scale(club.reputation) * 10) {
             club.record(FinanceItem.INJECTION, (scale(club.reputation) * 10).roundToLong())
         }
+        // Klub AI nie trzyma bez końca gotówki ponad pół rocznego przychodu: właściciel wypłaca 30% nadwyżki
+        // (dywidenda, spłata pożyczek właścicielskich). Bez tego najbogatsze kluby Premier League dochodziły do 600 mln €
+        // salda przy ok. 400 mln € rocznego przychodu, czego nie ma w żadnej realnej lidze.
+        if (club.id != game.userClubId) {
+            val excess = club.balance - revenueEstimate(club) * 26
+            if (excess > 0) club.record(FinanceItem.INJECTION, -(excess * 0.3).roundToLong())
+        }
     }
 
     /**
@@ -383,7 +390,8 @@ class Finances(private val game: Game) {
                 val top = world.leaguesOf(league.countryCode).firstOrNull { it.level == 1 }?.let { tvPerClubYear(it) } ?: 0.0
                 0.63 + 0.26 * ((top - tvPerClubYear(league)) / 150_000_000.0).coerceIn(0.0, 1.0)
             }
-            else -> 0.66
+            // Niższe ligi: przy 0,66 płace dochodziły do 67–75% przychodu i 22–39% klubów kończyło rok na minusie.
+            else -> 0.62
         }
     }
 
@@ -576,7 +584,9 @@ class Finances(private val game: Game) {
         if (f.weeksNegative >= 8 && club.id != game.userClubId && f.weeksNegative % 2 == 0) {
             val seniors = world.squad(club).filter { !it.isYouth }
             if (seniors.size > 22) {
-                val victim = seniors.filter { p -> seniors.count { it.mainPosition == p.mainPosition } > (Lifecycle.TEMPLATE[p.mainPosition] ?: 0) }
+                // Za darmo odchodzą tylko zawodnicy 24+; młodych klub w kryzysie sprzedaje taniej (askingPrice). Wcześniej
+                // kluby z ujemnym saldem oddawały za darmo ok. 120 młodych zawodników (CA 115+) rocznie.
+                val victim = seniors.filter { p -> p.age >= 24 && seniors.count { it.mainPosition == p.mainPosition } > (Lifecycle.TEMPLATE[p.mainPosition] ?: 0) }
                     .maxByOrNull { it.contract?.wage ?: 0 }
                 if (victim != null) game.market.release(victim, game.date, compensation = false)
             }
