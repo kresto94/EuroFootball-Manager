@@ -195,7 +195,9 @@ class AppFlowTest {
         waitFor(what = "pierwsze ramki") { session.current != null }
         // Kontrolki meczu: tylko akcje (włącz i wyłącz), taktyka, statystyki, okno zmian.
         press("Tylko akcje"); repeat(20) { shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeBy(200) }
-        assertTrue("brak opisu trybu tylko akcje", exists("Tylko akcje: mecz biegnie w tle", substring = true))
+        // Napis trybu jest ukryty, gdy akurat leci klip (powtórka akcji), więc sprawdzamy przełącznik i napis albo klip.
+        assertTrue("tryb tylko akcje nie włączony", session.highlights)
+        assertTrue("brak opisu trybu tylko akcje", exists("Tylko akcje: mecz biegnie w tle", substring = true) || exists("Pomiń"))
         press("Tylko akcje")
         press("Taktyka"); assertTrue(exists("Zastosuj")); press("Anuluj")
         press("Statystyki"); assertTrue(exists("Zamknij")); press("Zamknij")
