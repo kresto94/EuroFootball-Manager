@@ -57,7 +57,8 @@ compose.desktop {
             targetFormats(TargetFormat.Msi, TargetFormat.Exe)
             packageName = "EuroFootball Manager"
             packageVersion = "1.0." + (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0)
-            description = "Menedżer piłkarski"
+            // Instalator MSI (WiX) przyjmuje tylko znaki ze strony kodowej 1252: bez polskich liter (błąd LGHT0311).
+            description = "Football manager"
             vendor = "EuroFootball Manager"
             // Zapis gry (Kryo, Objenesis) potrzebuje m.in. jdk.unsupported: pełny zestaw modułów zamiast zgadywania.
             includeAllModules = true
