@@ -65,6 +65,13 @@ class GameController(private val dir: File) {
     val busy = MutableStateFlow<Busy?>(null)
     /** Licznik zmian stanu gry: ekrany czytające [game] odświeżają się po każdej zmianie. */
     val version = MutableStateFlow(0)
+    private val verState = androidx.compose.runtime.mutableIntStateOf(0)
+    /**
+     * Ten sam licznik jako stan Compose. Kompilator Compose (Kotlin 2) pomija przerysowanie funkcji, której parametry
+     * się nie zmieniły, a elementy list i okna dialogowe mają własne zakresy odświeżania: odczyt [ver] w takim miejscu
+     * gwarantuje, że po akcji gracza (obóz, umowa, rozmowa) ekran pokaże nowy stan, a nie stary.
+     */
+    val ver: Int get() = verState.intValue
     val toasts = MutableSharedFlow<String>(extraBufferCapacity = 16)
     /** Wiadomości, na których zatrzymało się „Dalej” (pokazywane na pulpicie). */
     val stopMessages = MutableStateFlow<List<Message>>(emptyList())
@@ -88,6 +95,7 @@ class GameController(private val dir: File) {
         // Emerytura (na żądanie albo po 85. roku życia): wpis do galerii sław, raz na karierę.
         game?.career?.let { cr -> cr.hallOfFame?.takeIf { !cr.hallOfFameRecorded }?.let { hallOfFame.add("${game!!.date.year}: $it"); cr.hallOfFameRecorded = true } }
         version.value++
+        verState.intValue++
     }
 
     fun toast(text: String) { toasts.tryEmit(text) }

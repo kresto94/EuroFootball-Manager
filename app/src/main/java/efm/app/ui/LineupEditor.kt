@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -118,23 +119,30 @@ fun LineupPitch(state: LineupState, formation: Formation, modifier: Modifier = M
         drawRect(line, Offset((size.width - bw) / 2, size.height - 8f - size.height * 0.16f), Size(bw, size.height * 0.16f), style = st)
     }) {
         val w = maxWidth; val h = maxHeight
-        val chipW = if (w < 330.dp) 62.dp else 74.dp
+        // Szerokość karty z geometrii: najmniejszy odstęp w poziomie między pozycjami, które leżą na tyle blisko
+        // w pionie, że ich karty by się zetknęły. Dzięki temu karty nie nachodzą na siebie w żadnej formacji i orientacji.
+        val chipH = 40.dp
+        val minDx = formation.slots.indices.flatMap { i -> (i + 1 until formation.slots.size).map { j -> i to j } }
+            .filter { (i, j) -> h * kotlin.math.abs(formation.slots[i].x - formation.slots[j].x).toFloat() < chipH + 2.dp }
+            .minOfOrNull { (i, j) -> w * kotlin.math.abs(formation.slots[i].y - formation.slots[j].y).toFloat() } ?: w
+        val chipW = (minDx - 4.dp).coerceIn(44.dp, 80.dp)
+        val small = chipW < 60.dp
         formation.slots.forEachIndexed { i, slot ->
             val p = state.eleven.getOrNull(i) ?: return@forEachIndexed
             // x slotu: 0 = własna bramka, ~0.8 = napastnik; y: 0..1 w poprzek (prawa strona = prawa krawędź ekranu).
-            val cx = w * slot.y.toFloat()
-            val cy = h * (0.93f - slot.x.toFloat() * 1.0f)
+            val cx = (w * slot.y.toFloat()).coerceIn(chipW / 2 + 2.dp, w - chipW / 2 - 2.dp)
+            val cy = (h * (0.93f - slot.x.toFloat() * 1.0f)).coerceIn(chipH / 2 + 2.dp, h - chipH / 2 - 2.dp)
             val rating = PositionRating.rating(p, slot.position).toInt()
             val sel = state.selected == p
             Column(
-                Modifier.width(chipW).offset(cx - chipW / 2, cy - 22.dp)
+                Modifier.width(chipW).offset(cx - chipW / 2, cy - chipH / 2)
                     .background(if (sel) Gold.copy(alpha = 0.9f) else Color(0xCC0E1A12), RoundedCornerShape(6.dp))
                     .border(1.dp, if (!state.canPlay(p)) Bad else if (p.condition < 0.75) Bad.copy(alpha = 0.6f) else Color.Transparent, RoundedCornerShape(6.dp))
                     .clickable { state.tap(p) }.padding(horizontal = 3.dp, vertical = 2.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("${slot.position.label} · $rating", fontSize = 10.sp, color = if (sel) Color.Black else MaterialTheme.colorScheme.secondary, maxLines = 1)
-                Text(p.lastName, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = if (sel) Color.Black else Color.White,
+                Text("${slot.position.label} · $rating", fontSize = if (small) 9.sp else 10.sp, color = if (sel) Color.Black else MaterialTheme.colorScheme.secondary, maxLines = 1)
+                Text(p.lastName, fontSize = if (small) 11.sp else 12.sp, fontWeight = FontWeight.Medium, color = if (sel) Color.Black else Color.White,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
         }
@@ -144,12 +152,14 @@ fun LineupPitch(state: LineupState, formation: Formation, modifier: Modifier = M
 /** Ławka i reszta kadry jako lista. */
 @Composable
 fun LineupBench(state: LineupState, modifier: Modifier = Modifier) {
-    LazyColumn(modifier) {
-        item { Text("Ławka (${state.bench.size}/9)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 4.dp)) }
-        items(state.bench.size) { i -> val p = state.bench[i]; BenchRow(p, state.selected == p) { state.tap(p) } }
-        item { Text("Poza kadrą meczową", Modifier.padding(top = 10.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
-        items(state.reserves.size) { i -> val p = state.reserves[i]; BenchRow(p, state.selected == p) { state.tap(p) } }
-    }
+    LazyColumn(modifier) { benchItems(state) }
+}
+
+private fun LazyListScope.benchItems(state: LineupState) {
+    item { Text("Ławka (${state.bench.size}/9)", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 4.dp)) }
+    items(state.bench.size) { i -> val p = state.bench[i]; BenchRow(p, state.selected == p) { state.tap(p) } }
+    item { Text("Poza kadrą meczową", Modifier.padding(top = 10.dp, bottom = 4.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) }
+    items(state.reserves.size) { i -> val p = state.reserves[i]; BenchRow(p, state.selected == p) { state.tap(p) } }
 }
 
 @Composable
@@ -189,12 +199,11 @@ fun LineupEditor(state: LineupState, formation: Formation, manual: Boolean, onRe
         if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.weight(1f).fillMaxSize(), contentAlignment = Alignment.Center) { LineupPitch(state, formation, Modifier, fitHeight = true) }
             Column(Modifier.weight(1f)) { header(); LineupBench(state, Modifier.weight(1f)) }
-        } else Column(Modifier.fillMaxSize()) {
-            header()
-            Box(Modifier.weight(0.6f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LineupPitch(state, formation, Modifier, fitHeight = true)
-            }
-            LineupBench(state, Modifier.weight(0.4f))
+        } else LazyColumn(Modifier.fillMaxSize()) {
+            // Pionowo boisko na całą szerokość ekranu (karty się mieszczą) i przewija się razem z ławką.
+            item { header() }
+            item { LineupPitch(state, formation, Modifier.fillMaxWidth()) }
+            benchItems(state)
         }
     }
 }

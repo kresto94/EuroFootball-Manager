@@ -156,6 +156,7 @@ private fun FixturesPanel(g: Game) {
 
 @Composable
 private fun CupsPanel(c: efm.app.GameController, g: Game) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val user = g.userClubId
     var arranging by rememberSaveable { mutableStateOf(false) }
     var pickedDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -171,15 +172,15 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
             text = {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
                     if (day == null) {
-                        if (dates.isEmpty()) item { Text("Brak wolnych terminów w najbliższych 60 dniach.", color = Muted) }
-                        items(dates, key = { it.toEpochDay() }) { d ->
+                        if (dates.isEmpty()) item { c.ver.let { };  Text("Brak wolnych terminów w najbliższych 60 dniach.", color = Muted) }
+                        items(dates, key = { it.toEpochDay() }) { d -> c.ver.let { }; 
                             Text("${d.short()} (${d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale("pl"))})",
                                 Modifier.fillMaxWidth().clickable { pickedDay = d.toEpochDay() }.padding(vertical = 10.dp))
                             HorizontalDivider()
                         }
                     } else {
-                        if (opps.isEmpty()) item { Text("Żaden klub nie jest wolny w tym terminie.", color = Muted) }
-                        items(opps, key = { it }) { id ->
+                        if (opps.isEmpty()) item { c.ver.let { };  Text("Żaden klub nie jest wolny w tym terminie.", color = Muted) }
+                        items(opps, key = { it }) { id -> c.ver.let { }; 
                             val cl = g.world.club(id)
                             Row(Modifier.fillMaxWidth().clickable {
                                 c.toast(g.arrangeFriendly(id, day))
@@ -203,8 +204,8 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
         ((it.kind != efm.season.CupKind.REGIONAL && it.kind != efm.season.CupKind.FRIENDLY) || (user != null && it.fixtures.any { f -> f.involves(user) })) &&
         it.name != Game.USER_FRIENDLIES }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("") }
-        if (user != null) item {
+        item { c.ver.let { };  Text("") }
+        if (user != null) item { c.ver.let { }; 
             SectionCard("Sparingi") {
                 val pending = g.pendingUserFriendlies()
                 if (pending.isEmpty()) Text("Brak umówionych sparingów. Rywal zgadza się, gdy nie jest dużo bardziej znany (najwyżej 4 naraz).", color = Muted)
@@ -212,7 +213,7 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
                 androidx.compose.material3.OutlinedButton({ arranging = true }, enabled = pending.size < 4) { Text("Umów sparing") }
             }
         }
-        if (user != null) item {
+        if (user != null) item { c.ver.let { }; 
             SectionCard("Obóz przygotowawczy") {
                 val active = g.activeCamp
                 if (active != null) Text("${active.label} trwa: trening w warunkach ośrodka ${active.facility}/10.", color = Gold)
@@ -226,7 +227,7 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
                 if (active == null) g.campBlocker(Game.CampKind.HOME)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
             }
         }
-        items(cups, key = { it.id }) { cup ->
+        items(cups, key = { it.id }) { cup -> c.ver.let { }; 
             SectionCard(cup.name) {
                 if (cup.winner >= 0) KeyValue("Zwycięzca", g.world.club(cup.winner).name, Gold)
                 if (cup is efm.season.WinterCup) cup.tables.forEachIndexed { i, t -> GroupTable(g, "Grupa ${'A' + i}", t, user) }
@@ -237,7 +238,7 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
                 shown.forEach { FixtureRow(g, it, user, it.stage) }
             }
         }
-        if (g.cupHistory.isNotEmpty()) item {
+        if (g.cupHistory.isNotEmpty()) item { c.ver.let { }; 
             SectionCard("Historia") {
                 g.cupHistory.filter { (it.countryCode == null || it.countryCode == country) && it.kind != efm.season.CupKind.REGIONAL && it.winner >= 0 && it.runnerUp >= 0 }.takeLast(12).asReversed().forEach {
                     Text("${it.year}/${(it.year + 1) % 100} ${it.name}: ${g.world.club(it.winner).name} (finał z ${g.world.club(it.runnerUp).name})", style = MaterialTheme.typography.bodySmall)
@@ -249,6 +250,7 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
 
 @Composable
 private fun NationalPanel(c: efm.app.GameController, g: Game) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val nt = g.national
     var replacing by androidx.compose.runtime.remember { mutableStateOf<efm.model.Player?>(null) }
     val ranking = nt.ranking()
@@ -267,7 +269,7 @@ private fun NationalPanel(c: efm.app.GameController, g: Game) {
             title = { Text("Za: ${out.name}") },
             text = {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp)) {
-                    items(cands, key = { it.id }) { p ->
+                    items(cands, key = { it.id }) { p -> c.ver.let { }; 
                         Row(Modifier.fillMaxWidth().clickable {
                             val err = nt.userReplace(out.id, p.id)
                             c.toast(err ?: "Dowołany: ${p.name} za ${out.name}")
@@ -288,26 +290,26 @@ private fun NationalPanel(c: efm.app.GameController, g: Game) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         if (mine != null) {
             val name = g.world.countries[mine]?.name ?: mine
-            item { Text("Twoja reprezentacja: $name", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = Gold) }
-            item {
+            item { c.ver.let { };  Text("Twoja reprezentacja: $name", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = Gold) }
+            item { c.ver.let { }; 
                 Text("Zaufanie federacji ${nt.federationConfidence.toInt()}/100 · cel: ${nt.federationObjective}", style = MaterialTheme.typography.bodySmall)
             }
             val next = nt.fixtures.filter { !it.played && it.involves(mine) }.sortedBy { it.date }.take(4)
             val last = nt.fixtures.filter { it.played && it.involves(mine) }.sortedByDescending { it.date }.take(4)
-            if (next.isNotEmpty()) item { Text("Najbliższe mecze", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
-            items(next.size) { i -> val f = next[i]
+            if (next.isNotEmpty()) item { c.ver.let { };  Text("Najbliższe mecze", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+            items(next.size) { i -> c.ver.let { };  val f = next[i]
                 Text("${f.date.short()} · ${g.world.countries[f.home]?.name} – ${g.world.countries[f.away]?.name} · ${f.comp.label}", style = MaterialTheme.typography.bodySmall)
             }
-            if (last.isNotEmpty()) item { Text("Ostatnie wyniki", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
-            items(last.size) { i -> val f = last[i]
+            if (last.isNotEmpty()) item { c.ver.let { };  Text("Ostatnie wyniki", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+            items(last.size) { i -> c.ver.let { };  val f = last[i]
                 Text("${f.date.short()} · ${g.world.countries[f.home]?.name} ${f.homeGoals}:${f.awayGoals} ${g.world.countries[f.away]?.name}", style = MaterialTheme.typography.bodySmall)
             }
             val squad = nt.squad(mine)
             if (squad.isNotEmpty()) {
-                item { Text("Kadra (${squad.size}) – powołania przed każdym oknem", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
-                item { Text("Kontuzjowanego albo dowołanego przez asystenta możesz zamienić. Pomarańczowe: klub prosi o oszczędzanie (najwyżej 60 minut).",
+                item { c.ver.let { };  Text("Kadra (${squad.size}) – powołania przed każdym oknem", Modifier.padding(top = 6.dp), fontWeight = FontWeight.Bold) }
+                item { c.ver.let { };  Text("Kontuzjowanego albo dowołanego przez asystenta możesz zamienić. Pomarańczowe: klub prosi o oszczędzanie (najwyżej 60 minut).",
                     style = MaterialTheme.typography.bodySmall, color = Muted) }
-                items(squad.size) { i -> val p = squad[i]
+                items(squad.size) { i -> c.ver.let { };  val p = squad[i]
                     val canSwap = p.injuryDays > 0 || p.id in nt.assistantSubs
                     val request = p.id in nt.clubRequests
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -321,8 +323,8 @@ private fun NationalPanel(c: efm.app.GameController, g: Game) {
                 }
             }
         }
-        item { Text("Ranking reprezentacji (Elo)", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
-        items(ranking.size) { i ->
+        item { c.ver.let { };  Text("Ranking reprezentacji (Elo)", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary) }
+        items(ranking.size) { i -> c.ver.let { }; 
             val t = ranking[i]
             val name = g.world.countries[t.code]?.name ?: t.code
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {

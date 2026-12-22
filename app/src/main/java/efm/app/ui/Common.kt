@@ -78,8 +78,15 @@ fun ColorDot(color: Color, size: Dp = 12.dp) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    // Kilka opcji (formacje, pozycje, intensywność): zawijanie, żeby na wąskim ekranie było widać wszystkie (wcześniej
+    // ostatnie były ucięte). Długie listy (kraje, ligi): przewijanie w bok, żeby nie zajęły pół ekranu.
+    if (options.size <= 8) androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        options.forEach { o ->
+            FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(label(o)) })
+        }
+    } else androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(options.size) { i ->
             val o = options[i]
             FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(label(o)) })

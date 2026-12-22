@@ -190,6 +190,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.inboxItems(c: GameCon
 
 @Composable
 fun MessageItem(c: GameController, g: Game, m: Message, startOpen: Boolean) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var open by remember(m.id) { mutableStateOf(startOpen) }
     Column(
         Modifier.fillMaxWidth().clickable { open = !open; m.read = true }.padding(vertical = 8.dp).animateContentSize(),

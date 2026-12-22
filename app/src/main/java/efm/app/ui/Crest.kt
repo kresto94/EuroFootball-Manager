@@ -249,6 +249,7 @@ private fun DrawScope.drawSymbol(s: CrestSymbol, c: Offset, r: Float, color: Col
 /** Edytor herbu własnego klubu: kształt, podział, kolory, godło, litery. */
 @Composable
 fun CrestEditor(c: GameController, g: Game, club: Club) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var spec by rememberSaveable(club.id, stateSaver = Saver<CrestSpec, String>({ it.encode() }, { CrestSpec.decode(it) })) {
         mutableStateOf(crestFor(g, club))
     }

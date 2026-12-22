@@ -285,6 +285,7 @@ private fun StaffRow(s: Staff, onClick: () -> Unit) {
 
 @Composable
 private fun StaffTalksDialog(c: GameController, t: StaffTalks, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var wage by remember { mutableStateOf("${t.demand.wage}") }
     var years by remember { mutableIntStateOf(t.demand.years) }
     val log = remember { mutableStateListOf<String>() }

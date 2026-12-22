@@ -185,6 +185,7 @@ private fun report(c: GameController, r: JobResult) {
 
 @Composable
 private fun InterviewDialog(c: GameController, g: Game, iv: Interview, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val answers = remember { mutableStateListOf(1, 1, 1) }
     AlertDialog(
         onDismissRequest = onClose,

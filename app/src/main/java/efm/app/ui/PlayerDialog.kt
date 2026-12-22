@@ -55,6 +55,7 @@ import efm.season.TransferOffer
 /** Karta zawodnika (pełny ekran): atrybuty, kontrakt, statystyki i akcje zależne od klubu zawodnika. */
 @Composable
 fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var clubTalks by remember { mutableStateOf<ClubTalks?>(null) }
     var playerTalks by remember { mutableStateOf<PlayerTalks?>(null) }
     var confirmRelease by remember { mutableStateOf(false) }
@@ -188,10 +189,10 @@ fun PlayerDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
                                             color = MaterialTheme.colorScheme.secondary)
                                         if (own) TextButton({ g.mentoring.stopRetrain(p); tick++; c.changed() }) { Text("Przerwij") }
                                     } else if (own && p.mainPosition != efm.model.Position.GK) {
-                                        Text("Przekwalifikuj na (3–9 miesięcy, szybciej w tej samej formacji i u młodych):",
+                                        Text("Przekwalifikuj na (od zera 3–9 miesięcy: szybciej w tej samej formacji i u młodych, krócej, gdy zawodnik zna już część pozycji):",
                                             style = MaterialTheme.typography.bodySmall, color = Muted)
                                         val options = efm.model.Position.entries.filter { it != efm.model.Position.GK && p.familiarity(it) < 20 }
-                                        ChipRow<efm.model.Position?>(options, null, { it?.let { o -> "${o.label} (${g.mentoring.retrainWeeks(p, o)} tyg.)" } ?: "" }) { o ->
+                                        ChipRow<efm.model.Position?>(options, null, { it?.let { o -> "${o.label} (${g.mentoring.retrainLeft(p, o)} tyg.)" } ?: "" }) { o ->
                                             if (o != null) g.mentoring.startRetrain(p, o)?.let { c.toast(it) }
                                             tick++; c.changed()
                                         }
@@ -241,6 +242,7 @@ private fun Actions(
     c: GameController, g: Game, p: Player, own: Boolean, onBid: (ClubTalks) -> Unit, onTalks: (PlayerTalks) -> Unit, onRelease: () -> Unit,
     onMorale: () -> Unit, onLoanOut: () -> Unit, onLoanIn: () -> Unit, onClose: () -> Unit,
 ) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val user = g.userClubId ?: return
     fun talks() = when (val o = g.contractTalks(p)) { is Game.Opening.Ok -> onTalks(o.talks); is Game.Opening.Refused -> c.toast(o.reason) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,6 +328,7 @@ fun ClubTalksDialog(c: GameController, g: Game, t: ClubTalks, onClose: () -> Uni
 
 @Composable
 fun PlayerTalksDialog(c: GameController, t: PlayerTalks, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var wage by remember { mutableStateOf("${t.demand.wage}") }
     var years by remember { mutableIntStateOf(t.demand.years) }
     var role by remember { mutableStateOf(t.demand.role) }
@@ -379,6 +382,7 @@ fun PlayerTalksDialog(c: GameController, t: PlayerTalks, onClose: () -> Unit) {
 
 @Composable
 private fun MoraleTalkDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val log = remember { mutableStateListOf<String>() }
     var tick by remember { mutableIntStateOf(0) }
     AlertDialog(
@@ -406,6 +410,7 @@ private fun MoraleTalkDialog(c: GameController, g: Game, p: Player, onClose: () 
 
 @Composable
 private fun LoanOutDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val offers = remember { g.loanOffers(p) }
     AlertDialog(
         onDismissRequest = onClose,
@@ -430,6 +435,7 @@ private fun LoanOutDialog(c: GameController, g: Game, p: Player, onClose: () -> 
 
 @Composable
 private fun LoanInDialog(c: GameController, g: Game, p: Player, onClose: () -> Unit, onDone: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var share by remember { mutableIntStateOf(75) }
     val asking = remember { g.market.askingPrice(p, g.date) }
     var option by remember { mutableIntStateOf(0) }

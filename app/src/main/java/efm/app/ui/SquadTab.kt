@@ -128,9 +128,17 @@ private fun TacticsPanel(c: GameController, g: Game, v: Int) {
                 }
                 SectionCard("Nastawienie: ${MENTALITY[mentality.toInt() - 1]}") {
                     Slider(mentality, { mentality = it }, valueRange = 1f..5f, steps = 3, onValueChangeFinished = { store() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(MENTALITY.first(), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text(MENTALITY.last(), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
                 }
                 SectionCard("Pressing: ${(pressing * 100).toInt()}%") {
                     Slider(pressing, { pressing = it }, valueRange = 0f..1f, onValueChangeFinished = { store() })
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("niski", style = MaterialTheme.typography.bodySmall, color = Muted)
+                        Text("wysoki", style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
                     Text("Wyższy pressing odbiera piłkę wyżej, ale szybciej męczy zawodników.", style = MaterialTheme.typography.bodySmall, color = Muted)
                 }
             }
@@ -176,6 +184,7 @@ private fun AcademyPanel(c: GameController, g: Game, v: Int, onClick: (Player) -
 /** Nabór do U19: gracz zaznacza, kogo zatrzymać z rocznika; reszta odchodzi z akademii. */
 @Composable
 private fun IntakePanel(c: GameController, g: Game, onClick: (Player) -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     val cands = remember(g.intakePending) { g.intakeCandidates.sortedByDescending { it.ca * 2 + it.pa } }
     val room = g.intakeRoom
     var keep by remember(g.intakePending) { mutableStateOf(cands.take(minOf(room, efm.season.Lifecycle.MAX_INTAKE)).map { it.id }.toSet()) }
@@ -274,6 +283,7 @@ private fun TrainingPanel(c: GameController, g: Game, v: Int) {
 /** Nowa grupa mentorska: mentor, potem 1–4 podopiecznych z tego samego klubu. */
 @Composable
 private fun MentorGroupDialog(c: GameController, g: Game, club: efm.model.Club, onClose: () -> Unit) {
+    @Suppress("UNUSED_VARIABLE") val ver = c.ver
     var mentor by remember { mutableStateOf<efm.model.Player?>(null) }
     val chosen = remember { androidx.compose.runtime.mutableStateListOf<Int>() }
     androidx.compose.material3.AlertDialog(

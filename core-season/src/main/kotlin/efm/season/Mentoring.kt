@@ -98,10 +98,11 @@ class MentoringSystem(private val game: Game) {
     }
 
     /** Ile tygodni zostało do naturalnej znajomości pozycji (szacunek). */
-    fun retrainLeft(p: Player): Int {
-        val to = p.retrainPosition ?: return 0
-        return ((20 - p.familiarity(to)) * retrainWeeks(p, to) / 20.0).toInt().coerceAtLeast(1)
-    }
+    fun retrainLeft(p: Player): Int = p.retrainPosition?.let { retrainLeft(p, it) } ?: 0
+
+    /** Ile tygodni zajmie przekwalifikowanie na [to] od obecnej znajomości pozycji (część już znanej skraca czas). */
+    fun retrainLeft(p: Player, to: Position): Int =
+        ((20 - p.familiarity(to)) * retrainWeeks(p, to) / 20.0).toInt().coerceAtLeast(1)
 
     fun startRetrain(p: Player, to: Position): String? {
         if (to == Position.GK || p.mainPosition == Position.GK) return "Bramkarza nie da się przekwalifikować na gracza z pola (i odwrotnie)."
