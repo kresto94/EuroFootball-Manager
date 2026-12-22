@@ -15,6 +15,7 @@ include(
     "core-sim",
     "core-season",
     "balance-harness",
+    "desktop",
 )
 
 // Aplikacja na Androida wymaga Android SDK: w Android Studio ścieżka jest w local.properties (sdk.dir),
@@ -25,4 +26,4 @@ val sdkDir: String? = run {
     if (local.exists()) local.inputStream().use { props.load(it) }
     props.getProperty("sdk.dir") ?: System.getenv("ANDROID_HOME") ?: System.getenv("ANDROID_SDK_ROOT")
 }
-if (sdkDir != null && file(sdkDir).isDirectory) include("app")
+if (!sdkDir.isNullOrBlank() && file(sdkDir).isDirectory) include("app")

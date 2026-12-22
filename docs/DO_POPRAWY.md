@@ -33,6 +33,11 @@ Sprawdzone 22.12 na emulatorze (Android 11, bez przyspieszenia sprzętowego): kr
 47. Reprezentacja: prośby klubów i zamiany w kadrze sprawdzone testami silnika i kompilacją, nie na telefonie. Skarga klubu kosztuje tylko zaufanie federacji (bez wpływu na relacje z klubem, których gra nie modeluje).
 50. Mecz na żywo i „Dalej” do dnia meczu nie były sprawdzone na emulatorze (bez przyspieszenia sprzętowego tydzień gry trwał ponad 10 minut). Oba przechodzą test przepływu ekranów w pionie i w poziomie (ekran 891×411 dp, wszystkie zakładki, mecz na żywo z taktyką i statystykami, wynik). Płynności animacji na telefonie test nie sprawdza.
 
+## Wersja na Windowsa
+
+52. Wersja na Windowsa (od 22.12): instalator i plik .exe nie mają podpisu cyfrowego, więc Windows SmartScreen przy pierwszym uruchomieniu pokaże ostrzeżenie „System Windows ochronił ten komputer” (trzeba kliknąć „Więcej informacji” → „Uruchom mimo to”). Podpis wymaga płatnego certyfikatu.
+53. Wersja na Windowsa: przejście przez grę sprawdzone testem w oknie (Linux i Windows w CI), nie ręcznie na komputerze z Windowsem. Do sprawdzenia: wygląd czcionek, skalowanie przy powiększeniu ekranu 125–150%, okno eksportu i importu, Esc jako Wstecz, zapis przy zamknięciu okna. Ekrany są te same co na telefonie w poziomie; na dużym monitorze zostaje dużo pustego miejsca po bokach.
+
 ## Wydajność
 
 21. Najdłuższy tydzień gry: 9,0 s na komputerze, średnio 3,8 s (pomiar 22.12, jeden proces; wcześniej 8,2 s i 3,4 s); na telefonie nie mierzone (limit gracza: 45 s).

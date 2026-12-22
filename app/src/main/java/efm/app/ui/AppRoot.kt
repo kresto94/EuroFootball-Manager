@@ -1,6 +1,7 @@
 package efm.app.ui
 
-import androidx.activity.compose.BackHandler
+import efm.app.PlatformBackHandler
+import efm.app.rememberDialogToast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,10 +35,10 @@ fun AppRoot(c: GameController) {
     val busy by c.busy.collectAsState()
     val version by c.version.collectAsState()
     val snackbar = remember { SnackbarHostState() }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val dialogToast = rememberDialogToast()
     LaunchedEffect(Unit) {
         c.toasts.collect {
-            if (c.dialogDepth > 0) android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+            if (c.dialogDepth > 0) dialogToast(it)
             else snackbar.showSnackbar(it)
         }
     }
@@ -63,7 +64,7 @@ fun AppRoot(c: GameController) {
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
         }
     }
-    BackHandler(enabled = screen is Screen.Result) { c.closeResult() }
+    PlatformBackHandler(enabled = screen is Screen.Result) { c.closeResult() }
 }
 
 @Composable

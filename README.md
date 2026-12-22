@@ -40,6 +40,12 @@ Wymagany JDK 17+.
 - **Lokalnie:** Android Studio albo Android SDK (platforma 35) z `sdk.dir` w `local.properties` lub zmienną `ANDROID_HOME`, potem `./gradlew :app:assembleDebug`. Bez SDK moduł `app` jest pomijany, a reszta projektu buduje się normalnie.
 - **Testy aplikacji:** `./gradlew :app:testDebugUnitTest` przechodzi całą ścieżkę gracza w Robolectric (nowa gra, wszystkie zakładki, „Dalej” do meczu, mecz na żywo, wynik, zapis i wczytanie). W wersji debug `adb shell am start -n pl.eurofootball.manager/efm.app.MainActivity --ez demo true` od razu otwiera mecz pokazowy na żywo z zapisanej kariery (bez zmiany jej stanu).
 
+### Wersja na Windowsa
+
+- **Gotowe pliki:** to samo wydanie *Najnowsza wersja* zawiera `EuroFootball-Manager-Windows.msi` (instalator: skrót w menu Start i na pulpicie, kolejne wersje aktualizują poprzednią) i `EuroFootball-Manager-Windows-przenosna.zip` (bez instalacji: rozpakuj i uruchom `EuroFootball Manager.exe`). Obie mają wbudowaną Javę, nic więcej nie trzeba instalować. Pliki buduje zadanie `windows` w CI (jpackage działa tylko na Windowsie), kilka minut po APK.
+- **Gra:** te same ekrany i ta sama logika co na Androidzie (moduł `desktop`, Compose Multiplatform; kod wspólny w `app/src/main/java`, a elementy zależne od platformy w `app/src/android/java/efm/app/Platform.kt` i `desktop/src/main/kotlin/efm/app/Platform.kt`). Okno 1280×820 (najmniej 800×600) w układzie poziomym; Esc działa jak przycisk Wstecz; eksport i import zapisu przez okno plików Windows. Zapisy w `%APPDATA%\EuroFootballManager` (format ten sam co na telefonie, więc kariera przenosi się eksportem i importem). Zamknięcie okna zapisuje karierę.
+- **Lokalnie:** `./gradlew :desktop:run` (dowolny system z JDK 17+), `./gradlew :desktop:packageMsi` (tylko na Windowsie), `./gradlew :desktop:test` – przejście przez grę w oknie (nowa gra, zakładki, mecz na żywo, wynik, zapis i wczytanie).
+
 ## Dane
 
 Wszystkie nazwy są w edytowalnych plikach JSON w `core-gen/src/main/resources/data`:

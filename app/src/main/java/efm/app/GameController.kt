@@ -1,6 +1,5 @@
 package efm.app
 
-import android.util.Log
 import efm.gen.WorldGenerator
 import efm.model.World
 import efm.season.Fixture
@@ -124,7 +123,7 @@ class GameController(private val dir: File) {
             try {
                 withContext(gameDispatcher) { block() }
             } catch (e: Throwable) {
-                Log.e("EFM", "Błąd w wątku gry", e)
+                logError("Błąd w wątku gry", e)
                 toast("Błąd: ${e.message ?: e.javaClass.simpleName}")
             } finally {
                 busy.value = null
@@ -185,6 +184,16 @@ class GameController(private val dir: File) {
     private fun save(g: Game) = saves.write(slot, g)
 
     fun saveNow() = work("Zapis…") { game?.let { save(it) } }
+
+    /**
+     * Zamknięcie okna gry na komputerze: zapis bieżącej kariery w wątku gry (czeka najwyżej 2 minuty, bo zapis może
+     * czekać na koniec liczonego tygodnia). W trakcie meczu na żywo bez zapisu: zostaje ostatni zapis sprzed meczu.
+     */
+    fun saveBeforeExit() {
+        val g = game ?: return
+        if (screen.value is Screen.Title || screen.value is Screen.Live) return
+        runCatching { executor.submit { save(g) }.get(120, java.util.concurrent.TimeUnit.SECONDS) }
+    }
 
     // ---------- Sloty: kopie, usuwanie, eksport, import (menu główne) ----------
 

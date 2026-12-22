@@ -1,13 +1,13 @@
-# Buduje APK aplikacji przy każdym wypchnięciu na main (i na żądanie).
-# Plik APK: Releases → „Najnowsza wersja” → EuroFootball-Manager.apk.
+# Buduje grę przy każdym wypchnięciu na main (i na żądanie): APK na Androida (ubuntu) oraz wersję na Windowsa
+# (windows: instalator MSI i wersja przenośna ZIP). Pliki: Releases → „Najnowsza wersja”.
 #
 # Bezpieczeństwo:
 # - Uruchamia go tylko wypchnięcie na main albo ręczne „Run workflow” (oba wymagają prawa zapisu do repozytorium).
 #   Brak wyzwalaczy pull_request/pull_request_target: obce forki i PR-y nie uruchamiają tu niczego.
-# - Bez żadnych zewnętrznych akcji (uses:): tylko polecenia powłoki i narzędzia obrazu ubuntu-latest
-#   (JDK 21, Android SDK, gh). Działa przy każdym ustawieniu listy dozwolonych akcji i nie ma obcego kodu.
-# - Token domyślnie bez uprawnień; zapis tylko w tym zadaniu (wydanie z plikiem APK).
-name: Android APK
+# - Bez żadnych zewnętrznych akcji (uses:): tylko polecenia powłoki i narzędzia obrazów ubuntu-latest i windows-latest
+#   (JDK 21, Android SDK, gh). Instalator MSI pobiera WiX z oficjalnych wydań na GitHubie (wtyczka Compose).
+# - Token domyślnie bez uprawnień; zapis tylko w zadaniach, które dodają pliki do wydania.
+name: Android APK i Windows
 
 on:
   push:
@@ -48,7 +48,7 @@ jobs:
       # szło 2,3 raza szybciej niż w wersji debug. Podpis tym samym kluczem, więc instaluje się na poprzednią.
       - name: Budowa APK
         run: ./gradlew :app:assembleRelease --no-daemon
-      # Wydanie „najnowsza” z samym plikiem APK: łatwe pobranie z telefonu, bez rozpakowywania ZIP-a.
+      # Wydanie „najnowsza” od nowa z plikiem APK; pliki Windows dokłada zadanie windows.
       - name: Wydanie z plikiem APK
         if: github.ref == 'refs/heads/main'
         env:
@@ -59,9 +59,52 @@ jobs:
           gh release create najnowsza EuroFootball-Manager.apk -R "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "Najnowsza wersja ($(date -u +%Y-%m-%d), ${GITHUB_SHA::7})" \
-            --notes "APK zbudowany automatycznie z gałęzi main. Pobierz EuroFootball-Manager.apk na telefonie i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł)."
+            --notes "Zbudowane automatycznie z gałęzi main. Android: pobierz EuroFootball-Manager.apk na telefonie i zainstaluj (trzeba zezwolić na instalację z nieznanych źródeł). Windows: EuroFootball-Manager-Windows.msi (instalator) albo EuroFootball-Manager-Windows-przenosna.zip (rozpakuj i uruchom EuroFootball Manager.exe); pliki Windows pojawiają się kilka minut po APK."
       # Test przepływu ekranów w Robolectric (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
       # APK jest już wysłany wyżej; błąd testu oznacza cały przebieg na czerwono (nie ukrywamy go).
       - name: Test przepływu ekranów
         timeout-minutes: 25
         run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+  # Wersja na Windowsa: instalator MSI i wersja przenośna (katalog z własną Javą, spakowany do ZIP).
+  # Po zadaniu apk, bo ono tworzy wydanie „najnowsza” od nowa; tu tylko dokładamy pliki.
+  windows:
+    needs: apk
+    if: ${{ !cancelled() && github.repository == 'kresto94/EuroFootball-Manager' }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Bez Android SDK: moduł app nie jest włączany (settings.gradle.kts), budują się tylko core i desktop.
+      ANDROID_HOME: ""
+      ANDROID_SDK_ROOT: ""
+    steps:
+      - name: Pobranie kodu
+        run: |
+          git init -q .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: JDK 21 z obrazu
+        run: echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Budowa wersji Windows
+        run: ./gradlew :desktop:packageMsi :desktop:createDistributable --no-daemon
+      - name: Pliki do wydania
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Select-Object -First 1
+          Copy-Item $msi.FullName EuroFootball-Manager-Windows.msi
+          Compress-Archive -Path "desktop/build/compose/binaries/main/app/EuroFootball Manager" -DestinationPath EuroFootball-Manager-Windows-przenosna.zip
+      - name: Dodanie do wydania
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload najnowsza EuroFootball-Manager-Windows.msi EuroFootball-Manager-Windows-przenosna.zip --clobber -R "$GITHUB_REPOSITORY"
+      # Przejście przez grę w oknie na Windowsie (nowa gra → mecz na żywo → wynik → zapis i wczytanie).
+      - name: Test przejścia przez grę
+        timeout-minutes: 25
+        run: ./gradlew :desktop:test --no-daemon

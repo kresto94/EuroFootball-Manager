@@ -55,6 +55,9 @@ android {
 
     buildFeatures { compose = true }
 
+    // src/main: kod wspólny z wersją na Windowsa (moduł desktop); src/android: tylko Android (Activity, Platform.kt).
+    sourceSets["main"].java.srcDir("src/android/java")
+
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {

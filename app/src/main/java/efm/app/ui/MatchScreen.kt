@@ -1,8 +1,5 @@
 package efm.app.ui
 
-import android.graphics.Paint
-import android.graphics.Typeface
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,6 +52,12 @@ import androidx.compose.ui.unit.dp
 import efm.app.GameController
 import efm.app.LiveSession
 import efm.sim.EventType
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.sp
+import efm.app.PlatformBackHandler
 import efm.sim.MatchEvent
 import kotlin.math.abs
 import kotlin.math.max
@@ -127,15 +130,16 @@ fun MatchScreen(c: GameController, s: LiveSession) {
             kotlinx.coroutines.delay(150)
         }
     }
-    BackHandler { if (hud.finished) c.leaveLive(s) else s.instant = true }
+    PlatformBackHandler { if (hud.finished) c.leaveLive(s) else s.instant = true }
 
     val homeColor = Color(s.homeColor)
     val awayColor = remember(s) { contrasting(homeColor, Color(s.awayColor)) }
 
+    val numbers = rememberTextMeasurer(cacheSize = 64)
     val pitch: @Composable (Modifier) -> Unit = { m ->
         Canvas(m.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { showControls = !showControls }) {
             nanos // odczyt stanu: przerysowanie w każdej klatce
-            drawPitchAndPlayers(s, homeColor, awayColor)
+            drawPitchAndPlayers(s, homeColor, awayColor, numbers)
         }
     }
 
@@ -373,16 +377,15 @@ private fun contrasting(home: Color, away: Color): Color {
     return if (lum > 0.5f) Color(0xFF1A237E) else Color(0xFFF5F5F5)
 }
 
-private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
 
 /** Przybliżenie w powtórce gola: płynny najazd na piłkę (×1,9) w fazie zwolnionego tempa. */
-private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, awayColor: Color) {
+private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, awayColor: Color, tm: TextMeasurer) {
     val target = if (s.replayZoom) 1.9f else 1f
     s.zoomLevel += (target - s.zoomLevel) * 0.08f
     if (abs(s.zoomLevel - target) < 0.005f) s.zoomLevel = target
     val z = s.zoomLevel
     val cur = s.current
-    if (z <= 1.001f || cur == null) { drawPitchCore(s, homeColor, awayColor); return }
+    if (z <= 1.001f || cur == null) { drawPitchCore(s, homeColor, awayColor, tm); return }
     val vertical = size.height > size.width
     val lenPx = if (vertical) size.height else size.width
     val widPx = if (vertical) size.width else size.height
@@ -394,11 +397,11 @@ private fun DrawScope.drawPitchAndPlayers(s: LiveSession, homeColor: Color, away
     val t = (z - 1f) / 0.9f
     val shift = (center - ball) * t
     clipRect {
-        withTransform({ translate(shift.x, shift.y); scale(z, z, pivot = ball) }) { drawPitchCore(s, homeColor, awayColor) }
+        withTransform({ translate(shift.x, shift.y); scale(z, z, pivot = ball) }) { drawPitchCore(s, homeColor, awayColor, tm) }
     }
 }
 
-private fun DrawScope.drawPitchCore(s: LiveSession, homeColor: Color, awayColor: Color) {
+private fun DrawScope.drawPitchCore(s: LiveSession, homeColor: Color, awayColor: Color, tm: TextMeasurer) {
     val vertical = size.height > size.width
     val lenPx = if (vertical) size.height else size.width
     val widPx = if (vertical) size.width else size.height
@@ -445,7 +448,8 @@ private fun DrawScope.drawPitchCore(s: LiveSession, homeColor: Color, awayColor:
     fun lerp(a: Float, b: Float) = a + (b - a) * alpha
     val slots = s.replaySlots ?: s.slots
     val radius = max(1.15f * scale, 7.dp.toPx())
-    numberPaint.textSize = radius * 1.1f
+    // Numery na koszulkach: TextMeasurer działa tak samo na Androidzie i na komputerze.
+    val numberSize = (radius * 1.1f / density).sp
     for (i in 0 until 22) {
         val info = slots.getOrNull(i) ?: continue
         if (!info.active) continue
@@ -464,8 +468,8 @@ private fun DrawScope.drawPitchCore(s: LiveSession, homeColor: Color, awayColor:
         drawCircle(color, radius, p)
         drawCircle(if (i == cur.owner) Gold else Color(0x99000000), radius, p, style = Stroke(if (i == cur.owner) radius * 0.28f else radius * 0.12f))
         val lum = 0.3f * color.red + 0.59f * color.green + 0.11f * color.blue
-        numberPaint.color = (if (lum > 0.55f) Color.Black else Color.White).toArgb()
-        drawIntoCanvas { it.nativeCanvas.drawText("${info.number}", p.x, p.y + numberPaint.textSize * 0.36f, numberPaint) }
+        val layout = tm.measure("${info.number}", TextStyle(fontSize = numberSize, fontWeight = FontWeight.Bold, color = if (lum > 0.55f) Color.Black else Color.White))
+        drawText(layout, topLeft = Offset(p.x - layout.size.width / 2f, p.y - layout.size.height / 2f))
     }
     // Piłka: cień na murawie, piłka uniesiona o wysokość lotu i większa w powietrzu.
     val bx = if (prev != null) lerp(prev.bx, cur.bx) else cur.bx

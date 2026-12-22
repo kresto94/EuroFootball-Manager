@@ -14,6 +14,8 @@ buildscript {
 plugins {
     kotlin("jvm") version "2.1.20" apply false
     kotlin("plugin.compose") version "2.1.20" apply false
+    // Wersja na Windowsa (moduł desktop).
+    id("org.jetbrains.compose") version "1.7.3" apply false
 }
 
 // Moduły core są czystym Kotlinem/JVM; używa ich aplikacja na Androida (moduł app).

@@ -1,7 +1,9 @@
 package efm.app.ui
 
+import efm.app.PlatformBackHandler
+import efm.app.rememberSaveFilePickers
+
 import androidx.compose.foundation.clickable
-import androidx.activity.compose.BackHandler
 import efm.model.Licence
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,27 +48,22 @@ import efm.model.Club
 import efm.model.World
 import efm.season.ManagerBackground
 import efm.app.SlotInfo
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun TitleScreen(c: GameController, slots: List<SlotInfo>) {
-    val context = LocalContext.current
     var pending by remember { mutableIntStateOf(1) }
     var confirmNew by remember { mutableStateOf<Int?>(null) }
     var confirmDelete by remember { mutableStateOf<Int?>(null) }
     var backups by remember { mutableStateOf<SlotInfo?>(null) }
     var hall by remember { mutableStateOf(false) }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) c.exportSlot(pending) { context.contentResolver.openOutputStream(uri) }
-    }
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) c.importSlot(pending) { context.contentResolver.openInputStream(uri) }
-    }
+    // Okno wyboru pliku: na Androidzie systemowe (SAF), na komputerze okno systemu Windows.
+    val files = rememberSaveFilePickers(
+        onExport = { open -> c.exportSlot(pending, open) },
+        onImport = { open -> c.importSlot(pending, open) },
+    )
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 460.dp).padding(24.dp).verticalScroll(rememberScrollState()),
@@ -85,15 +82,15 @@ fun TitleScreen(c: GameController, slots: List<SlotInfo>) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton({ confirmNew = s.slot }) { Text("Nowa gra") }
                         if (s.backups.isNotEmpty()) TextButton({ backups = s }) { Text("Kopie (${s.backups.size})") }
-                        TextButton({ pending = s.slot; exporter.launch("kariera${s.slot}_${save.date}.efm") }) { Text("Eksportuj") }
-                        TextButton({ pending = s.slot; importer.launch(arrayOf("*/*")) }) { Text("Importuj") }
+                        TextButton({ pending = s.slot; files.export("kariera${s.slot}_${save.date}.efm") }) { Text("Eksportuj") }
+                        TextButton({ pending = s.slot; files.import() }) { Text("Importuj") }
                         TextButton({ confirmDelete = s.slot }) { Text("Usuń") }
                     }
                 } else {
                     Text("Pusty slot", style = MaterialTheme.typography.bodySmall, color = Muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton({ c.newWorld(s.slot) }) { Text("Nowa gra") }
-                        TextButton({ pending = s.slot; importer.launch(arrayOf("*/*")) }) { Text("Importuj") }
+                        TextButton({ pending = s.slot; files.import() }) { Text("Importuj") }
                         if (s.backups.isNotEmpty()) TextButton({ backups = s }) { Text("Kopie") }
                     }
                 }
@@ -174,7 +171,7 @@ fun NewGameScreen(c: GameController, world: World, continuing: Boolean = false) 
     val leagues = world.leaguesOf(country)
     var leagueIdx by remember(country) { mutableIntStateOf(0) }
     var club by remember { mutableStateOf<Club?>(null) }
-    BackHandler(step == 1) { step = 0 }
+    PlatformBackHandler(step == 1) { step = 0 }
 
     Adaptive { wide ->
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
