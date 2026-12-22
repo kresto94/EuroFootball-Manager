@@ -10,12 +10,16 @@ object Academy {
     const val SCHOOL_LIMIT = 30
 
     /**
-     * Nowy junior 12–14 lat. Potencjał zależy od obiektów akademii, reputacji klubu i siły piłki w kraju;
+     * Nowy junior 12–14 lat. Potencjał zależy od poziomu klubu, obiektów akademii i siły piłki w kraju;
      * mała szansa na „złoty talent” (PA 160+) rośnie z obiektami akademii.
      */
-    fun newProspect(club: Club, countryStrength: Int, rng: Random): Prospect {
-        val mean = 55.0 + club.youthFacilities * 5.0 + club.reputation * 0.35 + (countryStrength - 55) * 0.3
-        var pa = (mean + gaussian(rng) * 22.0).roundToInt()
+    fun newProspect(club: Club, countryStrength: Int, rng: Random, clubLevel: Double): Prospect {
+        // Potencjał względem poziomu klubu (średnie CA 15 najlepszych seniorów): przy stałej skali świat nie rośnie
+        // z roku na rok (wcześniej 55 + obiekty + reputacja dawało juniorom PA ok. 115–120 w klubach poziomu 88).
+        // Poziom klubu to średnia 15 najlepszych, więc wychowanek przeciętnie dochodzi nieco poniżej niej (pierwszy skład
+        // uzupełniają transfery); przy +6 rocznik z akademii po 5 latach przewyższał szczyt starszych o 8–10 pkt.
+        val mean = clubLevel - 8.0 + club.youthFacilities * 1.0 + (countryStrength - 55) * 0.1
+        var pa = (mean + gaussian(rng) * 16.0).roundToInt()
         // Wielki talent (PA 160–195): częściej w dużych klubach i silnych krajach. Bez tego kraj z wieloma poziomami lig
         // (Polska: ok. 200 akademii) produkował kilka razy więcej gwiazd niż Niemcy czy Anglia.
         val starFactor = ((club.reputation / 60.0).let { it * it } * (countryStrength / 70.0)).coerceIn(0.02, 1.6)

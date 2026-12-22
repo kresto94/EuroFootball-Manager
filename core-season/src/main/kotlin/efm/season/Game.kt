@@ -633,7 +633,7 @@ class Game(
             if (club == null) p.weeksFree++
             val m = minutes[p.id] ?: if (p.isYouth) 70 else 0
             val before = if (club?.id == user) p.attrs.copyOf() else null
-            val injury = Development.week(p, club, m, rng, club?.let { skills[it.id] }, club?.let { youth[it.id] })
+            val injury = Development.week(p, club, m, rng, club?.let { skills[it.id] }, club?.let { youth[it.id] }, campFacility(club?.id))
             if (injury > 0) {
                 p.injuryDays = maxOf(p.injuryDays, injury)
                 if (club?.id == user) inbox.post(date, MessageType.INJURY, "${p.name}: uraz na treningu, ${injury} dni")
@@ -775,11 +775,13 @@ class Game(
         else -> 1
     }
 
-    /** Poziom symulacji meczu: liga według kraju; puchar według bardziej szczegółowej z lig obu klubów, mecz gracza zawsze pełny. */
+    /** Poziom symulacji meczu: liga według kraju; puchar według bardziej szczegółowej z lig obu klubów, sparing AI w tle, mecz gracza zawsze pełny. */
     fun fixtureLevel(f: Fixture): SimLevel {
         if (!f.isCup) return levelOf(world.league(f.leagueId))
         val u = userClubId
         if (u != null && f.involves(u)) return SimLevel.FULL
+        // Sparingi bez gracza: sam wynik (w styczniu to kilkaset meczów, pełny silnik wydłużał tydzień o kilkanaście sekund).
+        if (cup(f.cupId).kind == CupKind.FRIENDLY) return SimLevel.BACKGROUND
         val a = levelOf(world.league(world.club(f.home)))
         val b = levelOf(world.league(world.club(f.away)))
         return if (a.ordinal <= b.ordinal) a else b
@@ -1005,6 +1007,55 @@ class Game(
             .sortedBy { abs(world.club(it).reputation - rep) }.take(limit)
     }
 
+    // ---------- Obozy przygotowawcze ----------
+
+    enum class CampKind(val label: String, val facility: Int, val revenueWeeks: Double, val minCost: Long, val morale: Double) {
+        HOME("Obóz krajowy", 8, 0.25, 15_000, 0.3),
+        ABROAD("Obóz zagraniczny", 10, 0.6, 40_000, 0.6),
+    }
+
+    private var _campKind: CampKind? = null
+    private var _campUntil: LocalDate? = null
+    private var _lastCamp: LocalDate? = null
+
+    /** Obóz klubu gracza trwający w tej chwili. */
+    val activeCamp: CampKind? get() = _campKind?.takeIf { _campUntil?.isBefore(date) == false }
+
+    fun campCost(kind: CampKind): Long {
+        val u = userClubId ?: return 0
+        return maxOf(kind.minCost, (finances.revenueEstimate(world.club(u)) * kind.revenueWeeks).toLong()).let { Economy.roundMoney(it.toDouble()) }
+    }
+
+    /** Powód, dla którego obozu nie da się teraz zorganizować, albo null. */
+    fun campBlocker(kind: CampKind): String? {
+        val u = userClubId ?: return "Nie prowadzisz klubu."
+        if (activeCamp != null) return "Drużyna jest już na obozie."
+        _lastCamp?.let { if (date.isBefore(it.plusDays(CAMP_COOLDOWN))) return "Następny obóz możliwy od ${it.plusDays(CAMP_COOLDOWN)}." }
+        val end = date.plusDays(7)
+        val official = seasons.values.asSequence().flatMap { it.fixtures } + cups.asSequence().filter { it.kind != CupKind.FRIENDLY }.flatMap { it.fixtures }
+        if (official.any { !it.played && it.involves(u) && !it.date.isAfter(end) }) return "W najbliższych 7 dniach drużyna gra mecz o stawkę."
+        if (world.club(u).balance < campCost(kind)) return "Brak środków: ${Economy.format(campCost(kind))}."
+        return null
+    }
+
+    /**
+     * Obóz na 7 dni (gdy nie ma meczów o stawkę): trening w warunkach ośrodka na poziomie 8 (krajowy) albo 10
+     * (zagraniczny), lepsze morale seniorów. Koszt: ćwierć albo 60% tygodniowego przychodu. Najwyżej raz na 4 miesiące.
+     */
+    fun bookCamp(kind: CampKind): String {
+        campBlocker(kind)?.let { return it }
+        val club = world.club(userClubId!!)
+        val cost = campCost(kind)
+        club.record(efm.model.FinanceItem.TRAVEL, -cost)
+        _campKind = kind; _campUntil = date.plusDays(7); _lastCamp = date
+        for (p in world.squad(club)) if (!p.isYouth) p.morale = (p.morale + kind.morale).coerceAtMost(7.0)
+        inbox.post(date, MessageType.TRAINING, "${kind.label} do ${_campUntil}", "Koszt ${Economy.format(cost)}. Trening w lepszych warunkach, morale drużyny w górę.")
+        return "${kind.label}: drużyna wyjeżdża do ${_campUntil} (${Economy.format(cost)})."
+    }
+
+    /** Poziom ośrodka treningowego na obozie (null bez obozu). */
+    internal fun campFacility(clubId: Int?): Int? = if (clubId != null && clubId == userClubId) activeCamp?.facility else null
+
     /** Sparingi gracza jeszcze nierozegrane. */
     fun pendingUserFriendlies(): List<Fixture> {
         val u = userClubId ?: return emptyList()
@@ -1013,7 +1064,7 @@ class Game(
 
     /**
      * Propozycja sparingu: rywal zgadza się, gdy nie jest wyraźnie bardziej znany (do 10 pkt reputacji zawsze,
-     * potem szansa maleje o 4% na punkt). Najwyżej 4 umówione sparingi naraz; neutralny teren, bez biletów i zawieszeń.
+     * potem szansa maleje o 4% na punkt). Najwyżej 4 umówione sparingi naraz; u gracza, z biletami, bez zawieszeń.
      */
     fun arrangeFriendly(opponent: Int, d: LocalDate): String {
         val u = userClubId ?: return "Nie prowadzisz klubu."
@@ -1728,6 +1779,7 @@ class Game(
     companion object {
         /** Turnieje zimowe i kraje zapraszane (GDD). */
         const val USER_FRIENDLIES = "Sparingi"
+        const val CAMP_COOLDOWN = 120L
         /** Tygodnie, po których menedżer AI w obcym kraju mówi językiem szatni (1,5 sezonu). */
         const val AI_LANGUAGE_WEEKS = 78
         val WINTER_TOURNAMENTS = listOf(

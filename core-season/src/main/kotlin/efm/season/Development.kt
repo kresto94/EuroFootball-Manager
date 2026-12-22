@@ -82,7 +82,7 @@ object Development {
      * (juniorzy U19 dostają umowne 70, bo grają w rozgrywkach młodzieżowych).
      * Zwraca dni kontuzji treningowej (0 = brak).
      */
-    fun week(p: Player, club: Club?, minutes: Int, rng: Random, coachSkills: IntArray? = null, youthCoach: Int? = null): Int {
+    fun week(p: Player, club: Club?, minutes: Int, rng: Random, coachSkills: IntArray? = null, youthCoach: Int? = null, campFacility: Int? = null): Int {
         if (p.retired) return 0
         val plan = club?.trainingPlan
         val intensity = plan?.intensity ?: Intensity.NORMAL
@@ -99,7 +99,7 @@ object Development {
             else -> club?.coaching ?: 6
         }
         val coach = 0.8 + 0.02 * coachSkill
-        val facility = 0.85 + 0.3 * ((club?.trainingFacilities ?: 2) - 1) / 9.0
+        val facility = 0.85 + 0.3 * (maxOf(club?.trainingFacilities ?: 2, campFacility ?: 0) - 1) / 9.0
         val personality = 0.8 + 0.4 * ((p[Hidden.PROFESSIONALISM] + p[Hidden.AMBITION]) / 2.0 - 1) / 19.0
         val gap = (p.pa - p.ca).coerceAtLeast(0)
         val gapFactor = (gap / 30.0).pow(0.6)

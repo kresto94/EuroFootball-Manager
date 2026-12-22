@@ -212,6 +212,20 @@ private fun CupsPanel(c: efm.app.GameController, g: Game) {
                 androidx.compose.material3.OutlinedButton({ arranging = true }, enabled = pending.size < 4) { Text("Umów sparing") }
             }
         }
+        if (user != null) item {
+            SectionCard("Obóz przygotowawczy") {
+                val active = g.activeCamp
+                if (active != null) Text("${active.label} trwa: trening w warunkach ośrodka ${active.facility}/10.", color = Gold)
+                else Text("7 dni bez meczów o stawkę: lepsze warunki treningu i morale drużyny. Najwyżej raz na 4 miesiące.", color = Muted)
+                Game.CampKind.entries.forEach { k ->
+                    val blocker = g.campBlocker(k)
+                    androidx.compose.material3.OutlinedButton({ c.toast(g.bookCamp(k)); c.changed() }, enabled = blocker == null) {
+                        Text("${k.label} (${efm.model.Economy.format(g.campCost(k))})")
+                    }
+                }
+                if (active == null) g.campBlocker(Game.CampKind.HOME)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
+            }
+        }
         items(cups, key = { it.id }) { cup ->
             SectionCard(cup.name) {
                 if (cup.winner >= 0) KeyValue("Zwycięzca", g.world.club(cup.winner).name, Gold)

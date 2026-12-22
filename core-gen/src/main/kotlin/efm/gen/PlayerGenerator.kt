@@ -117,10 +117,10 @@ class PlayerGenerator(private val rng: Random, private val names: NameData) {
     }
 
     private fun headroom(age: Int): Int = when {
-        age <= 19 -> 20 + rng.nextInt(51)
-        age <= 23 -> 5 + rng.nextInt(36)
-        age <= 27 -> rng.nextInt(16)
-        else -> rng.nextInt(6)
+        age <= 19 -> 15 + rng.nextInt(36)
+        age <= 23 -> 3 + rng.nextInt(23)
+        age <= 27 -> rng.nextInt(8)
+        else -> rng.nextInt(4)
     }
 
     private fun familiarity(main: Position): IntArray {

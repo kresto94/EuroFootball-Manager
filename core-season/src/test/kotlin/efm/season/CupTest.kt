@@ -184,4 +184,29 @@ class CupTest {
         assertTrue(tickets() > t0, "bilety ze sparingu")
         assertTrue(game.pendingUserFriendlies().isEmpty())
     }
+
+    @Test
+    fun `oboz przygotowawczy przed sezonem`() {
+        val w = WorldGenerator(7).generatePoland()
+        val game = Game(w, LocalDate.of(2026, 7, 1), parallel = false)
+        val club = w.leaguesOf("POL").first { it.level == 1 }.clubIds.first()
+        game.takeControl(club)
+        val c = w.club(club)
+        val kind = Game.CampKind.ABROAD
+        assertEquals(null, game.campBlocker(kind))
+        val cost = game.campCost(kind)
+        assertTrue(cost >= kind.minCost)
+        val balance = c.balance
+        val morale = w.squad(c).filter { !it.isYouth }.map { it.morale }.average()
+        assertTrue(game.bookCamp(kind).startsWith(kind.label))
+        assertEquals(balance - cost, c.balance)
+        assertTrue(w.squad(c).filter { !it.isYouth }.map { it.morale }.average() > morale)
+        assertEquals(kind, game.activeCamp)
+        assertEquals(kind.facility, game.campFacility(club))
+        assertEquals(null, game.campFacility(w.leaguesOf("POL").first { it.level == 1 }.clubIds.last()))
+        assertTrue(game.campBlocker(Game.CampKind.HOME) != null)
+        repeat(8) { game.advanceDay() }
+        assertEquals(null, game.activeCamp)
+        assertTrue(game.campBlocker(Game.CampKind.HOME)!!.startsWith("Następny obóz"))
+    }
 }

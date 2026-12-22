@@ -371,7 +371,7 @@ class Finances(private val game: Game) {
      * Docelowy udział pensji zawodników w przychodzie (bez transferów, kredytów i dopłat właściciela):
      * 60% w najwyższej lidze, 63% na drugim poziomie, 66% niżej. Klub, który płaci mniej, podnosi poziom płac
      * (wyższe pensje przy nowych kontraktach i przedłużeniach), a ten, który płaci więcej, go obniża.
-     * Zmiana najwyżej o −10% (−20%, gdy płace są o 10 pkt proc. ponad celem) / +20% na sezon (+30% z nadwyżką gotówki), poziom 0,75–4,0.
+     * Zmiana najwyżej o −10% (−20%, gdy płace są o 10 pkt proc. ponad celem) / +20% na sezon (+30% z nadwyżką gotówki), poziom 0,75–5,0.
      */
     fun wageTarget(club: Club): Double {
         val league = world.league(club)
@@ -673,7 +673,7 @@ class Finances(private val game: Game) {
 
     companion object {
         /** Najwyższy poziom płac względem rynku (Premier League po kalibracji TV ok. 2–3). */
-        const val MAX_WAGE_LEVEL = 4.0
+        const val MAX_WAGE_LEVEL = 5.0
 
         /** Prawa TV najwyższej ligi, średnio na klub rocznie (€). */
         val TV_TOP = mapOf(

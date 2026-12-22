@@ -293,12 +293,13 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
                 val d = depth.getOrDefault(pos, 0)
                 depth[pos] = d + 1
                 val offset = when (d) { 0 -> 0.0; 1 -> -10.0; else -> -18.0 }
-                val ca = (meanCa + offset + players.gaussian() * 8.0).coerceIn(15.0, 190.0)
-                add(club, pos, ca, seniorAge(), level, isYouth = false)
+                val age = seniorAge()
+                val ca = (meanCa + offset + ageCurve(age) + players.gaussian() * 8.0).coerceIn(15.0, 190.0)
+                add(club, pos, ca, age, level, isYouth = false)
             }
 
             // Szkółka na start: kilku juniorów 12–15 lat.
-            repeat(rng.nextInt(4, 12)) { club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng) }
+            repeat(rng.nextInt(4, 12)) { club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng, meanCa) }
 
             val youthCount = rng.nextInt(6, 13)
             repeat(youthCount) { i ->
@@ -335,6 +336,18 @@ class WorldGenerator(private val seed: Long, private val start: LocalDate = Loca
             var r = rng.nextInt(weights.values.sum())
             for ((k, w) in weights) { r -= w; if (r < 0) return k }
             return weights.keys.first()
+        }
+
+        /**
+         * Krzywa wieku przy generowaniu: młodzi poniżej szczytu, który przypada na 25–30 lat. Bez niej 20-latkowie
+         * startowali na poziomie klubu i z zapasem potencjału, przez co poziom świata rósł o ok. 20 pkt w 7 lat.
+         */
+        private fun ageCurve(age: Int): Double = when {
+            age <= 18 -> -16.0
+            age <= 23 -> -16.0 + (age - 18) * 2.8
+            age <= 30 -> 1.0
+            age <= 32 -> 0.0
+            else -> -3.0
         }
 
         private fun seniorAge(): Int {

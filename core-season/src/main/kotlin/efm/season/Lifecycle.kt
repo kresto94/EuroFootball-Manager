@@ -54,7 +54,7 @@ class Lifecycle(private val game: Game) {
                 if (pr.weeks % pr.talentWeeks == 0 && pr.level < 15) pr.level++
             }
             if (club.school.size < Academy.SCHOOL_LIMIT && rng.nextDouble() < Academy.weeklyArrivalChance(club)) {
-                club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng)
+                club.school += Academy.newProspect(club, world.countries.getValue(club.countryCode).strength, rng, clubLevel(club))
             }
         }
     }
@@ -258,14 +258,17 @@ class Lifecycle(private val game: Game) {
             var have = world.squad(club).count { !it.isYouth && it.mainPosition == pos }
             while (have < need) {
                 val free = world.freeAgents.asSequence().map { world.player(it) }
-                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 30)..(target + 10) && it.injuryDays < 30 && it.preContractClubId < 0 }
+                    .filter { it.mainPosition == pos && it.ca.toDouble() in (target - 30)..(target - 4) && it.injuryDays < 30 && it.preContractClubId < 0 }
                     .maxByOrNull { it.ca }
                 if (free != null) {
                     game.market.complete(free, club, TransferOffer(0), game.market.demand(free, club), today)
                     report.signedFree++
                 } else {
+                    // Uzupełnienie braku to zmiennik: poniżej poziomu 15 najlepszych, młodszy jeszcze niżej (ma zapas potencjału).
+                    // Przy poziomie bliskim czołówki kadry każde uzupełnienie podnosiło średnią i świat rósł z roku na rok.
                     val age = 19 + rng.nextInt(0, 10)
-                    newPlayer(pos, (target - 3 + rng.nextDouble(-8.0, 8.0)).coerceIn(15.0, 190.0), age,
+                    val youngGap = if (age < 24) (24 - age) * 2.5 else 0.0
+                    newPlayer(pos, (target - 12 - youngGap + rng.nextDouble(-6.0, 6.0)).coerceIn(15.0, 190.0), age,
                         nationality(club, rng), club, isYouth = false, pa = null, today = today)
                     report.regens++
                 }
